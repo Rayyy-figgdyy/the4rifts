@@ -3,6 +3,7 @@ import type { Meta, Square } from "./types";
 import { STATUS_COLOURS } from "./colours";
 import { degC, pct, statusText } from "./format";
 import { liveReadings, timeAgo, type LiveReadings } from "./live";
+import { Recommendations } from "./Recommendations";
 
 interface Props {
   square: Square;
@@ -34,6 +35,7 @@ export function DetailsPanel({ square: s, centre, meta, onClose }: Props) {
       </div>
 
       <Targets s={s} />
+      <Recommendations s={s} />
       <Simulation s={s} meta={meta} />
       <Live centre={centre} />
       <Facts s={s} meta={meta} />

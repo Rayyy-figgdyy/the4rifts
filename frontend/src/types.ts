@@ -52,6 +52,24 @@ export interface Square {
   sim_other: number[];
   /** Land available for new greenery, percentage points. */
   sim_room: number;
+  /** Phase 8: options ranked by estimated cooling (only ones that fit). */
+  recs: Recommendation[];
+  rec_summary: string;
+  /** All listed options together. */
+  rec_all_air: number;
+  rec_green_after: number;
+  rec_tmax_after: number;
+}
+
+export interface Recommendation {
+  option: "street_trees" | "open_ground_trees" | "rooftop_gardens";
+  /** Greenery % added (counts towards the 50% target). */
+  green: number;
+  /** Tree canopy % added. */
+  canopy: number;
+  /** Estimated daily-high change, °C, and its upper end. */
+  air: number;
+  air_upper: number;
 }
 
 export interface Meta {

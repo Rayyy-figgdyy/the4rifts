@@ -90,7 +90,30 @@ def squares() -> gpd.GeoDataFrame:
 
     sims = cooling_curves()
     out = out.merge(sims, left_on="id", right_index=True, how="left")
+    out = out.merge(recommendations(), left_on="id", right_index=True, how="left")
     return out
+
+
+def recommendations() -> pd.DataFrame:
+    """Phase 8: ranked options and summary per square (from models.recommend)."""
+    recs = pd.read_csv(PROCESSED_DIR / "recommendations.csv")
+    summ = pd.read_csv(PROCESSED_DIR / "recommendations_summary.csv").set_index("cell_id")
+    recs = recs[recs["useful"]].sort_values(["cell_id", "rank"])
+    lists = recs.groupby("cell_id").apply(
+        lambda d: [
+            {"option": r.option, "green": r.greenery_added_pts, "canopy": r.canopy_added_pts,
+             "air": r.air_change_c, "air_upper": r.air_change_upper_c}
+            for r in d.itertuples()
+        ],
+        include_groups=False,
+    )
+    return pd.DataFrame({
+        "recs": lists.reindex(summ.index).apply(lambda v: v if isinstance(v, list) else []),
+        "rec_summary": summ["summary"],
+        "rec_all_air": summ["all_air_change_c"],
+        "rec_green_after": summ["greenery_after_pct"],
+        "rec_tmax_after": summ["tmax_after_c"],
+    })
 
 
 def cooling_curves() -> pd.DataFrame:
