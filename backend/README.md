@@ -109,3 +109,24 @@ Reads `grid_features.geojson` and writes new files only:
 - `data/processed/baseline_by_area.csv`: land-area-weighted averages and flag counts per planning area.
 - `data/processed/baseline_summary.json`: island and mainland figures, lowest and hottest squares, example places.
 - `docs/BASELINE.md`: the figures written up, including how each is defined and known issues.
+
+### Phase 4: greenery model (tree canopy)
+
+Code in `models/greenery/`; method, accuracy and limits in `docs/GREENERY_MODEL.md`.
+
+```bash
+HOME=/tmp ../.venv/bin/python -m models.greenery.composite
+HOME=/tmp ../.venv/bin/python -m models.greenery.labels
+HOME=/tmp ../.venv/bin/python -m models.greenery.train
+```
+
+Writes `data/processed/greenery_model.csv` (join on `cell_id`):
+
+| Column | Meaning |
+|---|---|
+| `tree_canopy_pct` | Model estimate of tree canopy share of the square's land, 2024–25 |
+| `tree_canopy_2018_19_pct` | Canopy share from Meta's 1 m canopy map (imagery 2017–19) |
+| `tree_canopy_change_pct` | Difference in percentage points (unreliable on a few small offshore islands) |
+| `green_strict_pct` | Trees + grass-only pixels; misses lawns and verges. Reference only, not used for the target |
+
+The 50% greenery target still uses `greenery_pct` from Phase 3.
