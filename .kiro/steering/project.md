@@ -17,7 +17,7 @@ A web app for the HackRift hackathon. It divides Singapore into 1 km × 1 km squ
 
 A square is flagged if it misses either target. Temperature is checked against Phase 5's **estimated** per-square mean daily maximum (`tmax_est_c` in `grid_status.csv`, from `air_tmax_est_c` in `cooling_model.csv`). Label it "estimated" wherever it's shown. (History: flagging was greenery-only in Phase 3 because station-only temperature flagged inland nature reserves; the team switched temperature flags back on after Phase 5.)
 
-Pipeline run order: `pipeline.build_features` → `pipeline.baseline` → `models.greenery.*` → `models.cooling.train` → `pipeline.baseline` again (baseline and the cooling model read each other's outputs).
+Pipeline run order: `pipeline.build_features` → `pipeline.baseline` → `models.greenery.*` → `models.cooling.train` → `pipeline.baseline` again (baseline and the cooling model read each other's outputs) → `pipeline.export_frontend` (writes the web app's data to `frontend/public/data/`).
 
 **Greenery measures (team decision, Phase 4):** the 50% target uses `greenery_pct` (share of land with Sentinel-2 NDVI ≥ 0.3, Phase 3). The Phase 4 model's `tree_canopy_pct` is shown alongside it and used for the cooling model and street-tree recommendations. Don't use `green_strict_pct` for the target; it misses lawns and verges.
 

@@ -1,0 +1,53 @@
+import { useEffect, useState } from "react";
+import type { FeatureCollection, Polygon } from "geojson";
+import type { Meta, Mode, Square } from "./types";
+import { MapView } from "./MapView";
+import { Sidebar } from "./Sidebar";
+import { Tooltip } from "./Tooltip";
+
+type Data = { squares: FeatureCollection<Polygon, Square>; meta: Meta };
+
+export function App() {
+  const [data, setData] = useState<Data | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [mode, setMode] = useState<Mode>("status");
+  const [showSatellite, setShowSatellite] = useState(false);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [hover, setHover] = useState<{ square: Square; x: number; y: number } | null>(null);
+
+  useEffect(() => {
+    Promise.all([fetch("data/squares.geojson").then((r) => r.json()), fetch("data/meta.json").then((r) => r.json())])
+      .then(([squares, meta]) => setData({ squares, meta }))
+      .catch((e) => setError(String(e)));
+  }, []);
+
+  if (error) return <div className="loading">Couldn't load the map data: {error}</div>;
+  if (!data) return <div className="loading">Loading map data…</div>;
+
+  return (
+    <div className="app">
+      <Sidebar
+        squares={data.squares.features.map((f) => f.properties)}
+        meta={data.meta}
+        mode={mode}
+        onMode={setMode}
+        showSatellite={showSatellite}
+        onSatellite={setShowSatellite}
+        selectedId={selectedId}
+        onSelect={setSelectedId}
+      />
+      <main className="map-wrap">
+        <MapView
+          squares={data.squares}
+          meta={data.meta}
+          mode={mode}
+          showSatellite={showSatellite}
+          selectedId={selectedId}
+          onHover={(square, x, y) => setHover(square ? { square, x, y } : null)}
+          onSelect={setSelectedId}
+        />
+        {hover && <Tooltip square={hover.square} x={hover.x} y={hover.y} />}
+      </main>
+    </div>
+  );
+}

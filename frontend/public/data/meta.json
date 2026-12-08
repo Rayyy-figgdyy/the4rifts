@@ -1,0 +1,55 @@
+{
+ "targets": {
+  "greenery_pct_min": 50.0,
+  "tmax_mean_c_max": 32.0
+ },
+ "island": {
+  "squares": 933,
+  "greenery_pct": 53.2,
+  "greenery_pct_excluding_water": 60.2,
+  "greenery_pct_worldcover": 44.3,
+  "water_pct": 11.7,
+  "tmax_mean_c": 31.86,
+  "tmax_est_c": 31.32
+ },
+ "mainland": {
+  "squares": 763,
+  "greenery_pct": 53.4,
+  "flagged_squares": 441,
+  "flagged_greenery_only": 200,
+  "flagged_temperature_only": 73,
+  "flagged_both": 168,
+  "temperature_flag_enabled": true,
+  "above_temperature_target_squares": 241,
+  "above_temperature_target_and_flagged": 241,
+  "greenery_gap_ha": 5754.0
+ },
+ "satellite": {
+  "period": "2024–2025",
+  "latest_scene": "2025-12-05",
+  "url": "data/satellite_2024_2025.jpg",
+  "coordinates": [
+   [
+    103.589745147014,
+    1.480043884612535
+   ],
+   [
+    104.10005523934383,
+    1.480043884612535
+   ],
+   [
+    104.10005523934383,
+    1.150130736440933
+   ],
+   [
+    103.589745147014,
+    1.150130736440933
+   ]
+  ]
+ },
+ "sources": {
+  "greenery": "Sentinel-2 NDVI ≥ 0.3, cloud-free composite 2024–25",
+  "tree_canopy": "Phase 4 model trained on Meta/WRI 1 m canopy map",
+  "temperature": "Estimated mean daily maximum (NEA stations 2023 + Landsat surface temperature 2024–25)"
+ }
+}

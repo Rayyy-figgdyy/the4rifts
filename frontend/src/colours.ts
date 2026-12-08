@@ -1,0 +1,68 @@
+import type { ExpressionSpecification } from "maplibre-gl";
+import type { Mode } from "./types";
+
+export const STATUS_COLOURS = {
+  "": "#4dac26",
+  greenery: "#f1a340",
+  temperature: "#8073ac",
+  "greenery and temperature": "#d7191c",
+} as const;
+
+export const STATUS_LABELS: Record<keyof typeof STATUS_COLOURS, string> = {
+  "": "Meets both targets",
+  greenery: "Greenery under 50%",
+  temperature: "Hotter than 32°C",
+  "greenery and temperature": "Both",
+};
+
+interface Scale {
+  title: string;
+  /** [value, colour] stops, low to high. */
+  stops: [number, string][];
+  unit: string;
+  /** Value at the target, marked on the legend. */
+  target?: number;
+}
+
+/** Diverging around each target, so the colour shows how far a square is from it. */
+export const SCALES: Record<Exclude<Mode, "status">, Scale> = {
+  greenery: {
+    title: "Greenery % (target 50%)",
+    stops: [[0, "#8c510a"], [25, "#d8b365"], [50, "#f5f5f5"], [75, "#5ab4ac"], [100, "#01665e"]],
+    unit: "%",
+    target: 50,
+  },
+  temperature: {
+    title: "Estimated mean daily max (target 32°C)",
+    stops: [[29.5, "#2166ac"], [31, "#92c5de"], [32, "#f7f7f7"], [33, "#f4a582"], [34.5, "#b2182b"]],
+    unit: "°C",
+    target: 32,
+  },
+  canopy: {
+    title: "Tree canopy % (Phase 4 model)",
+    stops: [[0, "#f7fcf5"], [15, "#c7e9c0"], [30, "#74c476"], [50, "#238b45"], [80, "#00441b"]],
+    unit: "%",
+  },
+};
+
+const FIELD: Record<Exclude<Mode, "status">, string> = { greenery: "green", temperature: "tmax", canopy: "canopy" };
+
+export function fillColour(mode: Mode): ExpressionSpecification {
+  if (mode === "status") {
+    return [
+      "match", ["get", "reason"],
+      "greenery", STATUS_COLOURS.greenery,
+      "temperature", STATUS_COLOURS.temperature,
+      "greenery and temperature", STATUS_COLOURS["greenery and temperature"],
+      STATUS_COLOURS[""],
+    ];
+  }
+  const { stops } = SCALES[mode];
+  return ["interpolate", ["linear"], ["get", FIELD[mode]], ...stops.flat()] as unknown as ExpressionSpecification;
+}
+
+export function gradientCss(stops: [number, string][]): string {
+  const min = stops[0][0];
+  const max = stops[stops.length - 1][0];
+  return `linear-gradient(to right, ${stops.map(([v, c]) => `${c} ${((v - min) / (max - min)) * 100}%`).join(", ")})`;
+}
