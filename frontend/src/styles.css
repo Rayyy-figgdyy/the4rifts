@@ -248,7 +248,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 
 /* Ranger Ah Boy guide (bottom right, above the reset button and map credits) */
 .ranger {
-  position: fixed; z-index: 30; right: 12px; bottom: 72px;
+  position: fixed; z-index: 9999; right: 12px; bottom: 72px;
   display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: 6px;
   max-width: min(312px, calc(100vw - 24px)); pointer-events: none;
 }
@@ -307,7 +307,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 
 /* Highlight ring around the part of the page the current tour step is about */
 .tour-ring {
-  position: fixed; z-index: 29; pointer-events: none; border-radius: 6px;
+  position: fixed; z-index: 9998; pointer-events: none; border-radius: 6px;
   border: 3px solid #111; box-shadow: 0 0 0 3px #e3f26a, 0 0 0 6px rgba(17, 17, 17, 0.25);
   transition: left 0.25s, top 0.25s, width 0.25s, height 0.25s;
 }
@@ -390,7 +390,8 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 }
 .ranger.dragging .ranger-mascot { cursor: grabbing; }
 .ranger.dragging .ranger-sprite { animation: none; }
-.ranger-badge .ranger-mascot { cursor: default; }
+.ranger-badge .ranger-mascot { cursor: grab; }
+.ranger.ranger-badge.dragging .ranger-mascot { cursor: grabbing; }
 .ranger-guide-pill {
   position: absolute; top: 50%; right: calc(100% + 6px); transform: translateY(-50%); white-space: nowrap;
 }
