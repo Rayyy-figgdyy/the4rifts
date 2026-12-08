@@ -333,3 +333,33 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
   /* The sidebar sits under the map on phones; keep the guide on the map. */
   .ranger { bottom: calc(45% + 12px); }
 }
+
+/* Ranger Leaf Q&A */
+.ranger.ranger-chatting { max-width: min(360px, calc(100vw - 24px)); }
+.ranger-log {
+  display: flex; flex-direction: column; gap: 8px; margin: 8px 0;
+  max-height: min(320px, 45vh); overflow-y: auto; padding-right: 2px;
+}
+.msg { font-size: 12.5px; line-height: 1.45; }
+.msg-user {
+  align-self: flex-end; max-width: 85%; background: #111; color: #fff;
+  padding: 5px 9px; border-radius: 2px; box-shadow: 2px 2px 0 #2f6b3a;
+}
+.msg-ranger { align-self: flex-start; max-width: 100%; }
+.msg-text { white-space: pre-line; }
+.msg-picks, .msg-chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
+.msg-picks button {
+  border: 2px solid #111; background: #e3f26a; color: #111; border-radius: 2px;
+  padding: 2px 7px; font-size: 11px; font-weight: 700;
+}
+.msg-chips button {
+  border: 1px solid #b9b9b3; background: #fff; color: #111; border-radius: 999px;
+  padding: 3px 9px; font-size: 11px;
+}
+.msg-picks button:hover, .msg-chips button:hover { border-color: #111; }
+.ranger-ask { display: flex; gap: 6px; }
+.ranger-ask input {
+  flex: 1; min-width: 0; border: 2px solid #111; border-radius: 2px; padding: 5px 8px;
+  font: inherit; font-size: 12.5px;
+}
+.ranger-ask input:focus { outline: none; box-shadow: 0 0 0 2px #e3f26a; }
