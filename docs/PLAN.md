@@ -15,7 +15,7 @@ Each phase ends with a pull request into `main`. Tick the box when the PR is mer
 
 ## App
 
-- [ ] **Phase 6: Heatmap.** Island-wide map of the grid, coloured by how far each square is from the targets. Flag squares that miss either target. Squares with `priority_excluded = true` are flagged but left out of the priority list.
+- [ ] **Phase 6: Heatmap.** Island-wide map of the grid, coloured by how far each square is from the targets. Flag squares that miss either target. Squares with `priority_excluded = true` are flagged but left out of the priority list. Hovering over a square shows a tooltip preview: planning area, greenery %, max temperature, and whether it's flagged.
 - [ ] **Phase 7: Details panel.** Clicking a square shows its temperature, humidity, greenery %, building volume, foot traffic and vehicle traffic.
 - [ ] **Phase 8: Recommendations.** For each flagged square, rank interventions (street trees, rooftop gardens, green walls) by predicted cooling from the Phase 5 model. Show a plain-English summary built from templates.
 
