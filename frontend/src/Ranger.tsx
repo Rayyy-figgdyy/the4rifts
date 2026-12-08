@@ -13,28 +13,60 @@ const POS_KEY = "urbanlens.rangerPos";
 const SIZE = 64;
 /** Size of the badge he shrinks to while the zone drawer is open. */
 const BADGE = 40;
-/** Gap kept from the browser window's edges (the whole window, not the map). */
+/** Fallback gap from the window's edges, used only if the map area is too small to hold him. */
 const MARGIN = 8;
 const DRAG_THRESHOLD = 5;
+/** Padding inside the open map area; extra room at the bottom for the map credits bar. */
+const PAD = 12;
+const PAD_BOTTOM = 36;
 
 type Point = { x: number; y: number };
 
-/** Keep the mascot fully inside the browser window, at least MARGIN from every edge. */
-function clampToViewport(p: Point, size = SIZE): Point {
-  const maxX = Math.max(MARGIN, window.innerWidth - MARGIN - size);
-  const maxY = Math.max(MARGIN, window.innerHeight - MARGIN - size);
-  return { x: Math.min(maxX, Math.max(MARGIN, p.x)), y: Math.min(maxY, Math.max(MARGIN, p.y)) };
+/** Where his top-left corner may go: inside the open map area, between the sidebar and the drawer. */
+interface Area {
+  minX: number;
+  maxX: number;
+  minY: number;
+  maxY: number;
 }
 
-/** Bottom right, above the reset button and map credits; on phones, above the stacked sidebar. */
-function defaultPosition(): Point {
-  const fromBottom = window.innerWidth <= 760 ? window.innerHeight * 0.45 + 12 : 72;
-  return clampToViewport({ x: window.innerWidth - 16 - SIZE, y: window.innerHeight - fromBottom - SIZE });
+/**
+ * The open map area, measured from the page: right of the left sidebar, left of the open square drawer,
+ * 12 px from the top, and 36 px above the bottom (map credits). On phones the sidebar sits under the map
+ * rather than beside it, so the map's own bottom edge is used instead. Falls back to the whole window if
+ * the area is too small for him (e.g. a full-width drawer on a phone).
+ */
+function mapArea(size: number): Area {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const map = document.querySelector(".map-wrap")?.getBoundingClientRect();
+  const sidebar = document.querySelector(".sidebar")?.getBoundingClientRect();
+  const drawer = document.querySelector(".details")?.getBoundingClientRect();
+  let left = map ? Math.max(0, map.left) : 0;
+  let right = map ? Math.min(vw, map.right) : vw;
+  const top = map ? Math.max(0, map.top) : 0;
+  const bottom = map ? Math.min(vh, map.bottom) : vh;
+  // The sidebar floats over the left of the map on desktop.
+  if (sidebar && sidebar.width > 0 && sidebar.top < bottom && sidebar.bottom > top && sidebar.left < (left + right) / 2) {
+    left = Math.max(left, sidebar.right);
+  }
+  if (drawer && drawer.width > 0) right = Math.min(right, drawer.left);
+  const a = { minX: left + PAD, maxX: right - size - PAD, minY: top + PAD, maxY: bottom - size - PAD_BOTTOM };
+  if (a.maxX < a.minX || a.maxY < a.minY) {
+    return { minX: MARGIN, maxX: Math.max(MARGIN, vw - MARGIN - size), minY: MARGIN, maxY: Math.max(MARGIN, vh - MARGIN - size) };
+  }
+  return a;
 }
 
-/** Badge spot while the drawer is open and he hasn't been dragged: the gap right of the drawer. */
-function defaultBadgePosition(): Point {
-  return clampToViewport({ x: window.innerWidth - 10 - BADGE, y: window.innerHeight - 72 - BADGE }, BADGE);
+const sameArea = (a: Area, b: Area) => a.minX === b.minX && a.maxX === b.maxX && a.minY === b.minY && a.maxY === b.maxY;
+
+function clampTo(p: Point, a: Area): Point {
+  return { x: Math.min(a.maxX, Math.max(a.minX, p.x)), y: Math.min(a.maxY, Math.max(a.minY, p.y)) };
+}
+
+/** Bottom right of the map area, above the reset button and map credits. */
+function defaultPosition(a: Area, size: number): Point {
+  return clampTo({ x: a.maxX, y: window.innerHeight - 72 - size }, a);
 }
 
 function savedPosition(): Point | null {
@@ -57,15 +89,15 @@ interface Placement {
 
 /**
  * Where the speech bubble goes, wherever he's been dragged. Above him by default, extending to his left;
- * below him near the top; to his right near the left edge (over the sidebar); beside him on the left near the
- * right edge when there's no room above or below. Always clamped inside the browser window.
+ * below him near the top; to his right near the sidebar; beside him on the left near the drawer or the right
+ * edge when there's no room above or below. Always clamped inside the open map area, like him.
  */
-function placeBubble(m: DOMRect, bw: number, bh: number): Placement {
-  const vw = window.innerWidth;
-  const vh = window.innerHeight;
+function placeBubble(m: DOMRect, bw: number, bh: number, area: Area, size: number): Placement {
+  // The same map area as the mascot: right of the sidebar, left of the drawer, above the map credits.
+  const [L, R, T, B] = [area.minX, area.maxX + size, area.minY, area.maxY + size];
   const gap = 12;
-  const clampX = (x: number) => Math.min(vw - MARGIN - bw, Math.max(MARGIN, x));
-  const clampY = (y: number) => Math.min(vh - MARGIN - bh, Math.max(MARGIN, y));
+  const clampX = (x: number) => Math.max(L, Math.min(R - bw, x));
+  const clampY = (y: number) => Math.max(T, Math.min(B - bh, y));
   const sideways = (side: "left" | "right"): Placement => {
     const top = clampY(m.top + m.height / 2 - bh / 2);
     const left = clampX(side === "right" ? m.right + gap : m.left - gap - bw);
@@ -74,15 +106,15 @@ function placeBubble(m: DOMRect, bw: number, bh: number): Placement {
   const vertical = (side: "above" | "below"): Placement => {
     // Extend towards whichever side has room: to his left by default (and near the right edge), to his right
     // near the left edge.
-    const left = clampX(m.right - bw >= MARGIN ? m.right - bw : m.left);
+    const left = clampX(m.right - bw >= L ? m.right - bw : m.left);
     const top = clampY(side === "above" ? m.top - gap - bh : m.bottom + gap);
     return { left, top, side, tail: m.left + m.width / 2 - left };
   };
-  const fitsAbove = m.top - gap - bh >= MARGIN;
-  const fitsBelow = m.bottom + gap + bh <= vh - MARGIN;
-  const fitsRight = m.right + gap + bw <= vw - MARGIN;
-  const fitsLeft = m.left - gap - bw >= MARGIN;
-  const canExtendLeft = m.right - bw >= MARGIN;
+  const fitsAbove = m.top - gap - bh >= T;
+  const fitsBelow = m.bottom + gap + bh <= B;
+  const fitsRight = m.right + gap + bw <= R;
+  const fitsLeft = m.left - gap - bw >= L;
+  const canExtendLeft = m.right - bw >= L;
   // Near the left edge (e.g. over the sidebar): to his right.
   if (!canExtendLeft && fitsRight) return sideways("right");
   if (fitsAbove) return vertical("above");
@@ -282,9 +314,16 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
-  // He can sit anywhere in the window, over the sidebar, the drawer or the map controls.
+  // He stays inside the open map area: never over the sidebar or the open drawer, never under the credits.
+  // The area is re-measured after every render (the drawer mounts with the same render that opens it) and
+  // on window resize.
   const size = drawerOpen ? BADGE : SIZE;
-  const at = pos ? clampToViewport(pos, size) : drawerOpen ? defaultBadgePosition() : defaultPosition();
+  const [area, setArea] = useState<Area>(() => mapArea(size));
+  useLayoutEffect(() => {
+    const a = mapArea(size);
+    if (!sameArea(a, area)) setArea(a);
+  });
+  const at = clampTo(pos ?? defaultPosition(area, size), area);
 
   // Pointer dragging (mouse, trackpad, touch). Under DRAG_THRESHOLD px of movement it's a click.
   const drag = useRef<{ id: number; sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
@@ -306,7 +345,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
       d.moved = true;
       setDragging(true);
     }
-    setPos(clampToViewport({ x: d.ox + dx, y: d.oy + dy }, size));
+    setPos(clampTo({ x: d.ox + dx, y: d.oy + dy }, mapArea(size)));
   };
   const endDrag = (e: ReactPointerEvent<HTMLButtonElement>, cancelled: boolean) => {
     const d = drag.current;
@@ -315,7 +354,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
     if (d.moved) {
       setDragging(false);
-      const final = clampToViewport({ x: d.ox + e.clientX - d.sx, y: d.oy + e.clientY - d.sy }, size);
+      const final = clampTo({ x: d.ox + e.clientX - d.sx, y: d.oy + e.clientY - d.sy }, mapArea(size));
       setPos(final);
       try {
         sessionStorage.setItem(POS_KEY, JSON.stringify(final));
@@ -338,12 +377,12 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
       setPlace(null);
       return;
     }
-    const update = () => setPlace(placeBubble(m.getBoundingClientRect(), b.offsetWidth, b.offsetHeight));
+    const update = () => setPlace(placeBubble(m.getBoundingClientRect(), b.offsetWidth, b.offsetHeight, area, size));
     update();
     const ro = new ResizeObserver(update);
     ro.observe(b);
     return () => ro.disconnect();
-  }, [showBubble, at.x, at.y, mode, step]);
+  }, [showBubble, at.x, at.y, mode, step, area, size]);
 
   // Portal to <body>, outside the map and the app layout, so nothing can clip him or sit above him.
   return createPortal(
