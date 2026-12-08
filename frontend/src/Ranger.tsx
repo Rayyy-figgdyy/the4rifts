@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import type { DeepDive, Meta, Square } from "./types";
 import { EYES, IDLE, PALETTE, WAVE } from "./rangerSprite";
+import { createPortal } from "react-dom";
 import { degC, pct } from "./format";
 import { actionLabel, cooling } from "./impact";
 import { STARTER_CHIPS, answer, type Answer } from "./qa";
@@ -10,22 +11,30 @@ const DONE_KEY = "urbanlens.tourDone";
 const POS_KEY = "urbanlens.rangerPos";
 /** Mascot size, gap kept from every viewport edge, and how far the pointer must move to count as a drag. */
 const SIZE = 64;
-const MARGIN = 16;
+/** Size of the badge he shrinks to while the zone drawer is open. */
+const BADGE = 40;
+/** Gap kept from the browser window's edges (the whole window, not the map). */
+const MARGIN = 8;
 const DRAG_THRESHOLD = 5;
 
 type Point = { x: number; y: number };
 
-/** Keep the mascot fully on screen, at least MARGIN from every edge. */
-function clampToViewport(p: Point): Point {
-  const maxX = Math.max(MARGIN, window.innerWidth - MARGIN - SIZE);
-  const maxY = Math.max(MARGIN, window.innerHeight - MARGIN - SIZE);
+/** Keep the mascot fully inside the browser window, at least MARGIN from every edge. */
+function clampToViewport(p: Point, size = SIZE): Point {
+  const maxX = Math.max(MARGIN, window.innerWidth - MARGIN - size);
+  const maxY = Math.max(MARGIN, window.innerHeight - MARGIN - size);
   return { x: Math.min(maxX, Math.max(MARGIN, p.x)), y: Math.min(maxY, Math.max(MARGIN, p.y)) };
 }
 
 /** Bottom right, above the reset button and map credits; on phones, above the stacked sidebar. */
 function defaultPosition(): Point {
   const fromBottom = window.innerWidth <= 760 ? window.innerHeight * 0.45 + 12 : 72;
-  return clampToViewport({ x: window.innerWidth - MARGIN - SIZE, y: window.innerHeight - fromBottom - SIZE });
+  return clampToViewport({ x: window.innerWidth - 16 - SIZE, y: window.innerHeight - fromBottom - SIZE });
+}
+
+/** Badge spot while the drawer is open and he hasn't been dragged: the gap right of the drawer. */
+function defaultBadgePosition(): Point {
+  return clampToViewport({ x: window.innerWidth - 10 - BADGE, y: window.innerHeight - 72 - BADGE }, BADGE);
 }
 
 function savedPosition(): Point | null {
@@ -47,9 +56,9 @@ interface Placement {
 }
 
 /**
- * Where the speech bubble goes. Above the mascot by default, right-aligned with him; below him when there's
- * no room above (near the top); to his right when there's no room to extend left (near the left edge).
- * Always clamped inside the viewport.
+ * Where the speech bubble goes, wherever he's been dragged. Above him by default, extending to his left;
+ * below him near the top; to his right near the left edge (over the sidebar); beside him on the left near the
+ * right edge when there's no room above or below. Always clamped inside the browser window.
  */
 function placeBubble(m: DOMRect, bw: number, bh: number): Placement {
   const vw = window.innerWidth;
@@ -57,18 +66,32 @@ function placeBubble(m: DOMRect, bw: number, bh: number): Placement {
   const gap = 12;
   const clampX = (x: number) => Math.min(vw - MARGIN - bw, Math.max(MARGIN, x));
   const clampY = (y: number) => Math.min(vh - MARGIN - bh, Math.max(MARGIN, y));
-  const roomLeft = m.right - bw >= MARGIN;
-  const roomRight = m.right + gap + bw <= vw - MARGIN;
-  if (!roomLeft && roomRight) {
+  const sideways = (side: "left" | "right"): Placement => {
     const top = clampY(m.top + m.height / 2 - bh / 2);
-    return { left: m.right + gap, top, side: "right", tail: m.top + m.height / 2 - top };
-  }
-  const above = m.top - gap - bh >= MARGIN;
-  const below = m.bottom + gap + bh <= vh - MARGIN;
-  const left = clampX(roomLeft ? m.right - bw : m.left);
-  const side: Side = above || !below ? "above" : "below";
-  const top = clampY(side === "above" ? m.top - gap - bh : m.bottom + gap);
-  return { left, top, side, tail: m.left + m.width / 2 - left };
+    const left = clampX(side === "right" ? m.right + gap : m.left - gap - bw);
+    return { left, top, side, tail: m.top + m.height / 2 - top };
+  };
+  const vertical = (side: "above" | "below"): Placement => {
+    // Extend towards whichever side has room: to his left by default (and near the right edge), to his right
+    // near the left edge.
+    const left = clampX(m.right - bw >= MARGIN ? m.right - bw : m.left);
+    const top = clampY(side === "above" ? m.top - gap - bh : m.bottom + gap);
+    return { left, top, side, tail: m.left + m.width / 2 - left };
+  };
+  const fitsAbove = m.top - gap - bh >= MARGIN;
+  const fitsBelow = m.bottom + gap + bh <= vh - MARGIN;
+  const fitsRight = m.right + gap + bw <= vw - MARGIN;
+  const fitsLeft = m.left - gap - bw >= MARGIN;
+  const canExtendLeft = m.right - bw >= MARGIN;
+  // Near the left edge (e.g. over the sidebar): to his right.
+  if (!canExtendLeft && fitsRight) return sideways("right");
+  if (fitsAbove) return vertical("above");
+  // Near the top: below him.
+  if (fitsBelow) return vertical("below");
+  // No room above or below (e.g. a tall chat bubble): beside him, left near the right edge.
+  if (fitsLeft) return sideways("left");
+  if (fitsRight) return sideways("right");
+  return vertical("above");
 }
 
 /** One SVG rect per horizontal run of same-coloured pixels, drawn with crisp edges. */
@@ -259,14 +282,17 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
   }, []);
-  const at = pos ? clampToViewport(pos) : defaultPosition();
+  // He can sit anywhere in the window, over the sidebar, the drawer or the map controls.
+  const size = drawerOpen ? BADGE : SIZE;
+  const at = pos ? clampToViewport(pos, size) : drawerOpen ? defaultBadgePosition() : defaultPosition();
 
   // Pointer dragging (mouse, trackpad, touch). Under DRAG_THRESHOLD px of movement it's a click.
   const drag = useRef<{ id: number; sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
   const [dragging, setDragging] = useState(false);
   const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
-    if (drawerOpen || (e.pointerType === "mouse" && e.button !== 0)) return;
+    if (e.pointerType === "mouse" && e.button !== 0) return;
     e.preventDefault();
+    // Capture the pointer so fast drags across the sidebar edge or map controls never drop.
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: at.x, oy: at.y, moved: false };
   };
@@ -280,7 +306,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
       d.moved = true;
       setDragging(true);
     }
-    setPos(clampToViewport({ x: d.ox + dx, y: d.oy + dy }));
+    setPos(clampToViewport({ x: d.ox + dx, y: d.oy + dy }, size));
   };
   const endDrag = (e: ReactPointerEvent<HTMLButtonElement>, cancelled: boolean) => {
     const d = drag.current;
@@ -289,7 +315,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
     if (d.moved) {
       setDragging(false);
-      const final = clampToViewport({ x: d.ox + e.clientX - d.sx, y: d.oy + e.clientY - d.sy });
+      const final = clampToViewport({ x: d.ox + e.clientX - d.sx, y: d.oy + e.clientY - d.sy }, size);
       setPos(final);
       try {
         sessionStorage.setItem(POS_KEY, JSON.stringify(final));
@@ -319,7 +345,8 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
     return () => ro.disconnect();
   }, [showBubble, at.x, at.y, mode, step]);
 
-  return (
+  // Portal to <body>, outside the map and the app layout, so nothing can clip him or sit above him.
+  return createPortal(
     <>
       {rect && (
         <div
@@ -330,7 +357,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
       )}
       <div
         className={`ranger${drawerOpen ? " ranger-badge" : ""}${mode === "chat" && showBubble ? " ranger-chatting" : ""}${dragging ? " dragging" : ""}`}
-        style={drawerOpen ? undefined : { left: at.x, top: at.y, right: "auto", bottom: "auto" }}
+        style={{ left: at.x, top: at.y, right: "auto", bottom: "auto" }}
       >
         {showBubble && (
           <div
@@ -516,15 +543,17 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
           onPointerMove={onPointerMove}
           onPointerUp={(e) => endDrag(e, false)}
           onPointerCancel={(e) => endDrag(e, true)}
+          onLostPointerCapture={(e) => endDrag(e, true)}
           // Pointer clicks are handled in onPointerUp; this only catches keyboard activation (Enter / Space).
           onClick={(e) => e.detail === 0 && onMascot()}
-          aria-label={drawerOpen ? "Ranger Ah Boy (close the zone details to use the guide)" : "Ranger Ah Boy: open the guide. Drag to move him."}
-          title={drawerOpen ? "Close the zone details to use the guide" : "Ranger Ah Boy (drag to move)"}
+          aria-label={drawerOpen ? "Ranger Ah Boy (close the zone details to use the guide; drag to move him)" : "Ranger Ah Boy: open the guide. Drag to move him."}
+          title={drawerOpen ? "Close the zone details to use the guide (drag to move)" : "Ranger Ah Boy (drag to move)"}
         >
-          <RangerSprite speaking={showBubble} size={drawerOpen ? 32 : 64} />
+          <RangerSprite speaking={showBubble} size={drawerOpen ? 32 : SIZE} />
         </button>
       </div>
-    </>
+    </>,
+    document.body,
   );
 }
 
