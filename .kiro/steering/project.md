@@ -15,7 +15,9 @@ A web app for the HackRift hackathon. It divides Singapore into 1 km × 1 km squ
 - **Greenery:** at least 50% of each 1 km² square, counting ground-level, rooftop and vertical greenery.
 - **Temperature:** daily maximum of 32°C or lower.
 
-A square is flagged if it misses either target. **Interim rule (team decision, Phase 3):** squares are flagged on greenery only until Phase 5 estimates air temperature per square. Station-interpolated temperature is too coarse and flagged green nature reserves for being inland. Temperature is still shown everywhere; switch flagging back on with `TEMPERATURE_FLAG_ENABLED` in `backend/pipeline/baseline.py`.
+A square is flagged if it misses either target. Temperature is checked against Phase 5's **estimated** per-square mean daily maximum (`tmax_est_c` in `grid_status.csv`, from `air_tmax_est_c` in `cooling_model.csv`). Label it "estimated" wherever it's shown. (History: flagging was greenery-only in Phase 3 because station-only temperature flagged inland nature reserves; the team switched temperature flags back on after Phase 5.)
+
+Pipeline run order: `pipeline.build_features` → `pipeline.baseline` → `models.greenery.*` → `models.cooling.train` → `pipeline.baseline` again (baseline and the cooling model read each other's outputs).
 
 **Greenery measures (team decision, Phase 4):** the 50% target uses `greenery_pct` (share of land with Sentinel-2 NDVI ≥ 0.3, Phase 3). The Phase 4 model's `tree_canopy_pct` is shown alongside it and used for the cooling model and street-tree recommendations. Don't use `green_strict_pct` for the target; it misses lawns and verges.
 

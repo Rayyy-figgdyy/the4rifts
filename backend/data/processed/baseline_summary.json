@@ -9,15 +9,19 @@
     "greenery_pct_excluding_water": 60.2,
     "greenery_pct_worldcover": 44.3,
     "water_pct": 11.7,
-    "tmax_mean_c": 31.86
+    "tmax_mean_c": 31.86,
+    "tmax_est_c": 31.32
   },
   "mainland": {
     "squares": 763,
     "greenery_pct": 53.4,
-    "flagged_squares": 368,
-    "temperature_flag_enabled": false,
-    "above_temperature_target_squares": 292,
-    "above_temperature_target_and_flagged": 98,
+    "flagged_squares": 441,
+    "flagged_greenery_only": 200,
+    "flagged_temperature_only": 73,
+    "flagged_both": 168,
+    "temperature_flag_enabled": true,
+    "above_temperature_target_squares": 241,
+    "above_temperature_target_and_flagged": 241,
     "greenery_gap_ha": 5754.0
   },
   "offshore_islands": {
@@ -32,6 +36,7 @@
       "water_pct": 13.4,
       "built_pct": 0.0,
       "tmax_mean_c": 31.53,
+      "tmax_est_c": 31.15,
       "surface_temp_median_c": 41.41,
       "flag_reason": "greenery"
     },
@@ -42,6 +47,7 @@
       "water_pct": 3.6,
       "built_pct": 0.0,
       "tmax_mean_c": 31.57,
+      "tmax_est_c": 31.1,
       "surface_temp_median_c": 40.97,
       "flag_reason": "greenery"
     },
@@ -52,8 +58,9 @@
       "water_pct": 1.6,
       "built_pct": 93.2,
       "tmax_mean_c": 31.6,
+      "tmax_est_c": 32.86,
       "surface_temp_median_c": 44.29,
-      "flag_reason": "greenery"
+      "flag_reason": "greenery and temperature"
     },
     {
       "cell_id": "E20-N28",
@@ -62,8 +69,9 @@
       "water_pct": 1.8,
       "built_pct": 69.6,
       "tmax_mean_c": 31.36,
+      "tmax_est_c": 32.13,
       "surface_temp_median_c": 44.94,
-      "flag_reason": "greenery"
+      "flag_reason": "greenery and temperature"
     },
     {
       "cell_id": "E19-N29",
@@ -72,6 +80,7 @@
       "water_pct": 4.0,
       "built_pct": 72.1,
       "tmax_mean_c": 31.29,
+      "tmax_est_c": 31.38,
       "surface_temp_median_c": 43.69,
       "flag_reason": "greenery"
     }
@@ -79,54 +88,59 @@
   "mostly_water_squares": 42,
   "hottest_squares": [
     {
-      "cell_id": "E15-N39",
-      "planning_area": "Western Water Catchment",
-      "greenery_pct": 57.0,
-      "water_pct": 0.2,
-      "built_pct": 50.1,
-      "tmax_mean_c": 32.25,
-      "surface_temp_median_c": 40.44,
-      "flag_reason": "meets greenery target"
+      "cell_id": "E12-N34",
+      "planning_area": "Jurong West",
+      "greenery_pct": 22.5,
+      "water_pct": 0.0,
+      "built_pct": 94.2,
+      "tmax_mean_c": 31.76,
+      "tmax_est_c": 34.78,
+      "surface_temp_median_c": 48.48,
+      "flag_reason": "greenery and temperature"
     },
     {
-      "cell_id": "E16-N39",
-      "planning_area": "Tengah",
-      "greenery_pct": 72.9,
+      "cell_id": "E29-N27",
+      "planning_area": "Bukit Merah",
+      "greenery_pct": 1.2,
+      "water_pct": 10.3,
+      "built_pct": 44.1,
+      "tmax_mean_c": 31.85,
+      "tmax_est_c": 34.65,
+      "surface_temp_median_c": 45.7,
+      "flag_reason": "greenery and temperature"
+    },
+    {
+      "cell_id": "E13-N34",
+      "planning_area": "Jurong West",
+      "greenery_pct": 28.2,
       "water_pct": 0.1,
-      "built_pct": 16.6,
-      "tmax_mean_c": 32.24,
-      "surface_temp_median_c": 37.64,
-      "flag_reason": "meets greenery target"
+      "built_pct": 86.2,
+      "tmax_mean_c": 31.8,
+      "tmax_est_c": 34.56,
+      "surface_temp_median_c": 46.94,
+      "flag_reason": "greenery and temperature"
     },
     {
-      "cell_id": "E15-N38",
-      "planning_area": "Tengah",
-      "greenery_pct": 93.0,
+      "cell_id": "E11-N34",
+      "planning_area": "Jurong West",
+      "greenery_pct": 44.7,
       "water_pct": 0.0,
-      "built_pct": 0.5,
-      "tmax_mean_c": 32.23,
-      "surface_temp_median_c": 34.73,
-      "flag_reason": "meets greenery target"
+      "built_pct": 72.4,
+      "tmax_mean_c": 31.74,
+      "tmax_est_c": 34.34,
+      "surface_temp_median_c": 45.48,
+      "flag_reason": "greenery and temperature"
     },
     {
-      "cell_id": "E15-N40",
-      "planning_area": "Western Water Catchment",
-      "greenery_pct": 85.2,
-      "water_pct": 0.8,
-      "built_pct": 15.4,
-      "tmax_mean_c": 32.23,
-      "surface_temp_median_c": 38.21,
-      "flag_reason": "meets greenery target"
-    },
-    {
-      "cell_id": "E16-N38",
-      "planning_area": "Tengah",
-      "greenery_pct": 59.6,
+      "cell_id": "E7-N34",
+      "planning_area": "Tuas",
+      "greenery_pct": 13.7,
       "water_pct": 0.0,
-      "built_pct": 1.1,
-      "tmax_mean_c": 32.22,
-      "surface_temp_median_c": 37.54,
-      "flag_reason": "meets greenery target"
+      "built_pct": 95.9,
+      "tmax_mean_c": 31.65,
+      "tmax_est_c": 34.2,
+      "surface_temp_median_c": 47.08,
+      "flag_reason": "greenery and temperature"
     }
   ],
   "lowest_greenery_areas": [
@@ -134,7 +148,7 @@
       "planning_area": "Straits View",
       "greenery_pct": 10.0,
       "water_pct": 75.2,
-      "tmax_mean_c": 31.79,
+      "tmax_est_c": 31.0,
       "flagged_squares": 1,
       "squares": 1,
       "greenery_gap_ha": 13.6
@@ -143,7 +157,7 @@
       "planning_area": "Changi Bay",
       "greenery_pct": 11.1,
       "water_pct": 80.3,
-      "tmax_mean_c": 31.61,
+      "tmax_est_c": 29.46,
       "flagged_squares": 13,
       "squares": 15,
       "greenery_gap_ha": 464.1
@@ -152,8 +166,8 @@
       "planning_area": "Tuas",
       "greenery_pct": 25.8,
       "water_pct": 27.5,
-      "tmax_mean_c": 31.51,
-      "flagged_squares": 60,
+      "tmax_est_c": 31.17,
+      "flagged_squares": 61,
       "squares": 67,
       "greenery_gap_ha": 1209.8
     },
@@ -161,7 +175,7 @@
       "planning_area": "Pioneer",
       "greenery_pct": 26.7,
       "water_pct": 1.6,
-      "tmax_mean_c": 31.67,
+      "tmax_est_c": 33.63,
       "flagged_squares": 13,
       "squares": 13,
       "greenery_gap_ha": 255.7
@@ -170,8 +184,8 @@
       "planning_area": "Downtown Core",
       "greenery_pct": 30.3,
       "water_pct": 20.9,
-      "tmax_mean_c": 31.77,
-      "flagged_squares": 5,
+      "tmax_est_c": 32.39,
+      "flagged_squares": 6,
       "squares": 6,
       "greenery_gap_ha": 131.2
     },
@@ -179,8 +193,8 @@
       "planning_area": "Boon Lay",
       "greenery_pct": 30.7,
       "water_pct": 1.6,
-      "tmax_mean_c": 31.73,
-      "flagged_squares": 8,
+      "tmax_est_c": 32.98,
+      "flagged_squares": 9,
       "squares": 9,
       "greenery_gap_ha": 142.0
     },
@@ -188,8 +202,8 @@
       "planning_area": "Outram",
       "greenery_pct": 31.9,
       "water_pct": 1.6,
-      "tmax_mean_c": 31.81,
-      "flagged_squares": 1,
+      "tmax_est_c": 33.11,
+      "flagged_squares": 2,
       "squares": 2,
       "greenery_gap_ha": 38.6
     },
@@ -197,8 +211,8 @@
       "planning_area": "Jurong East",
       "greenery_pct": 34.6,
       "water_pct": 17.6,
-      "tmax_mean_c": 31.75,
-      "flagged_squares": 19,
+      "tmax_est_c": 31.89,
+      "flagged_squares": 20,
       "squares": 22,
       "greenery_gap_ha": 348.5
     },
@@ -206,7 +220,7 @@
       "planning_area": "Serangoon",
       "greenery_pct": 34.8,
       "water_pct": 0.0,
-      "tmax_mean_c": 32.08,
+      "tmax_est_c": 32.28,
       "flagged_squares": 10,
       "squares": 10,
       "greenery_gap_ha": 152.3
@@ -215,8 +229,8 @@
       "planning_area": "Rochor",
       "greenery_pct": 35.2,
       "water_pct": 0.1,
-      "tmax_mean_c": 31.81,
-      "flagged_squares": 1,
+      "tmax_est_c": 32.52,
+      "flagged_squares": 2,
       "squares": 2,
       "greenery_gap_ha": 31.4
     }
@@ -229,8 +243,9 @@
       "water_pct": 9.0,
       "built_pct": 69.8,
       "tmax_mean_c": 31.77,
+      "tmax_est_c": 32.59,
       "surface_temp_median_c": 40.47,
-      "flag_reason": "greenery"
+      "flag_reason": "greenery and temperature"
     },
     "Tanjong Pagar": {
       "cell_id": "E29-N28",
@@ -239,8 +254,9 @@
       "water_pct": 0.4,
       "built_pct": 79.0,
       "tmax_mean_c": 31.81,
+      "tmax_est_c": 33.66,
       "surface_temp_median_c": 43.08,
-      "flag_reason": "greenery"
+      "flag_reason": "greenery and temperature"
     },
     "Tampines": {
       "cell_id": "E40-N37",
@@ -249,6 +265,7 @@
       "water_pct": 0.0,
       "built_pct": 78.4,
       "tmax_mean_c": 31.63,
+      "tmax_est_c": 31.96,
       "surface_temp_median_c": 41.92,
       "flag_reason": "greenery"
     },
@@ -259,8 +276,9 @@
       "water_pct": 0.0,
       "built_pct": 54.2,
       "tmax_mean_c": 31.82,
+      "tmax_est_c": 32.06,
       "surface_temp_median_c": 40.2,
-      "flag_reason": "meets greenery target"
+      "flag_reason": "temperature"
     },
     "Jurong East": {
       "cell_id": "E17-N35",
@@ -269,8 +287,9 @@
       "water_pct": 0.0,
       "built_pct": 71.1,
       "tmax_mean_c": 31.9,
+      "tmax_est_c": 32.35,
       "surface_temp_median_c": 40.96,
-      "flag_reason": "greenery"
+      "flag_reason": "greenery and temperature"
     },
     "Ang Mo Kio": {
       "cell_id": "E29-N39",
@@ -279,13 +298,15 @@
       "water_pct": 0.0,
       "built_pct": 62.2,
       "tmax_mean_c": 32.22,
+      "tmax_est_c": 31.61,
       "surface_temp_median_c": 40.73,
       "flag_reason": "greenery"
     }
   },
   "temperature_flag_check": {
-    "median_greenery_pct": 62.0,
-    "air_vs_greenery_r": 0.34,
-    "surface_vs_greenery_r": -0.36
+    "median_greenery_pct_above_32c": 40.2,
+    "green_70pct_squares_above_32c": 10,
+    "estimate_vs_greenery_r": -0.24,
+    "station_only_vs_greenery_r": 0.34
   }
 }
