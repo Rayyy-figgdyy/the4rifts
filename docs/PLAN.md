@@ -6,7 +6,7 @@ Each phase ends with a pull request into `main`. Tick the box when the PR is mer
 
 - [ ] **Phase 1: Build the 1 km grid.** Cover Singapore's land area with 1 km × 1 km squares. Give each square an ID and tag it with its URA planning area (e.g. Tampines, Downtown Core).
 - [ ] **Phase 2: Load the data.** Pull each data source (see `.kiro/steering/project.md`) and attach its values to the grid squares.
-- [ ] **Phase 3: Calculate baseline numbers.** Greenery % per square from ESA WorldCover / Sentinel-2 NDVI as a first pass. Report the island-wide average, the lowest square, and averages per planning area. Phase 4 replaces the greenery figures with the model's output.
+- [ ] **Phase 3: Calculate baseline numbers.** Greenery % per square from ESA WorldCover / Sentinel-2 NDVI as a first pass. Report the island-wide average, the lowest square, and averages per planning area. Also compute water % per square for display. Phase 4 replaces the greenery figures with the model's output.
 
 ## AI models
 
@@ -15,7 +15,7 @@ Each phase ends with a pull request into `main`. Tick the box when the PR is mer
 
 ## App
 
-- [ ] **Phase 6: Heatmap.** Island-wide map of the grid, coloured by how far each square is from the targets. Flag squares that miss either target.
+- [ ] **Phase 6: Heatmap.** Island-wide map of the grid, coloured by how far each square is from the targets. Flag squares that miss either target. Squares with `priority_excluded = true` are flagged but left out of the priority list.
 - [ ] **Phase 7: Details panel.** Clicking a square shows its temperature, humidity, greenery %, building volume, foot traffic and vehicle traffic.
 - [ ] **Phase 8: Recommendations.** For each flagged square, rank interventions (street trees, rooftop gardens, green walls) by predicted cooling from the Phase 5 model. Show a plain-English summary built from templates.
 

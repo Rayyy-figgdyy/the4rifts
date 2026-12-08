@@ -32,6 +32,12 @@ from pipeline.sources.planning_areas import load_planning_areas
 MIN_LAND_FRACTION = 0.10
 CELL_AREA_M2 = CELL_SIZE_M * CELL_SIZE_M
 
+# Offshore planning areas (e.g. Jurong Island, Pulau Tekong). Their squares are
+# shown on the map and still flagged, but left out of the priority list,
+# because the public can't access them and planners can't green them like
+# residential or commercial areas. Decided by the team; see steering file.
+PRIORITY_EXCLUDED_AREAS = {"Western Islands", "North-Eastern Islands"}
+
 
 def make_square_grid(bounds: tuple[float, float, float, float]) -> gpd.GeoDataFrame:
     """Return every 1 km square covering `bounds` (SVY21), snapped to whole km."""
@@ -97,6 +103,7 @@ def build_grid() -> gpd.GeoDataFrame:
     grid["land_area_km2"] = (grid["land_area_m2"] / 1e6).round(4)
     grid["land_fraction"] = grid["land_fraction"].round(4)
     grid["planning_area_share"] = grid["planning_area_share"].round(3)
+    grid["priority_excluded"] = grid["planning_area"].isin(PRIORITY_EXCLUDED_AREAS)
 
     columns = [
         "cell_id",
@@ -108,6 +115,7 @@ def build_grid() -> gpd.GeoDataFrame:
         "region",
         "planning_area_share",
         "planning_areas_all",
+        "priority_excluded",
         "centroid_lon",
         "centroid_lat",
         "geometry",
@@ -121,6 +129,7 @@ def summarise(grid: gpd.GeoDataFrame, total_land_km2: float) -> None:
     print(f"Full-land squares (>=99% land): {(grid['land_fraction'] >= 0.99).sum()}")
     print(f"Land covered: {kept:.1f} of {total_land_km2:.1f} km² ({kept / total_land_km2:.1%})")
     print(f"Planning areas with a primary square: {grid['planning_area'].nunique()} of 55")
+    print(f"Squares left out of the priority list (offshore islands): {grid['priority_excluded'].sum()}")
 
 
 def main() -> None:

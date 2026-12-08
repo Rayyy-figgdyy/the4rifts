@@ -32,6 +32,7 @@ Properties on each square:
 | `planning_area`, `region` | URA planning area covering most of the square's land |
 | `planning_area_share` | Share of the square's land in that planning area |
 | `planning_areas_all` | Every overlapping planning area with its share, largest first |
+| `priority_excluded` | `true` for squares in Western Islands or North-Eastern Islands. Shown and flagged on the map, but left out of the priority list |
 | `centroid_lon`, `centroid_lat` | Centre of the square |
 
 Later phases should use `land_area_km2` as the denominator for percentages like greenery cover, so coastal squares aren't penalised for the sea.

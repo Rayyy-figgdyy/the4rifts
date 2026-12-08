@@ -17,6 +17,11 @@ A web app for the HackRift hackathon. It divides Singapore into 1 km × 1 km squ
 
 A square is flagged if it misses either target.
 
+### Team decisions on how targets are calculated
+
+- **Water:** water (reservoirs, rivers) stays in each square's land area, so it lowers greenery %. Each square also shows its water %, so a low score caused by a reservoir is visible and explained. Water does not count as greenery.
+- **Offshore islands:** squares whose main planning area is Western Islands or North-Eastern Islands (170 squares, including Jurong Island and Pulau Tekong) are shown on the map and flagged like any other square, but left out of the priority list and deep dives. The grid marks them with `priority_excluded = true`.
+
 ## Baseline facts (cite these sources in the pitch)
 
 - Island-wide vegetation cover is 56% of land area (Yee et al. 2011, Gardens' Bulletin Singapore 63: 205–212).
