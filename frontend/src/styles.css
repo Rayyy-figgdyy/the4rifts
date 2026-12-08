@@ -84,7 +84,7 @@ footer { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border
 a { color: #111; }
 
 .tooltip {
-  position: absolute; z-index: 10; pointer-events: none; width: 270px;
+  position: absolute; z-index: 4; pointer-events: none; width: 270px;
   background: #fff; border: 0; border-radius: 6px;
   box-shadow: 0 2px 12px rgba(0, 0, 0, 0.2); padding: 10px 12px; font-size: 12px;
 }
@@ -106,9 +106,9 @@ a { color: #111; }
 /* Details panel (Phase 7) */
 .tiny { font-size: 11px; }
 .details {
-  position: absolute; z-index: 5; top: 12px; right: 56px; bottom: 36px; width: 400px;
+  position: absolute; z-index: 20; top: 12px; right: 56px; bottom: 36px; width: 400px;
   overflow-y: auto; background: #fff; border: 0; border-radius: 8px;
-  box-shadow: 0 4px 18px rgba(20, 30, 50, 0.18); padding: 16px;
+  box-shadow: 0 4px 18px rgba(20, 30, 50, 0.18); padding: 16px 16px 24px;
 }
 .details-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .details-title {
@@ -146,28 +146,94 @@ a { color: #111; }
   .details { left: 8px; right: 8px; width: auto; top: 8px; bottom: 8px; }
 }
 
-/* Recommendations (Phase 8) */
-.rec-summary { font-size: 13px; line-height: 1.45; margin: 0 0 8px; background: var(--chip-on); border-radius: 4px; padding: 8px 10px; }
-.recs { list-style: decimal; margin: 0; padding-left: 20px; display: grid; gap: 8px; font-size: 13px; }
-.recs li.rec-static { list-style: none; margin-left: -20px; padding-left: 20px; }
-.rec-head { display: flex; justify-content: space-between; gap: 8px; }
-.rec-cool { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.rec-total { margin-top: 10px; background: #111; color: #fff; border-radius: 4px; padding: 10px 12px; font-size: 13px; font-weight: 600; }
-.rec-total .ok { color: #7ee2a0; }
-.rec-total .muted { color: #c9c9c4; }
+/* Recommendations (Phase 8): rows, pill and total are styled further down. */
 .ok { color: #1b7a2a; }
 
 /* Deep dives (Phase 9) */
-.deep-dives { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 6px; }
+.deep-dives { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
 .deep-dives button {
-  width: 100%; text-align: left; display: grid; gap: 2px; border: 1px solid var(--border);
-  border-radius: 4px; background: #fff; padding: 8px 10px;
+  width: 100%; text-align: left; display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  border: 1px solid var(--border); border-radius: 4px; background: #fff; padding: 6px 10px;
 }
 .deep-dives button:hover { border-color: #b9b9b3; }
 .deep-dives li.selected button { border-color: #111; background: var(--chip-on); box-shadow: inset 0 0 0 0.5px #111; }
-.deep-dives .name { font-weight: 700; font-size: 13px; }
+.deep-dives .name { font-weight: 700; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.deep-dives .muted { white-space: nowrap; font-size: 11px; }
 .deep-dive-note { background: var(--chip-on); border-radius: 4px; padding: 8px 10px; margin-top: 8px; display: grid; gap: 4px; line-height: 1.4; }
 
 /* Map controls and credits, matched to the panels */
 .maplibregl-ctrl-group { border-radius: 6px !important; box-shadow: 0 1px 4px rgba(0, 0, 0, 0.15) !important; }
 .maplibregl-ctrl-attrib { background: rgba(255, 255, 255, 0.6) !important; font-size: 10px; }
+
+/* Headings that carry an (i) icon */
+h2, .details-section h3 { display: flex; align-items: center; gap: 6px; }
+h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
+.sidebar { padding-bottom: 16px; }
+
+/* (i) info tips: secondary notes kept out of the main reading flow */
+.infotip { display: inline-flex; vertical-align: middle; margin-left: 4px; }
+/* Tips span the section they sit in, so they never spill past the edge of a scrolling panel. */
+.sidebar > section, .sidebar > header, .details-section, .details-head, .deep-dive-note, .target-row { position: relative; }
+.infotip-btn {
+  width: 15px; height: 15px; padding: 0; border-radius: 50%;
+  border: 1px solid #b9b9b3; background: #fff; color: #7b8088;
+  font: italic 600 10px/13px Georgia, serif; text-align: center;
+}
+.infotip-btn:hover, .infotip-btn:focus-visible { border-color: #111; color: #111; outline: none; }
+.infotip-body {
+  display: none; position: absolute; z-index: 30; left: 0; right: 0; margin-top: 22px;
+  background: #111; color: #fff; border-radius: 6px; padding: 8px 10px;
+  font-size: 11.5px; font-weight: 400; line-height: 1.4; text-transform: none; letter-spacing: 0;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+}
+.infotip:hover .infotip-body, .infotip:focus-within .infotip-body { display: block; }
+
+/* Recommendations: top action pill, toggle rows, live total */
+.top-action {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px;
+  background: var(--chip-on); border: 1px solid var(--border); border-radius: 999px;
+  padding: 6px 12px; font-size: 12px; margin-bottom: 8px;
+}
+.top-action-label {
+  background: #111; color: #fff; border-radius: 999px; padding: 1px 8px;
+  font-size: 10.5px; font-weight: 700;
+}
+.rec-rows { list-style: none; margin: 0; padding: 0; }
+.rec-rows li { display: flex; align-items: center; gap: 4px; border-bottom: 1px solid var(--border); }
+.rec-rows li:last-child { border-bottom: 0; }
+.rec-row { flex: 1; display: flex; align-items: center; gap: 8px; padding: 7px 0; cursor: pointer; font-size: 13px; min-width: 0; }
+.rec-row input { accent-color: #111; margin: 0; }
+.rec-row-off { cursor: default; color: #7b8088; }
+.rec-rank { width: 14px; text-align: center; font-size: 11px; color: #7b8088; font-variant-numeric: tabular-nums; }
+.rec-name { flex: 1; display: flex; flex-direction: column; font-weight: 600; min-width: 0; }
+.rec-gain { font-size: 11px; font-weight: 400; color: #7b8088; }
+.rec-cool { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.rec-total {
+  position: sticky; bottom: 0; z-index: 1; margin-top: 10px;
+  background: #111; color: #fff; border-radius: 6px; padding: 10px 12px 12px;
+  box-shadow: 0 -6px 14px rgba(255, 255, 255, 0.9);
+}
+.rec-total-head { display: flex; align-items: center; font-size: 11.5px; color: #c9c9c4; margin-bottom: 6px; }
+.rec-total .infotip-btn { background: #111; border-color: #7b8088; color: #c9c9c4; }
+.rec-total .infotip-body { bottom: calc(100% + 6px); margin-top: 0; background: #333; }
+.rec-total-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.rec-total-grid > div { display: flex; flex-direction: column; gap: 1px; }
+.rec-total-grid span { font-size: 11px; color: #c9c9c4; }
+.rec-total-grid b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.rec-total-grid small { font-size: 10.5px; color: #c9c9c4; }
+.rec-total .ok { color: #7ee2a0; }
+
+/* Exposure and carbon */
+.impact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.impact-tile { border: 1px solid var(--border); border-radius: 4px; padding: 7px 9px; }
+.impact-label { display: flex; align-items: center; font-size: 11.5px; color: #7b8088; }
+.impact-value { font-size: 16px; font-weight: 700; margin: 2px 0; font-variant-numeric: tabular-nums; }
+.level-high { color: #d7191c; }
+.level-medium { color: #c77c0e; }
+
+/* Cooling blueprint */
+.blueprint-btn {
+  width: 100%; padding: 10px; border: 0; border-radius: 4px;
+  background: #111; color: #fff; font-weight: 700; font-size: 13px;
+}
+.blueprint { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 12.5px; line-height: 1.4; }

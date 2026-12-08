@@ -1,22 +1,37 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { DeepDive, Meta, Square } from "./types";
 import { STATUS_COLOURS } from "./colours";
 import { degC, pct, statusText } from "./format";
 import { liveReadings, timeAgo, type LiveReadings } from "./live";
 import { Recommendations } from "./Recommendations";
+import { InfoTip } from "./InfoTip";
+import { CO2_SOURCE, blueprint, co2PerYear, combine, type Combined, type Footfall, type Option } from "./impact";
 
 interface Props {
   square: Square;
   centre: [number, number];
   meta: Meta;
   deepDive?: DeepDive;
+  footfall: Footfall;
   onClose: () => void;
 }
 
 const SPEED_BANDS = ["", "under 10 km/h", "10–20 km/h", "20–30 km/h", "30–40 km/h", "40–50 km/h", "50–60 km/h", "60–70 km/h", "70 km/h or more"];
 const num = (v: number) => Math.round(v).toLocaleString("en-SG");
 
-export function DetailsPanel({ square: s, centre, meta, deepDive, onClose }: Props) {
+export function DetailsPanel({ square: s, centre, meta, deepDive, footfall, onClose }: Props) {
+  // Ticked recommendations; all on by default, reset when another square is opened.
+  const [on, setOn] = useState<Set<Option>>(() => new Set(s.recs.map((r) => r.option)));
+  useEffect(() => setOn(new Set(s.recs.map((r) => r.option))), [s]);
+  const combined = useMemo(() => combine(s, on), [s, on]);
+  const toggle = (o: Option) =>
+    setOn((cur) => {
+      const next = new Set(cur);
+      if (next.has(o)) next.delete(o);
+      else next.add(o);
+      return next;
+    });
+
   return (
     <aside className="details" aria-label={`Details for ${s.area} ${s.id}`}>
       <header className="details-head">
@@ -37,20 +52,88 @@ export function DetailsPanel({ square: s, centre, meta, deepDive, onClose }: Pro
 
       {deepDive && (
         <div className="deep-dive-note">
-          <div className="small"><b>Deep dive: {deepDive.name}</b></div>
-          <div className="small">{deepDive.why}</div>
           <div className="small">
-            <b>{deepDive.verdict}</b> In the 3 × 3 km block, {deepDive.block.flagged} of {deepDive.block.squares} squares are flagged,
-            with ~{deepDive.block.foot_traffic_weekday.toLocaleString("en-SG")} bus and MRT taps per weekday.
+            <b>Deep dive:</b> {deepDive.verdict}
+            <InfoTip label="About this deep dive">
+              {deepDive.why} In the 3 × 3 km block, {deepDive.block.flagged} of {deepDive.block.squares} squares are
+              flagged, with ~{deepDive.block.foot_traffic_weekday.toLocaleString("en-SG")} bus and MRT taps per weekday.
+            </InfoTip>
           </div>
         </div>
       )}
       <Targets s={s} />
-      <Recommendations s={s} />
+      <ExposureCarbon s={s} footfall={footfall} combined={combined} />
+      <Recommendations s={s} on={on} onToggle={toggle} combined={combined} />
+      <Blueprint s={s} footfall={footfall} />
       <Simulation s={s} meta={meta} />
       <Live centre={centre} />
       <Facts s={s} meta={meta} />
     </aside>
+  );
+}
+
+function ExposureCarbon({ s, footfall, combined }: { s: Square; footfall: Footfall; combined: Combined }) {
+  const now = co2PerYear(s, s.canopy);
+  const added = co2PerYear(s, combined.canopyAdded);
+  return (
+    <section className="details-section">
+      <h3>Exposure &amp; carbon</h3>
+      <div className="impact-grid">
+        <div className="impact-tile">
+          <div className="impact-label">
+            CO₂ sequestered
+            <InfoTip label="How CO₂ is estimated">{CO2_SOURCE}</InfoTip>
+          </div>
+          <div className="impact-value">{(now + added).toFixed(0)} t/yr</div>
+          <div className="muted tiny">
+            {added > 0.5 ? `${now.toFixed(0)} now, +${added.toFixed(0)} with selected` : "from existing tree canopy"}
+          </div>
+        </div>
+        <div className="impact-tile">
+          <div className="impact-label">
+            Footfall
+            <InfoTip label="How footfall is measured">
+              Bus and MRT taps per weekday (LTA). No public pedestrian counts exist, so this stands in for people on
+              foot. Levels split the mainland squares that have a stop or station into thirds.
+            </InfoTip>
+          </div>
+          <div className={`impact-value level-${footfall.level.toLowerCase()}`}>{footfall.level}</div>
+          <div className="muted tiny">
+            {footfall.level === "None"
+              ? "no bus stop or MRT station"
+              : `busier than ${Math.round(footfall.busierThan * 100)}% of squares`}
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Blueprint({ s, footfall }: { s: Square; footfall: Footfall }) {
+  const [shown, setShown] = useState(false);
+  useEffect(() => setShown(false), [s.id]);
+  const plan = useMemo(() => blueprint(s, footfall), [s, footfall]);
+  return (
+    <section className="details-section">
+      <h3>
+        Cooling blueprint
+        <InfoTip>
+          Built from this square's roads, roof area, building heights and footfall, ranked with the Phase 5 cooling
+          model's estimates. Fixed rules; no chatbot or language model.
+        </InfoTip>
+      </h3>
+      {shown ? (
+        <ol className="blueprint">
+          {plan.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
+        </ol>
+      ) : (
+        <button className="blueprint-btn" onClick={() => setShown(true)}>
+          Generate AI cooling blueprint
+        </button>
+      )}
+    </section>
   );
 }
 
@@ -75,10 +158,11 @@ function Targets({ s }: { s: Square }) {
         </div>
         <Bar value={s.green} target={50} max={100} />
         <div className="muted small">
-          {s.green_gap > 0 ? `${s.green_gap.toFixed(1)} points short. ` : "Meets the target. "}
-          Tree canopy {pct(s.canopy)}
-          {Math.abs(s.canopy_change) >= 2 && ` (${s.canopy_change > 0 ? "+" : ""}${s.canopy_change.toFixed(1)} since 2018–19)`}.
-          {s.water >= 10 && ` Water covers ${pct(s.water)}, which lowers greenery %.`}
+          {s.green_gap > 0 ? `${s.green_gap.toFixed(1)} pts short` : "Meets the target"} · canopy {pct(s.canopy)}
+          {Math.abs(s.canopy_change) >= 2 && ` (${s.canopy_change > 0 ? "+" : ""}${s.canopy_change.toFixed(1)} since 2018–19)`}
+          {s.water >= 10 && (
+            <InfoTip label="About water">Water covers {pct(s.water)}, which lowers greenery %.</InfoTip>
+          )}
         </div>
       </div>
       <div className="target-row">
@@ -89,8 +173,10 @@ function Targets({ s }: { s: Square }) {
         {/* Gauge from 28 to 36 °C. */}
         <Bar value={s.tmax - 28} target={4} max={8} goodBelow />
         <div className="muted small">
-          {s.temp_gap > 0 ? `${s.temp_gap.toFixed(1)}°C over. ` : "At or under the target. "}
-          Estimated from NEA stations and satellite surface temperature; not measured here.
+          {s.temp_gap > 0 ? `${s.temp_gap.toFixed(1)}°C over` : "At or under the target"}
+          <InfoTip label="How the daily high is estimated">
+            Estimated from NEA stations and satellite surface temperature; not measured here.
+          </InfoTip>
         </div>
       </div>
     </section>
@@ -118,7 +204,13 @@ function Simulation({ s, meta }: { s: Square; meta: Meta }) {
   const after = s.tmax + trees;
   return (
     <section className="details-section">
-      <h3>What if we add greenery?</h3>
+      <h3>
+        What if we add greenery?
+        <InfoTip>
+          Phase 5 cooling model: trees shade roads and roofs, so they cool far more than low greenery seen from above.
+          Rooftop gardens also cool the building below, which this doesn't capture. Averaged over the whole 1 km².
+        </InfoTip>
+      </h3>
       <label className="slider">
         <span>
           Add <b>{add} points</b> of greenery (to {pct(Math.min(100, s.green + add))})
@@ -149,10 +241,6 @@ function Simulation({ s, meta }: { s: Square; meta: Meta }) {
           </tr>
         </tbody>
       </table>
-      <p className="muted small">
-        Phase 5 cooling model: trees shade roads and roofs, so they cool far more than low greenery seen from above.
-        Rooftop gardens also cool the building below, which this doesn't capture. Averaged over the whole 1 km².
-      </p>
     </section>
   );
 }
@@ -176,6 +264,7 @@ function Live({ centre }: { centre: [number, number] }) {
     <section className="details-section">
       <h3>
         Right now <span className="live-dot" aria-hidden />
+        <InfoTip>From the nearest NEA station, via data.gov.sg. Flags use the baseline, not these.</InfoTip>
       </h3>
       {failed && <p className="muted small">Couldn't reach NEA's live data. Try again later.</p>}
       {!data && !failed && <p className="muted small">Loading live readings…</p>}
@@ -191,7 +280,6 @@ function Live({ centre }: { centre: [number, number] }) {
             />
           </div>
           {data.errors.length > 0 && <p className="muted small">Some readings unavailable.</p>}
-          <p className="muted small">From the nearest NEA station, via data.gov.sg. Flags use the baseline, not these.</p>
         </>
       )}
     </section>

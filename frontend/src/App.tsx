@@ -5,6 +5,10 @@ import { MapView } from "./MapView";
 import { Sidebar } from "./Sidebar";
 import { Tooltip } from "./Tooltip";
 import { DetailsPanel } from "./DetailsPanel";
+import { footfallScale } from "./impact";
+
+/** Width the open details drawer covers on the right of the map (drawer + gap for the zoom buttons). */
+const DRAWER_INSET = 456;
 
 function centreOf(ring: number[][]): [number, number] {
   const lons = ring.map((p) => p[0]);
@@ -31,6 +35,8 @@ export function App() {
       .then(([squares, meta, deepDives]) => setData({ squares, meta, deepDives }))
       .catch((e) => setError(String(e)));
   }, []);
+
+  const footfallOf = useMemo(() => footfallScale(data?.squares.features.map((f) => f.properties) ?? []), [data]);
 
   const selected = useMemo(() => {
     const f = data?.squares.features.find((x) => x.properties.id === selectedId);
@@ -69,13 +75,16 @@ export function App() {
           onHover={(square, x, y) => setHover(square ? { square, x, y } : null)}
           onSelect={setSelectedId}
         />
-        {hover && hover.square.id !== selectedId && <Tooltip square={hover.square} x={hover.x} y={hover.y} />}
+        {hover && hover.square.id !== selectedId && (
+          <Tooltip square={hover.square} x={hover.x} y={hover.y} rightInset={selected ? DRAWER_INSET : 0} />
+        )}
         {selected && (
           <DetailsPanel
             square={selected.square}
             centre={selected.centre}
             meta={data.meta}
             deepDive={data.deepDives.find((d) => d.focus === selected.square.id)}
+            footfall={footfallOf(selected.square)}
             onClose={() => setSelectedId(null)}
           />
         )}

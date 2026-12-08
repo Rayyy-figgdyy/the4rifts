@@ -1,0 +1,160 @@
+import type { Recommendation, Square } from "./types";
+
+export type Option = Recommendation["option"];
+
+/**
+ * CO₂ taken up by tree canopy, tonnes per hectare of canopy per year.
+ * Nowak et al. 2013, Environmental Pollution 178: 229–236: urban trees sequester 0.28 kg C per m² of
+ * tree cover per year (US average; we found no published per-area rate for Singapore).
+ * 0.28 kg C × 44/12 = 1.03 kg CO₂ per m², i.e. 10.3 t CO₂ per ha.
+ */
+export const CO2_T_PER_HA_CANOPY = (0.28 * 44) / 12 * 10;
+export const CO2_SOURCE =
+  "Trees only, at 0.28 kg carbon per m² of canopy per year (Nowak et al. 2013, US urban average; no Singapore per-area rate found). Grass and rooftop gardens are left out.";
+
+/** Hectares for a number of percentage points of the square's land. */
+export const pointsToHa = (s: Square, pts: number) => pts * s.land;
+
+export const co2PerYear = (s: Square, canopyPts: number) => pointsToHa(s, canopyPts) * CO2_T_PER_HA_CANOPY;
+
+/** Roads that get street trees: major and minor, not expressways (as in backend/models/recommend.py). */
+export const streetRoadKm = (s: Square) => s.road_major + s.road_minor;
+
+/** Cooling in °C, with tiny effects shown as under 0.01. */
+export const cooling = (v: number) => (Math.abs(v) < 0.005 ? "<0.01°C" : `${v.toFixed(2)}°C`);
+
+/** Roof area in hectares (building footprint % of the square's land). */
+export const roofHa = (s: Square) => pointsToHa(s, s.buildings);
+
+export interface Combined {
+  air: number;
+  greenAfter: number;
+  tmaxAfter: number;
+  canopyAdded: number;
+  /** True when the cooling is scaled from the model's single and all-options runs. */
+  approximate: boolean;
+}
+
+/**
+ * Effect of the ticked options together. The Phase 8 export has the model's result for each option alone
+ * and for all of them together, but not for other combinations. One option or all options: exact model
+ * numbers. Other combinations: the sum of the single-option effects, scaled by how much the all-options
+ * run differs from the plain sum.
+ */
+export function combine(s: Square, on: Set<Option>): Combined {
+  const picked = s.recs.filter((r) => on.has(r.option));
+  const canopyAdded = picked.reduce((t, r) => t + r.canopy, 0);
+  if (picked.length === 0) return { air: 0, greenAfter: s.green, tmaxAfter: s.tmax, canopyAdded: 0, approximate: false };
+  if (picked.length === s.recs.length) {
+    return { air: s.rec_all_air, greenAfter: s.rec_green_after, tmaxAfter: s.rec_tmax_after, canopyAdded, approximate: false };
+  }
+  const sum = (rs: Recommendation[]) => rs.reduce((t, r) => t + r.air, 0);
+  const allSum = sum(s.recs);
+  const air = picked.length === 1 ? picked[0].air : allSum === 0 ? sum(picked) : sum(picked) * (s.rec_all_air / allSum);
+  const greenAfter = Math.min(100, s.green + picked.reduce((t, r) => t + r.green, 0));
+  return { air, greenAfter, tmaxAfter: s.tmax + air, canopyAdded, approximate: picked.length > 1 };
+}
+
+export type FootfallLevel = "None" | "Low" | "Medium" | "High";
+
+export interface Footfall {
+  level: FootfallLevel;
+  /** Share of mainland squares with fewer bus and MRT taps, 0–1. */
+  busierThan: number;
+}
+
+/**
+ * Footfall level from LTA bus + MRT taps per weekday. Squares with no stop or station are "None";
+ * the rest are split into thirds across mainland squares.
+ */
+export function footfallScale(squares: Square[]): (s: Square) => Footfall {
+  const all = squares.filter((s) => !s.offshore).map((s) => s.foot_traffic).sort((a, b) => a - b);
+  const nonZero = all.filter((v) => v > 0);
+  const at = (q: number) => nonZero[Math.floor(q * (nonZero.length - 1))] ?? 0;
+  const low = at(1 / 3);
+  const high = at(2 / 3);
+  const below = (v: number) => {
+    let lo = 0;
+    let hi = all.length;
+    while (lo < hi) {
+      const mid = (lo + hi) >> 1;
+      if (all[mid] < v) lo = mid + 1;
+      else hi = mid;
+    }
+    return all.length ? lo / all.length : 0;
+  };
+  return (s) => ({
+    level: s.foot_traffic <= 0 ? "None" : s.foot_traffic < low ? "Low" : s.foot_traffic < high ? "Medium" : "High",
+    busierThan: below(s.foot_traffic),
+  });
+}
+
+const OPTION_NAMES: Record<Option, string> = {
+  street_trees: "Street trees",
+  open_ground_trees: "Trees on open ground",
+  rooftop_gardens: "Rooftop gardens",
+};
+export const optionName = (o: Option) => OPTION_NAMES[o];
+
+/** The option with how much of it fits in the square, e.g. "Street trees along 9 km of roads". */
+export function actionLabel(s: Square, o: Option): string {
+  switch (o) {
+    case "street_trees":
+      return `Street trees along ${streetRoadKm(s).toFixed(0)} km of roads`;
+    case "open_ground_trees":
+      return "Trees on half the open ground";
+    case "rooftop_gardens":
+      return `Rooftop gardens on 30% of ${roofHa(s).toFixed(0)} ha of roofs`;
+  }
+}
+
+/**
+ * Three-point cooling plan for a square, built with fixed rules from its data and the Phase 5 cooling
+ * model's estimates (no language model).
+ */
+export function blueprint(s: Square, footfall: Footfall): string[] {
+  const out: string[] = [];
+  const [top, ...rest] = s.recs;
+  const stops = s.bus_stops + s.train_stations;
+  const gain = (r: Recommendation) =>
+    r.option === "street_trees" || r.green <= 0 ? `+${r.canopy.toFixed(1)} pts canopy` : `+${r.green.toFixed(1)} pts greenery`;
+
+  if (!s.flagged) {
+    out.push(
+      `Meets both targets. Protect the existing ${s.canopy.toFixed(0)}% tree canopy${top ? `; optional extra: ${actionLabel(s, top.option).toLowerCase()} (${cooling(top.air)})` : ""}.`,
+    );
+  } else if (!top) {
+    out.push(`Little room for new greenery: protect the existing ${s.canopy.toFixed(0)}% tree canopy and add green walls where buildings allow.`);
+  } else {
+    out.push(`Start with ${actionLabel(s, top.option).toLowerCase()}: ${cooling(top.air)} on the daily high, ${gain(top)}.`);
+  }
+
+  const shade =
+    stops > 0 && (footfall.level === "High" || footfall.level === "Medium")
+      ? `Shade the walking routes to the ${s.bus_stops} bus stops${s.train_stations ? ` and ${s.train_stations} MRT station${s.train_stations > 1 ? "s" : ""}` : ""} first: about ${Math.round(s.foot_traffic).toLocaleString("en-SG")} taps per weekday (${footfall.level.toLowerCase()} footfall).`
+      : stops > 0
+        ? `Footfall is ${footfall.level.toLowerCase()} (${Math.round(s.foot_traffic).toLocaleString("en-SG")} taps per weekday), so place trees where they also shade homes and roads.`
+        : "No bus stop or MRT station here, so place trees where they shade roads and buildings.";
+  out.push(shade);
+
+  const roof = s.recs.find((r) => r.option === "rooftop_gardens");
+  if (roof && s.green_gap > 0 && top?.option !== "rooftop_gardens") {
+    out.push(
+      `Add ${actionLabel(s, "rooftop_gardens").toLowerCase()} for +${roof.green.toFixed(1)} pts towards the 50% target${s.building_height && s.building_height >= 20 ? `; with buildings averaging ${s.building_height.toFixed(0)} m, also consider green walls` : ""}.`,
+    );
+  } else if (s.flagged && rest.length) {
+    const next = rest[0];
+    out.push(`Then ${actionLabel(s, next.option).toLowerCase()}: ${cooling(next.air)} more.`);
+  } else if (s.flagged && s.recs.length) {
+    out.push(
+      s.rec_tmax_after <= 32 && s.rec_green_after >= 50
+        ? "With these, the square is estimated to meet both targets."
+        : `With these: greenery ${s.rec_green_after.toFixed(0)}%, daily high ${s.rec_tmax_after.toFixed(1)}°C. Green walls can add a little more.`,
+    );
+  } else if (!s.flagged) {
+    out.push("Keep shade trees and open ground in any redevelopment, so the square stays under both targets.");
+  } else {
+    out.push(`Buildings cover ${s.buildings.toFixed(0)}% of the land; check roofs and walls for small greening gains.`);
+  }
+  return out;
+}

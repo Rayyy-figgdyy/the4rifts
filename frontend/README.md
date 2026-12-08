@@ -26,6 +26,9 @@ npm run build    # static build in dist/, can be hosted anywhere (e.g. GitHub Pa
 
 **Clicking a square** (or a priority list entry) opens the details panel (Phase 7). Escape or × closes it.
 - **Against the targets:** greenery and estimated daily high, each with a gauge marking the target, plus tree canopy and its change since 2018–19.
+- **Exposure & carbon:** CO₂ taken up by tree canopy per year (0.28 kg carbon per m² of canopy, Nowak et al. 2013; trees only), rising as tree options are ticked; and a footfall level (None / Low / Medium / High) from LTA bus and MRT taps, with mainland squares that have a stop or station split into thirds.
+- **Recommendations:** a top-action pill, then one row per option with a checkbox. The total at the bottom (greenery, daily high, CO₂) updates as options are ticked. One option or all options use the model's exact numbers; other combinations are scaled from those runs. Method notes sit behind (i) icons.
+- **Cooling blueprint:** a button that writes a 3-point plan from the square's roads, roof area, building heights, footfall and the Phase 8 options. Fixed rules in `src/impact.ts`; no language model.
 - **What if we add greenery?** A slider adds 0–50 points of greenery (capped by the land available) and shows the estimated change in daily high if it's planted as trees or as grass / shrubs / rooftop gardens, with the upper-end range. Values are precomputed per square from the Phase 5 model during export, so no server is needed.
 - **Right now:** live air temperature, humidity and heat stress (WBGT) from the nearest NEA station, fetched in the browser from data.gov.sg (public, no key). Cached for 5 minutes. Flags don't use these.
 - **Conditions:** surface temperature, station-only daily high, humidity, building cover, height and volume, foot traffic, busiest hour, roads, and traffic congestion, each with its source and date.
@@ -56,6 +59,9 @@ Rerun the export after any backend step changes the data.
 | `src/App.tsx` | Loads data, holds the shared state (colour mode, satellite toggle, hovered and selected square) |
 | `src/MapView.tsx` | MapLibre map, basemap, satellite layer, square layers, hover and click |
 | `src/Sidebar.tsx` | Summary, colour mode buttons, legend, satellite toggle, priority list |
-| `src/Tooltip.tsx` | Hover preview |
+| `src/Tooltip.tsx` | Hover preview (hidden when the cursor leaves the map for a panel) |
+| `src/DetailsPanel.tsx`, `src/Recommendations.tsx` | Details drawer, option toggles and live total |
+| `src/impact.ts` | CO₂, footfall level, combined option effects and the cooling blueprint |
+| `src/InfoTip.tsx` | (i) icon for secondary notes |
 | `src/colours.ts` | Flag colours and colour scales |
 | `src/types.ts` | Data types matching the export |
