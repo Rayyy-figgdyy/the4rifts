@@ -13,10 +13,12 @@ Each phase ends with a pull request into `main`. Tick the box when the PR is mer
 - [ ] **Phase 4: Greenery detection model.** Classify each 10 m pixel of Sentinel-2 imagery as greenery or not, then compute greenery % per square.
 - [ ] **Phase 5: Cooling model and simulation.** Train a model that predicts land surface temperature from greenery %, building volume, traffic and similar features. Use it to simulate the temperature change from added greenery. Check results against the 0.9–2.6°C cooling range from published Singapore studies.
 
+**Automatic satellite refresh (alongside Phases 3–6):** a scheduled job (e.g. a monthly GitHub Actions run) reruns the Sentinel-2 and Landsat sources so new cloud-free images are added as they're published, then rebuilds the per-square data. The app shows the date of the newest satellite image used, e.g. "Satellite data as of 3 Dec 2026".
+
 ## App
 
 - [ ] **Phase 6: Heatmap.** Island-wide map of the grid, coloured by how far each square is from the targets. Flag squares that miss either target. Squares with `priority_excluded = true` are flagged but left out of the priority list. Hovering over a square shows a tooltip preview: planning area, greenery %, max temperature, and whether it's flagged.
-- [ ] **Phase 7: Details panel.** Clicking a square shows its temperature, humidity, greenery %, building volume, foot traffic and vehicle traffic.
+- [ ] **Phase 7: Details panel.** Clicking a square shows its temperature, humidity, greenery %, building volume, foot traffic and vehicle traffic. Alongside the baseline values, show live readings fetched by the backend when the panel opens: current air temperature and humidity (NEA, every minute), heat stress index (WBGT, every 15 minutes) and road congestion (LTA traffic speed bands). Flags stay based on the baseline, not live readings.
 - [ ] **Phase 8: Recommendations.** For each flagged square, rank interventions (street trees, rooftop gardens, green walls) by predicted cooling from the Phase 5 model. Show a plain-English summary built from templates.
 
 ## Finish
