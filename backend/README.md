@@ -145,3 +145,12 @@ Simulator().run("E30-N30", add_tree_canopy_pct=10)
 ```
 
 Method, accuracy, calibration and limits: `docs/COOLING_MODEL.md`.
+
+### Phase 8: recommendations
+
+```bash
+HOME=/tmp ../.venv/bin/python -m models.recommend   # after models.cooling.train
+HOME=/tmp ../.venv/bin/python -m pipeline.export_frontend
+```
+
+For every square, estimates how much street trees, trees on open ground and rooftop gardens could add, and the cooling of each from the Phase 5 model. Writes `data/processed/recommendations.csv` (one row per square and option, ranked by cooling) and `recommendations_summary.csv` (all options combined, greenery and daily high afterwards, and a template-built summary). Assumptions are in the docstring of `models/recommend.py`: 12 m of canopy per km of main road and 6 m per km of minor road, half of open grass and bare ground, 30% of roof area. Green walls are listed without an estimate.
