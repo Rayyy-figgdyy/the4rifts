@@ -130,3 +130,18 @@ Writes `data/processed/greenery_model.csv` (join on `cell_id`):
 | `green_strict_pct` | Trees + grass-only pixels; misses lawns and verges. Reference only, not used for the target |
 
 The 50% greenery target still uses `greenery_pct` from Phase 3.
+
+### Phase 5: cooling model and simulation
+
+```bash
+HOME=/tmp ../.venv/bin/python -m models.cooling.train
+```
+
+Writes `data/processed/cooling_model.csv` (join on `cell_id`): estimated air temperature per square (`air_tmax_est_c`) and simulated cooling. For a custom what-if:
+
+```python
+from models.cooling.simulate import Simulator
+Simulator().run("E30-N30", add_tree_canopy_pct=10)
+```
+
+Method, accuracy, calibration and limits: `docs/COOLING_MODEL.md`.

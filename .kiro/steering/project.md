@@ -19,6 +19,8 @@ A square is flagged if it misses either target. **Interim rule (team decision, P
 
 **Greenery measures (team decision, Phase 4):** the 50% target uses `greenery_pct` (share of land with Sentinel-2 NDVI ≥ 0.3, Phase 3). The Phase 4 model's `tree_canopy_pct` is shown alongside it and used for the cooling model and street-tree recommendations. Don't use `green_strict_pct` for the target; it misses lawns and verges.
 
+**Cooling figures (Phase 5):** air temperature change = 0.35 × surface temperature change (Singapore-calibrated; 0.52 as the upper end). Present simulated cooling as estimates from the model, with that range. Per-square air temperature is `air_tmax_est_c` in `cooling_model.csv`; it's an estimate, not a measurement.
+
 "Mean daily maximum" means: each day's highest reading at a station, averaged over the year (the typical day's peak), not an hourly average.
 
 ### Team decisions on how targets are calculated

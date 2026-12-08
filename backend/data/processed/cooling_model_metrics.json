@@ -1,0 +1,44 @@
+{
+  "surface_cv": {
+    "model": {
+      "mae_c": 0.978,
+      "rmse_c": 1.316,
+      "r2": 0.864,
+      "n": 857
+    },
+    "linear_regression": {
+      "mae_c": 1.022,
+      "rmse_c": 1.395,
+      "r2": 0.847,
+      "n": 857
+    }
+  },
+  "training_squares": 857,
+  "feature_importance": {
+    "building_footprint_pct": 0.496,
+    "tree_canopy_pct": 0.238,
+    "water_pct": 0.144,
+    "svy21_y": 0.036,
+    "svy21_x": 0.033,
+    "coast_km": 0.021,
+    "building_mean_height_m": 0.019,
+    "other_green_pct": 0.011,
+    "main_road_km": 0.002
+  },
+  "checks": {
+    "air_per_surface": 0.35,
+    "air_per_surface_upper": 0.52,
+    "surface_gap_dense_vs_sparse_c": -6.92,
+    "mean_air_change_10pt_trees_c": -0.36,
+    "mean_air_change_10pt_other_green_c": -0.03,
+    "dense_vs_sparse_greenery_air_diff_c": -1.09,
+    "flagged_mean_air_change_to_target_trees_c": -0.7,
+    "air_tmax_est_range_c": [
+      28.58,
+      34.78
+    ],
+    "squares_above_32c_est": 234,
+    "squares_above_32c_station_only": 274,
+    "mainland_squares": 680
+  }
+}
