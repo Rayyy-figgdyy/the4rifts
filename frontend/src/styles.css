@@ -30,9 +30,10 @@ button { font: inherit; cursor: pointer; }
 .sidebar > header, .sidebar > section { padding: 14px 0; }
 .sidebar > header { padding-top: 0; }
 .sidebar > section { border-top: 1px solid var(--border); }
-/* Map starts at the panel's right edge so the panel never hides part of the island. */
-.map-wrap { position: relative; flex: 1; margin-left: 352px; }
-.map { position: absolute; inset: 0; }
+/* Full-bleed map behind the floating panel. The initial view and pan limits leave room for the panel
+   (see insets() in MapView.tsx). The background matches the basemap's sea (SEA in MapView.tsx). */
+.map-wrap { position: relative; flex: 1; background: #cfd9e3; }
+.map { position: absolute; inset: 0; background: #cfd9e3; }
 
 h1 {
   font-family: var(--display); font-weight: 900; font-stretch: 70%;
@@ -100,7 +101,7 @@ a { color: #111; }
     position: static; width: 100%; height: 45%; border-radius: 0; box-shadow: none;
     border-top: 1px solid var(--border);
   }
-  .map-wrap { min-height: 55%; margin-left: 0; }
+  .map-wrap { min-height: 55%; }
 }
 
 /* Details panel (Phase 7) */
@@ -237,3 +238,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
   background: #111; color: #fff; font-weight: 700; font-size: 13px;
 }
 .blueprint { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 12.5px; line-height: 1.4; }
+
+/* Reset view button (bottom right) */
+.maplibregl-ctrl button.reset-view { display: grid; place-items: center; color: #111; }
+.maplibregl-ctrl button.reset-view:hover { background: #f1f1ec; }

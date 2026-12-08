@@ -15,31 +15,96 @@ interface Props {
   onSelect: (id: string | null) => void;
 }
 
-const SINGAPORE: [number, number] = [103.82, 1.352];
-const BOUNDS: [[number, number], [number, number]] = [[103.4, 1.05], [104.25, 1.6]];
 const ISLAND: [[number, number], [number, number]] = [[103.6, 1.19], [104.1, 1.475]];
 
-// OneMap (Singapore Land Authority) grey basemap.
-const BASEMAP_STYLE: maplibregl.StyleSpecification = {
-  version: 8,
-  sources: {
-    onemap: {
-      type: "raster",
-      tiles: ["https://www.onemap.gov.sg/maps/tiles/Grey/{z}/{x}/{y}.png"],
-      tileSize: 256,
-      minzoom: 11,
-      maxzoom: 19,
-      attribution:
-        '<img src="https://www.onemap.gov.sg/web-assets/images/logo/om_logo.png" style="height:14px;vertical-align:middle"/> ' +
-        '<a href="https://www.onemap.gov.sg/" target="_blank" rel="noopener">OneMap</a> © contributors, ' +
-        '<a href="https://www.sla.gov.sg/" target="_blank" rel="noopener">Singapore Land Authority</a>',
-    },
-  },
-  layers: [
-    { id: "background", type: "background", paint: { "background-color": "#e8edf0" } },
-    { id: "onemap", type: "raster", source: "onemap" },
-  ],
-};
+/** Sea colour, shared by the basemap's water, the map container and the page (see styles.css). */
+export const SEA = "#cfd9e3";
+
+// OpenFreeMap Positron: OpenStreetMap vector tiles, no API key, no request limit (openfreemap.org).
+// MapLibre shows its required credit from the style's sources.
+const BASEMAP_STYLE = "https://tiles.openfreemap.org/styles/positron";
+
+// Label layers in the Positron style that clutter the grid; town and suburb names are kept.
+const HIDDEN_LABELS = [
+  "waterway_line_label", "water_name_point_label", "water_name_line_label",
+  "highway-name-path", "highway-name-minor", "highway-name-major",
+  "highway-shield-non-us", "highway-shield-us-interstate", "road_shield_us", "airport",
+  "label_country_1", "label_country_2", "label_country_3", "label_state",
+];
+const PLACE_LABELS = ["label_other", "label_village", "label_town", "label_city", "label_city_capital"];
+
+/** Recolour the sea, hide busy labels and mute the rest. */
+function tuneBasemap(m: maplibregl.Map) {
+  const has = (id: string) => Boolean(m.getLayer(id));
+  if (has("water")) m.setPaintProperty("water", "fill-color", SEA);
+  if (has("waterway")) m.setPaintProperty("waterway", "line-color", "#c3cfdb");
+  if (has("background")) m.setPaintProperty("background", "background-color", "#f6f6f3");
+  for (const id of HIDDEN_LABELS) if (has(id)) m.setLayoutProperty(id, "visibility", "none");
+  for (const id of PLACE_LABELS) {
+    if (!has(id)) continue;
+    m.setPaintProperty(id, "text-color", "#5f6670");
+    m.setPaintProperty(id, "text-halo-color", "rgba(255,255,255,0.85)");
+    m.setPaintProperty(id, "text-halo-width", 1.2);
+  }
+}
+
+/** Screen space covered by the floating sidebar (desktop only; on phones it sits below the map). */
+function insets(m: maplibregl.Map, drawerOpen = false) {
+  const wide = m.getContainer().clientWidth > 760 && window.innerWidth > 760;
+  return {
+    left: wide ? 352 + 24 : 24,
+    right: wide && drawerOpen ? 456 + 24 : 56,
+    top: 24,
+    bottom: 32,
+  };
+}
+
+/**
+ * Stop zooming out past the whole-island view and panning away from Singapore. The limits follow the
+ * screen size: min zoom is where the island just fits beside the sidebar, and the pan bounds are a bit
+ * larger than the view at that zoom.
+ */
+function constrain(m: maplibregl.Map) {
+  m.setMaxBounds(null);
+  m.setMinZoom(0);
+  const cam = m.cameraForBounds(ISLAND, { padding: insets(m) });
+  if (!cam || cam.zoom == null || !cam.center) return;
+  const minZoom = cam.zoom - 0.3;
+  const c = maplibregl.LngLat.convert(cam.center);
+  const { clientWidth: w, clientHeight: h } = m.getContainer();
+  // Degrees per pixel at minZoom (512 px tiles; Singapore is close enough to the equator to use one scale).
+  const deg = 360 / (512 * 2 ** minZoom);
+  const halfW = (w * deg) / 2 + 0.03;
+  const halfH = (h * deg) / 2 + 0.03;
+  m.setMinZoom(minZoom);
+  m.setMaxBounds([[c.lng - halfW, c.lat - halfH], [c.lng + halfW, c.lat + halfH]]);
+}
+
+const fitIsland = (m: maplibregl.Map, duration = 0) => m.fitBounds(ISLAND, { padding: insets(m), duration });
+
+/** Bottom-right button that re-centres Singapore, like lepak's fit-to-bounds button. */
+class ResetControl {
+  private box?: HTMLDivElement;
+  onAdd(m: maplibregl.Map) {
+    const box = document.createElement("div");
+    box.className = "maplibregl-ctrl maplibregl-ctrl-group";
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "reset-view";
+    b.title = "Reset view";
+    b.setAttribute("aria-label", "Reset view: centre Singapore");
+    b.innerHTML =
+      '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' +
+      '<path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>';
+    b.onclick = () => fitIsland(m, 700);
+    box.appendChild(b);
+    this.box = box;
+    return box;
+  }
+  onRemove() {
+    this.box?.remove();
+  }
+}
 
 export function MapView({ squares, meta, mode, showSatellite, selectedId, onHover, onSelect }: Props) {
   const container = useRef<HTMLDivElement>(null);
@@ -54,20 +119,27 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, onHove
     const m = new maplibregl.Map({
       container: container.current,
       style: BASEMAP_STYLE,
-      center: SINGAPORE,
-      zoom: 10.6,
-      // Fit the whole island (Tuas to Changi) whatever the screen size.
+      // Fit the whole island (Tuas to Changi) beside the sidebar, whatever the screen size.
       bounds: ISLAND,
-      fitBoundsOptions: { padding: 24 },
-      minZoom: 10,
+      fitBoundsOptions: { padding: { left: 376, right: 56, top: 24, bottom: 32 } },
       maxZoom: 17,
-      maxBounds: BOUNDS,
       attributionControl: { compact: false },
     });
     map.current = m;
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+    m.addControl(new ResetControl(), "bottom-right");
+    fitIsland(m);
+    constrain(m);
+    const onResize = () => {
+      constrain(m);
+      if (m.getZoom() < m.getMinZoom()) fitIsland(m);
+    };
+    m.on("resize", onResize);
 
     m.on("load", () => {
+      tuneBasemap(m);
+      // Our layers go under the basemap's labels, so town names stay readable on top of the squares.
+      const beforeLabels = m.getStyle().layers.find((l) => l.type === "symbol")?.id;
       m.addSource("satellite", { type: "image", url: meta.satellite.url, coordinates: meta.satellite.coordinates as never });
       m.addLayer({
         id: "satellite",
@@ -75,7 +147,7 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, onHove
         source: "satellite",
         layout: { visibility: "none" },
         paint: { "raster-fade-duration": 0 },
-      });
+      }, beforeLabels);
       m.addSource("squares", { type: "geojson", data: squares, promoteId: "id" });
       m.addLayer({
         id: "squares-fill",
@@ -85,13 +157,13 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, onHove
           "fill-color": fillColour(mode),
           "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.85, 0.62],
         },
-      });
+      }, beforeLabels);
       m.addLayer({
         id: "squares-line",
         type: "line",
         source: "squares",
         paint: { "line-color": "#ffffff", "line-width": 0.4, "line-opacity": 0.8 },
-      });
+      }, beforeLabels);
       // Offshore squares: dashed outline, since they're left out of the priority list.
       m.addLayer({
         id: "squares-offshore",
@@ -99,14 +171,14 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, onHove
         source: "squares",
         filter: ["==", ["get", "offshore"], true],
         paint: { "line-color": "#555", "line-width": 0.8, "line-dasharray": [2, 2] },
-      });
+      }, beforeLabels);
       m.addLayer({
         id: "squares-selected",
         type: "line",
         source: "squares",
         filter: ["==", ["get", "id"], ""],
         paint: { "line-color": "#111", "line-width": 3 },
-      });
+      }, beforeLabels);
 
       m.on("mousemove", "squares-fill", (e: MapLayerMouseEvent) => {
         const f = e.features?.[0];
@@ -170,8 +242,11 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, onHove
     const ring = f.geometry.coordinates[0];
     const lons = ring.map((p) => p[0]);
     const lats = ring.map((p) => p[1]);
+    // Keep the square clear of the sidebar and the drawer; fall back to plain padding on narrow screens.
+    const pad = insets(m, true);
+    const room = m.getContainer().clientWidth - pad.left - pad.right;
     m.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], {
-      padding: 160, maxZoom: 14.5, duration: 800,
+      padding: room > 240 ? { ...pad, top: 120, bottom: 120 } : 40, maxZoom: 14.5, duration: 800,
     });
   }, [selectedId, squares]);
 
