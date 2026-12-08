@@ -15,9 +15,14 @@ Evaluation: grouped 5-fold cross-validation by 1 km grid square, so every test
 pixel comes from a square the model never saw. Reported per pixel and per square,
 and compared with the current baseline (share of pixels with NDVI >= 0.3).
 
-Output: data/processed/greenery_model.csv with, per square, greenery_model_pct
-and tree_canopy_pct over the square's land (water counts as land and as not green,
-per the team decision). Metrics go to data/processed/greenery_model_metrics.json.
+Output: data/processed/greenery_model.csv with, per square (share of land; water
+counts as land and as not green, per the team decision):
+- tree_canopy_pct: model's tree canopy, 2024-25 (the figure the app and Phase 5 use)
+- tree_canopy_2018_19_pct, tree_canopy_change_pct: canopy from the 1 m map and the change
+- green_strict_pct: trees + grass-only pixels; misses lawns and verges, reference only
+Team decision (Phase 4): the 50% greenery target keeps using greenery_pct from
+Phase 3 (NDVI >= 0.3); tree canopy is reported alongside it.
+Metrics go to data/processed/greenery_model_metrics.json.
 """
 
 import json
@@ -141,15 +146,23 @@ def predict(path, stats, boosters, land, water, shape) -> dict[str, np.ndarray]:
     return out
 
 
-def per_square(out, cell_index, land, cells) -> pd.DataFrame:
+def _square_mean_pct(arr, cell_index, land, n) -> np.ndarray:
+    m = land & np.isfinite(arr)
+    sums = np.bincount(cell_index[m], weights=arr[m], minlength=n + 1)[1:]
+    counts = np.bincount(cell_index[m], minlength=n + 1)[1:]
+    return np.round(np.divide(sums, counts, out=np.full(n, np.nan), where=counts > 0) * 100, 1)
+
+
+def per_square(out, canopy_label, cell_index, land, cells) -> pd.DataFrame:
     n = len(cells)
     result = pd.DataFrame({"cell_id": cells["cell_id"].values})
-    for target, col in (("green", "greenery_model_pct"), ("canopy", "tree_canopy_pct")):
-        arr = out[target]
-        m = land & np.isfinite(arr)
-        sums = np.bincount(cell_index[m], weights=arr[m], minlength=n + 1)[1:]
-        counts = np.bincount(cell_index[m], minlength=n + 1)[1:]
-        result[col] = np.round(np.divide(sums, counts, out=np.full(n, np.nan), where=counts > 0) * 100, 1)
+    result["tree_canopy_pct"] = _square_mean_pct(out["canopy"], cell_index, land, n)
+    # Canopy from the ~1 m map (2017-19), for change over time.
+    result["tree_canopy_2018_19_pct"] = _square_mean_pct(canopy_label, cell_index, land, n)
+    result["tree_canopy_change_pct"] = (result["tree_canopy_pct"] - result["tree_canopy_2018_19_pct"]).round(1)
+    # Trees plus grass-only pixels: a strict definition that misses lawns and verges
+    # narrower than a pixel. Kept for reference; not used for the 50% target.
+    result["green_strict_pct"] = _square_mean_pct(out["green"], cell_index, land, n)
     return result
 
 
@@ -165,6 +178,7 @@ def main() -> None:
     land = cell_index > 0
     with rasterio.open(LABELS_PATH) as src:
         labels = (src.read(1), src.read(2))
+    canopy_label = labels[1].copy()
 
     water_2020 = _worldcover_on_grid(WORLDCOVER_2020_URL, transform, shape, crs) == WATER_CLASS
     X, y_green, y_canopy, groups, n_usable = sample_training_pixels(
@@ -187,7 +201,8 @@ def main() -> None:
 
     water_2021 = _worldcover_on_grid(WORLDCOVER_2021_URL, transform, shape, crs) == WATER_CLASS
     out = predict(apply_path, band_stats(apply_path, land), boosters, land, water_2021, shape)
-    per_square(out, cell_index, land, cells).to_csv(OUT_CSV, index=False)
+    canopy_label[water_2021 & land] = 0.0
+    per_square(out, canopy_label, cell_index, land, cells).to_csv(OUT_CSV, index=False)
 
     with rasterio.open(apply_path) as ref:
         profile = ref.profile | dict(count=2, dtype="float32", nodata=np.nan)
