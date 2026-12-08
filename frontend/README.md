@@ -15,7 +15,7 @@ npm run build    # static build in dist/, can be hosted anywhere (e.g. GitHub Pa
 
 ## What's on screen
 
-- **Map of the 1 km grid** over OneMap's grey basemap (Singapore Land Authority).
+- **Map of the 1 km grid** over OpenFreeMap's Positron basemap (OpenStreetMap data; no API key). The sea is recoloured to match the page, road and water labels are hidden, and town names sit above the squares. Zoom-out and panning stop at the whole-island view; the bottom-right button resets it.
 - **Colour squares by:**
   - **Flags** (default): meets both targets, greenery under 50%, hotter than 32°C, or both.
   - **Greenery %**, **Temperature** (estimated mean daily max) and **Tree canopy %**. Greenery and temperature use colour scales centred on the target, so the colour shows how far a square is from it.
