@@ -10,7 +10,7 @@ Each phase ends with a pull request into `main`. Tick the box when the PR is mer
 
 ## AI models
 
-- [ ] **Phase 4: Greenery detection model.** Estimate the tree canopy share of each 10 m pixel of Sentinel-2 imagery, trained on a 1 m canopy map, then compute tree canopy % per square. Tree canopy is reported alongside greenery % (which stays the measure for the 50% target) and feeds Phases 5 and 8. See `docs/GREENERY_MODEL.md`.
+- [x] **Phase 4: Greenery detection model.** Estimate the tree canopy share of each 10 m pixel of Sentinel-2 imagery, trained on a 1 m canopy map, then compute tree canopy % per square. Tree canopy is reported alongside greenery % (which stays the measure for the 50% target) and feeds Phases 5 and 8. See `docs/GREENERY_MODEL.md`.
 - [ ] **Phase 5: Cooling model and simulation.** Train a model that predicts land surface temperature from greenery %, building volume, traffic and similar features. Use it to simulate the temperature change from added greenery. Check results against the 0.9–2.6°C cooling range from published Singapore studies. Also estimate air temperature (mean daily maximum) per square, so temperature flags can be switched back on (`TEMPERATURE_FLAG_ENABLED`; flagging is greenery-only until then).
 
 **Automatic satellite refresh (alongside Phases 3–6):** a scheduled job (e.g. a monthly GitHub Actions run) reruns the Sentinel-2 and Landsat sources so new cloud-free images are added as they're published, then rebuilds the per-square data. The app shows the date of the newest satellite image used, e.g. "Satellite data as of 3 Dec 2026".
