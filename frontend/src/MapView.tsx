@@ -48,6 +48,50 @@ function tuneBasemap(m: maplibregl.Map) {
   }
 }
 
+const OUTLINE_URL = "data/singapore_outline.geojson";
+const OUTLINE_ATTRIBUTION =
+  'Coastline: URA Master Plan 2019 Region Boundary (No Sea), <a href="https://data.gov.sg/open-data-licence" target="_blank" rel="noopener">Singapore Open Data Licence</a>';
+// Frame for the mask, well beyond the map's pan limits.
+const FRAME = [[102.6, 0.6], [105.0, 0.6], [105.0, 2.1], [102.6, 2.1], [102.6, 0.6]];
+
+type Ring = number[][];
+const reversed = (r: Ring) => [...r].reverse();
+
+/**
+ * Show Singapore only: cover everything outside its coastline (Johor, the Riau islands) with sea colour,
+ * and keep only place labels that fall inside it. Land rings are counter-clockwise and holes clockwise,
+ * so inside the mask the land rings are flipped to act as holes, and land holes become mask polygons.
+ */
+async function showSingaporeOnly(m: maplibregl.Map) {
+  const r = await fetch(OUTLINE_URL);
+  if (!r.ok) throw new Error(`${OUTLINE_URL}: HTTP ${r.status}`);
+  const outline = await r.json();
+  const land = outline.features[0].geometry as { type: "MultiPolygon"; coordinates: Ring[][] };
+  const mask = {
+    type: "MultiPolygon",
+    coordinates: [
+      [FRAME, ...land.coordinates.map((poly) => reversed(poly[0]))],
+      ...land.coordinates.flatMap((poly) => poly.slice(1).map((hole) => [reversed(hole)])),
+    ],
+  };
+  m.addSource("sg-mask", {
+    type: "geojson",
+    data: { type: "Feature", properties: {}, geometry: mask } as never,
+    attribution: OUTLINE_ATTRIBUTION,
+  });
+  // Above the basemap and the satellite photo, below the grid squares.
+  m.addLayer(
+    { id: "sg-mask", type: "fill", source: "sg-mask", paint: { "fill-color": SEA, "fill-antialias": false } },
+    m.getLayer("squares-fill") ? "squares-fill" : undefined,
+  );
+  for (const id of PLACE_LABELS) {
+    if (!m.getLayer(id)) continue;
+    const current = m.getFilter(id);
+    const within = ["within", land];
+    m.setFilter(id, (current ? ["all", current, within] : within) as never);
+  }
+}
+
 /** Screen space covered by the floating sidebar (desktop only; on phones it sits below the map). */
 function insets(m: maplibregl.Map, drawerOpen = false) {
   const wide = m.getContainer().clientWidth > 760 && window.innerWidth > 760;
@@ -179,6 +223,8 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, onHove
         filter: ["==", ["get", "id"], ""],
         paint: { "line-color": "#111", "line-width": 3 },
       }, beforeLabels);
+
+      showSingaporeOnly(m).catch((err) => console.warn("Singapore outline not loaded; showing the full basemap.", err));
 
       m.on("mousemove", "squares-fill", (e: MapLayerMouseEvent) => {
         const f = e.features?.[0];
