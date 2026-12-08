@@ -24,7 +24,13 @@ npm run build    # static build in dist/, can be hosted anywhere (e.g. GitHub Pa
 - **Priority squares:** top 10 flagged mainland squares that are mostly land, sorted by hottest, least green, or most cooling from planting trees (Phase 5). Clicking one zooms to it.
 - **Offshore islands** have a dashed outline: they're flagged on the map but left out of the priority list.
 
-Clicking a square highlights it. The full details panel comes in Phase 7.
+**Clicking a square** (or a priority list entry) opens the details panel (Phase 7). Escape or × closes it.
+- **Against the targets:** greenery and estimated daily high, each with a gauge marking the target, plus tree canopy and its change since 2018–19.
+- **What if we add greenery?** A slider adds 0–50 points of greenery (capped by the land available) and shows the estimated change in daily high if it's planted as trees or as grass / shrubs / rooftop gardens, with the upper-end range. Values are precomputed per square from the Phase 5 model during export, so no server is needed.
+- **Right now:** live air temperature, humidity and heat stress (WBGT) from the nearest NEA station, fetched in the browser from data.gov.sg (public, no key). Cached for 5 minutes. Flags don't use these.
+- **Conditions:** surface temperature, station-only daily high, humidity, building cover, height and volume, foot traffic, busiest hour, roads, and traffic congestion, each with its source and date.
+
+Live LTA traffic isn't shown: it needs an API key, which a static site can't keep secret. Traffic comes from the Phase 2 snapshot instead.
 
 ## Data
 
