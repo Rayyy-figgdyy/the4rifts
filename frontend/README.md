@@ -20,7 +20,7 @@ npm run build    # static build in dist/, can be hosted anywhere (e.g. GitHub Pa
   - **Needs action** (default; flags): meets both targets, greenery under 50%, hotter than 32°C, or both.
   - **Green cover** (greenery %), **Afternoon heat** (estimated mean daily max) and **Tree shade** (tree canopy %). Greenery and temperature use colour scales centred on the target, so the colour shows how far a square is from it.
 - **Hover tooltip:** planning area, square ID, flag status, greenery % and how far short of 50%, estimated daily max and how far over 32°C, tree canopy %, and water % where it's high.
-- **Satellite photo toggle:** the cloud-free Sentinel-2 composite from 2024–25 (from Phase 4), dated. For viewing only.
+- **Satellite photo toggle:** the cloud-free Sentinel-2 composite from 2024–25 (from Phase 4), dated. For viewing only, clipped to Singapore's coastline (the Johor strip is hidden while the photo is on, so the photo's rectangular edge never shows).
 - **Priority squares:** top 10 flagged mainland squares that are mostly land, sorted by hottest, least green, or most cooling from planting trees (Phase 5). Clicking one zooms to it.
 - **Offshore islands** have a dashed outline: they're flagged on the map but left out of the priority list.
 

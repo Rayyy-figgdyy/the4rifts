@@ -73,6 +73,12 @@ const CONTEXT = [
 ];
 /** Opacity of the sea-coloured veil over the Johor strip, so Singapore stands out. */
 const NEIGHBOUR_VEIL = 0.55;
+/**
+ * The veil covers everything in CONTEXT except Singapore's land. With the satellite photo on it turns fully
+ * opaque, which clips the photo to the coastline: no rectangular photo edge across Johor or the sea.
+ */
+const veilOpacity = (m: maplibregl.Map) =>
+  m.getLayer("satellite") && m.getLayoutProperty("satellite", "visibility") === "visible" ? 1 : NEIGHBOUR_VEIL;
 
 type Ring = number[][];
 const reversed = (r: Ring) => [...r].reverse();
@@ -105,7 +111,7 @@ async function showSingaporeOnly(m: maplibregl.Map) {
   // Above the basemap and the satellite photo, below the grid squares.
   const beforeSquares = m.getLayer("squares-fill") ? "squares-fill" : undefined;
   m.addLayer(
-    { id: "sg-veil", type: "fill", source: "sg-veil", paint: { "fill-color": SEA, "fill-opacity": NEIGHBOUR_VEIL, "fill-antialias": false } },
+    { id: "sg-veil", type: "fill", source: "sg-veil", paint: { "fill-color": SEA, "fill-opacity": veilOpacity(m), "fill-antialias": false } },
     beforeSquares,
   );
   m.addLayer(
@@ -309,6 +315,7 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, onHove
     if (!m) return;
     const apply = () => {
       m.setLayoutProperty("satellite", "visibility", showSatellite ? "visible" : "none");
+      if (m.getLayer("sg-veil")) m.setPaintProperty("sg-veil", "fill-opacity", veilOpacity(m));
       m.setPaintProperty("squares-fill", "fill-opacity", [
         "case", ["boolean", ["feature-state", "hover"], false], showSatellite ? 0.6 : 0.85, showSatellite ? 0.32 : 0.62,
       ]);
