@@ -16,19 +16,19 @@ npm run build    # static build in dist/, can be hosted anywhere (e.g. GitHub Pa
 ## What's on screen
 
 - **Map of the 1 km grid** over OpenFreeMap's Positron basemap (OpenStreetMap data; no API key). The sea is recoloured to match the page, road and water labels are hidden, and town names sit above the squares. Zoom-out and panning stop at the whole-island view; the bottom-right button resets it. A faded strip of Johor north of the Strait is kept for context; everything else outside Singapore (the rest of Johor, the Riau islands) is covered with sea colour, and only place names inside Singapore are shown.
-- **Colour squares by:**
-  - **Flags** (default): meets both targets, greenery under 50%, hotter than 32°C, or both.
-  - **Greenery %**, **Temperature** (estimated mean daily max) and **Tree canopy %**. Greenery and temperature use colour scales centred on the target, so the colour shows how far a square is from it.
+- **Map view** (plain-English labels; the data fields are unchanged):
+  - **Needs action** (default; flags): meets both targets, greenery under 50%, hotter than 32°C, or both.
+  - **Green cover** (greenery %), **Afternoon heat** (estimated mean daily max) and **Tree shade** (tree canopy %). Greenery and temperature use colour scales centred on the target, so the colour shows how far a square is from it.
 - **Hover tooltip:** planning area, square ID, flag status, greenery % and how far short of 50%, estimated daily max and how far over 32°C, tree canopy %, and water % where it's high.
 - **Satellite photo toggle:** the cloud-free Sentinel-2 composite from 2024–25 (from Phase 4), dated. For viewing only.
 - **Priority squares:** top 10 flagged mainland squares that are mostly land, sorted by hottest, least green, or most cooling from planting trees (Phase 5). Clicking one zooms to it.
 - **Offshore islands** have a dashed outline: they're flagged on the map but left out of the priority list.
 
-**Ranger Leaf guide** (bottom right): a 32 × 32 pixel-art ranger who runs a 5-step tour on the first visit in a browser session (key `the4rifts.tourDone` in sessionStorage), highlighting the summary cards, colour modes, deep dives and map. Skip, Done or Esc ends it. Click the ranger or "Guide" to ask a question (**Ask me**), replay the tour or get a random hotspot tip (one of the 40 hottest flagged mainland squares) with a "Show me" button. While the square drawer is open the ranger shrinks to a badge beside it and the bubble hides. Sprite: `src/rangerSprite.ts`; behaviour: `src/Ranger.tsx`. Questions are answered by fixed rules in `src/qa.ts` (no language model): square IDs, deep dives, planning areas (with aliases like CBD and AMK), island-wide and per-area rankings (hottest, greenest, most canopy, busiest, where trees would cool most), and how-it-works topics (flags, temperature estimate, model accuracy, CO₂, footfall, data dates). Answers use only the app's data and figures from `docs/`; anything else gets "I don't know" plus suggested questions. Tour numbers come from `meta.json`.
+**Ranger Ah Boy guide** (bottom right): a 32 × 32 pixel-art ranger who runs a 4-step plain-English tour on the first visit in a browser session (key `urbanlens.tourDone` in sessionStorage), highlighting the summary cards, colour modes, deep dives and map. Skip, Done or Esc ends it. "Tour" replays the tour; clicking the ranger lets you ask a question (**Ask me**), replay the tour or get a random hotspot tip (one of the 40 hottest flagged mainland squares) with a "Show me" button. While the square drawer is open the ranger shrinks to a badge beside it and the bubble hides. Sprite: `src/rangerSprite.ts`; behaviour: `src/Ranger.tsx`. Questions are answered by fixed rules in `src/qa.ts` (no language model): square IDs, deep dives, planning areas (with aliases like CBD and AMK), island-wide and per-area rankings (hottest, greenest, most canopy, busiest, where trees would cool most), and how-it-works topics (flags, temperature estimate, model accuracy, CO₂, footfall, data dates). Answers use only the app's data and figures from `docs/`; anything else gets "I don't know" plus suggested questions. Tour numbers come from `meta.json`.
 
 **Clicking a square** (or a priority list entry) opens the details panel (Phase 7). Escape or × closes it.
 - **Against the targets:** greenery and estimated daily high, each with a gauge marking the target, plus tree canopy and its change since 2018–19.
-- **Exposure & carbon:** CO₂ taken up by tree canopy per year (0.28 kg carbon per m² of canopy, Nowak et al. 2013; trees only), rising as tree options are ticked; and a footfall level (None / Low / Medium / High) from LTA bus and MRT taps, with mainland squares that have a stop or station split into thirds.
+- **Carbon & crowds:** *Carbon absorbed*: CO₂ taken up by tree canopy per year (0.28 kg carbon per m² of canopy, Nowak et al. 2013; trees only), rising as tree options are ticked, with a car comparison (4.6 t CO₂ per typical passenger car per year, US EPA). *Crowd exposure*: Low / Medium / High from LTA bus and MRT taps, with mainland squares that have a stop or station split into thirds; squares with none show as "Low · no MRT/bus nearby". The recommendations total is labelled *Your selected plan*.
 - **Recommendations:** a top-action pill, then one row per option with a checkbox. The total at the bottom (greenery, daily high, CO₂) updates as options are ticked. One option or all options use the model's exact numbers; other combinations are scaled from those runs. Method notes sit behind (i) icons.
 - **Cooling blueprint:** a button that writes a 3-point plan from the square's roads, roof area, building heights, footfall and the Phase 8 options. Fixed rules in `src/impact.ts`; no language model.
 - **What if we add greenery?** A slider adds 0–50 points of greenery (capped by the land available) and shows the estimated change in daily high if it's planted as trees or as grass / shrubs / rooftop gardens, with the upper-end range. Values are precomputed per square from the Phase 5 model during export, so no server is needed.
@@ -66,7 +66,7 @@ Rerun the export after any backend step changes the data.
 | `src/DetailsPanel.tsx`, `src/Recommendations.tsx` | Details drawer, option toggles and live total |
 | `src/impact.ts` | CO₂, footfall level, combined option effects and the cooling blueprint |
 | `src/InfoTip.tsx` | (i) icon for secondary notes |
-| `src/Ranger.tsx`, `src/rangerSprite.ts` | Ranger Leaf guide: tour, Q&A chat, hotspot tips, pixel sprite |
-| `src/qa.ts` | Ranger Leaf's rule-based question answering |
+| `src/Ranger.tsx`, `src/rangerSprite.ts` | Ranger Ah Boy guide: tour, Q&A chat, hotspot tips, pixel sprite |
+| `src/qa.ts` | Ranger Ah Boy's rule-based question answering |
 | `src/colours.ts` | Flag colours and colour scales |
 | `src/types.ts` | Data types matching the export |

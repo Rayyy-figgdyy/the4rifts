@@ -1,7 +1,7 @@
 import type { Recommendation, Square } from "./types";
 import { degC, pct } from "./format";
 import { InfoTip } from "./InfoTip";
-import { actionLabel, co2PerYear, cooling, optionName, type Combined, type Option } from "./impact";
+import { actionLabel, carsText, co2PerYear, cooling, optionName, type Combined, type Option } from "./impact";
 
 const HOW: Record<Recommendation["option"], string> = {
   street_trees:
@@ -54,9 +54,9 @@ export function Recommendations({ s, on, onToggle, combined }: Props) {
               <span className="rec-name">
                 {optionName(r.option)}
                 <span className="rec-gain">
-                  {r.green > 0 && `+${r.green.toFixed(1)} green`}
+                  {r.green > 0 && `+${r.green.toFixed(1)}% green cover`}
                   {r.green > 0 && r.canopy > 0 && " · "}
-                  {r.canopy > 0 && `+${r.canopy.toFixed(1)} canopy`}
+                  {r.canopy > 0 && `+${r.canopy.toFixed(1)}% tree shade`}
                 </span>
               </span>
               <span className="rec-cool">{cooling(r.air)}</span>
@@ -82,7 +82,10 @@ export function Recommendations({ s, on, onToggle, combined }: Props) {
 
       <div className="rec-total" aria-live="polite">
         <div className="rec-total-head">
-          {on.size === s.recs.length ? "All listed options" : on.size === 0 ? "Nothing selected" : `${on.size} of ${s.recs.length} selected`}
+          Your selected plan
+          <span className="rec-total-count">
+            {on.size === 0 ? "nothing ticked" : `${on.size} of ${s.recs.length} actions`}
+          </span>
           {combined.approximate && (
             <InfoTip label="About this combination">
               The model was run for each option alone and for all together. Other combinations are scaled from those
@@ -102,9 +105,9 @@ export function Recommendations({ s, on, onToggle, combined }: Props) {
             <small>{combined.air === 0 ? `from ${degC(s.tmax)}` : `${combined.air.toFixed(2)}°C`}</small>
           </div>
           <div>
-            <span>CO₂ offset</span>
+            <span>Carbon absorbed</span>
             <b>+{co2Added.toFixed(0)} t/yr</b>
-            <small>new trees</small>
+            <small>{co2Added > 0 ? carsText(co2Added).replace(" off the road", "") : "new trees"}</small>
           </div>
         </div>
       </div>

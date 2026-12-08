@@ -1,5 +1,5 @@
 /**
- * Ranger Leaf's question answering. Fixed rules, no language model: questions are matched to a square ID,
+ * Ranger Ah Boy's question answering. Fixed rules, no language model: questions are matched to a square ID,
  * a deep dive, a planning area, a ranking or a "how does this work" topic, and answered only from the
  * app's data (squares.geojson, meta.json, deep_dives.json) and figures in docs/.
  */
@@ -85,7 +85,7 @@ function metricOf(q: string): Metric | null {
   if (has(q, "hottest", "hot", "hotter", "heat", "warmest", "warm", "temperature", "temp", "temperatures")) return least ? "cool" : "hot";
   if (has(q, "canopy", "tree", "trees", "shade", "shady")) return "canopy";
   if (has(q, "greenest", "green", "greenery", "greener", "vegetation", "leafy")) return least ? "leastGreen" : "green";
-  if (has(q, "busiest", "busy", "footfall", "crowded", "commuters", "people", "traffic")) return "footfall";
+  if (has(q, "busiest", "busy", "footfall", "crowd", "crowds", "crowded", "commuters", "people", "traffic")) return "footfall";
   if (has(q, "cooling", "gain")) return "cooling";
   if (has(q, "flagged", "flag", "flags", "failing", "miss", "misses")) return "flag";
   return null;
@@ -216,8 +216,8 @@ const TOPICS: Topic[] = [
     answer: () => ({ text: `${CO2_SOURCE} Carbon gains from urban trees are small; the main benefit we track is cooling.` }),
   },
   {
-    match: (q) => has(q, "footfall", "foot traffic", "exposure"),
-    answer: () => ({ text: "Footfall is bus and MRT taps per weekday (LTA). No public pedestrian counts exist, so it stands in for people on foot. Squares with a stop or station are split into thirds: Low, Medium, High." }),
+    match: (q) => has(q, "footfall", "foot traffic", "exposure", "crowd exposure"),
+    answer: () => ({ text: "Crowd exposure is how many people pass through a zone, from bus and MRT taps per weekday (LTA). No public pedestrian counts exist, so it stands in for people on foot. Zones with a stop or station are split into thirds: Low, Medium, High; zones with none count as Low." }),
   },
   {
     match: (q) => has(q, "recommendation", "recommendations", "intervention", "interventions", "simulate", "simulation", "rooftop", "street trees", "what can", "fix", "options"),
@@ -247,9 +247,9 @@ const TOPICS: Topic[] = [
     },
   },
   {
-    match: (q) => has(q, "this app", "this map", "what is this", "who", "about", "purpose", "why"),
+    match: (q) => has(q, "this app", "this map", "what is this", "urbanlens", "who", "about", "purpose", "why"),
     answer: ({ meta }) => ({
-      text: `This map splits Singapore into 1 km squares and flags the ones that miss our targets (at least ${meta.targets.greenery_pct_min}% greenery, daily high at most ${meta.targets.tmax_mean_c_max}°C), to show where greening would cool the city most. Built for HackRift.`,
+      text: `UrbanLens splits Singapore into 1 km² zones and flags the ones that miss our targets (at least ${meta.targets.greenery_pct_min}% greenery, daily high at most ${meta.targets.tmax_mean_c_max}°C), to show where greening would cool the city most. Built for HackRift.`,
       chips: STARTER_CHIPS.slice(0, 3),
     }),
   },

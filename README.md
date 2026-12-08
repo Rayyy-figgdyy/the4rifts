@@ -1,5 +1,7 @@
 # the4rifts
 
+The app is called **UrbanLens**: https://rayyy-figgdyy.github.io/the4rifts/
+
 A map of Singapore that divides the island into 1 km × 1 km squares and flags squares that miss two targets:
 
 - **Greenery:** at least 50% of the square, counting ground-level, rooftop and vertical greenery.

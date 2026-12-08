@@ -1,5 +1,5 @@
 /**
- * Ranger Leaf, a 32 × 32 pixel-art guide in an environmental ranger uniform: olive wide-brim cap with a
+ * Ranger Ah Boy, a 32 × 32 pixel-art guide in an environmental ranger uniform: olive wide-brim cap with a
  * leaf emblem, forest-green polo with reflective stripes, dark utility shorts, boots and a clipboard.
  * One character per pixel; "." is transparent. WAVE is the same sprite with the right arm raised.
  */
