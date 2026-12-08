@@ -120,12 +120,16 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, onHove
         m.getCanvas().style.cursor = "pointer";
         callbacks.current.onHover(f.properties as unknown as Square, e.point.x, e.point.y);
       });
-      m.on("mouseleave", "squares-fill", () => {
+      const clearHover = () => {
         if (hovered.current) m.setFeatureState({ source: "squares", id: hovered.current }, { hover: false });
         hovered.current = null;
         m.getCanvas().style.cursor = "";
         callbacks.current.onHover(null, 0, 0);
-      });
+      };
+      m.on("mouseleave", "squares-fill", clearHover);
+      // The drawer, sidebar and map controls sit over the map; leaving the canvas for any of them hides the tooltip.
+      m.getCanvas().addEventListener("mouseleave", clearHover);
+      m.on("movestart", clearHover);
       m.on("click", "squares-fill", (e: MapLayerMouseEvent) => {
         const id = e.features?.[0]?.properties.id as string | undefined;
         callbacks.current.onSelect(id ?? null);

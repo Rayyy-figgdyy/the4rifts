@@ -4,6 +4,7 @@ import { SCALES, STATUS_COLOURS, STATUS_LABELS, gradientCss } from "./colours";
 
 const DOC_URL = "https://github.com/Rayyy-figgdyy/the4rifts/blob/main/docs/DEEP_DIVES.md";
 import { degC, pct } from "./format";
+import { InfoTip } from "./InfoTip";
 
 interface Props {
   squares: Square[];
@@ -52,8 +53,8 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
       <header>
         <h1>Singapore greenery &amp; heat</h1>
         <p className="muted">
-          1 km squares that miss either target: at least <b>50% greenery</b>, and an estimated daily high of at most{" "}
-          <b>32°C</b>.
+          1 km squares that miss either target: <b>at least 50% greenery</b>, and an estimated daily high of{" "}
+          <b>at most 32°C</b>.
         </p>
       </header>
 
@@ -68,29 +69,6 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
         </div>
       </section>
 
-      {deepDives.length > 0 && (
-        <section>
-          <h2>Deep dives</h2>
-          <ul className="deep-dives">
-            {deepDives.map((d) => (
-              <li key={d.slug} className={d.focus === selectedId ? "selected" : ""}>
-                <button onClick={() => onSelect(d.focus)}>
-                  <span className="name">{d.name}</span>
-                  <span className="muted small">
-                    Now {d.square.greenery_pct.toFixed(0)}% green, {degC(d.square.tmax_est_c)}. With all options:{" "}
-                    {d.all_options.greenery_after_pct.toFixed(0)}%, {degC(d.all_options.tmax_after_c)}
-                  </span>
-                  <span className="small">{d.verdict}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
-          <a className="small" href={DOC_URL} target="_blank" rel="noopener">
-            Full write-up
-          </a>
-        </section>
-      )}
-
       <section>
         <h2>Colour squares by</h2>
         <div className="segmented" role="radiogroup">
@@ -103,19 +81,51 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
         <Legend mode={mode} meta={meta} />
       </section>
 
+      {deepDives.length > 0 && (
+        <section>
+          <h2>
+            Deep dives{" "}
+            <a className="tiny" href={DOC_URL} target="_blank" rel="noopener">
+              Full write-up
+            </a>
+          </h2>
+          <ul className="deep-dives">
+            {deepDives.map((d) => (
+              <li key={d.slug} className={d.focus === selectedId ? "selected" : ""}>
+                <button
+                  onClick={() => onSelect(d.focus)}
+                  title={`${d.verdict} With all options: ${d.all_options.greenery_after_pct.toFixed(0)}%, ${degC(d.all_options.tmax_after_c)}`}
+                >
+                  <span className="name">{d.name.split(" (")[0]}</span>
+                  <span className="muted small">
+                    {d.square.greenery_pct.toFixed(0)}% · {degC(d.square.tmax_est_c)}
+                  </span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
       <section>
         <label className="toggle">
           <input type="checkbox" checked={showSatellite} onChange={(e) => onSatellite(e.target.checked)} />
           <span>Show satellite photo</span>
+          <InfoTip label="About the satellite photo">
+            Cloud-free Sentinel-2 image, {meta.satellite.period} (newest scene {meta.satellite.latest_scene}). For
+            viewing only; flags come from the combined satellite data.
+          </InfoTip>
         </label>
-        <p className="muted small">
-          Cloud-free Sentinel-2 image, {meta.satellite.period} (newest scene {meta.satellite.latest_scene}). For viewing
-          only; flags come from the combined satellite data.
-        </p>
       </section>
 
       <section>
-        <h2>Priority squares</h2>
+        <h2>
+          Priority squares
+          <InfoTip>
+            Flagged mainland squares that are mostly land. Offshore islands (dashed outline) are flagged but not listed.
+            {sort === "most_cooling" && " Cooling: estimated change in daily high if the square reached 50% greenery with trees."}
+          </InfoTip>
+        </h2>
         <div className="segmented small-buttons">
           {(Object.keys(SORTS) as SortKey[]).map((k) => (
             <button key={k} className={sort === k ? "active" : ""} onClick={() => setSort(k)}>
@@ -136,10 +146,6 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
             </li>
           ))}
         </ol>
-        <p className="muted small">
-          Flagged mainland squares that are mostly land. Offshore islands (dashed outline) are flagged but not listed.
-          {sort === "most_cooling" && " Cooling: estimated change in daily high if the square reached 50% greenery with trees."}
-        </p>
       </section>
 
       <footer className="muted small">
