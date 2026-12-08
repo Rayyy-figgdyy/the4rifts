@@ -58,6 +58,16 @@ def _weather(refresh: bool) -> pd.DataFrame:
     return cells
 
 
+def _lta(refresh: bool) -> pd.DataFrame | None:
+    from pipeline.sources import lta
+
+    if not (CACHE_DIR / "lta.parquet").exists() or refresh:
+        if not lta.has_key():
+            print(f"Skipping LTA DataMall (foot traffic, speed bands): set {lta.KEY_ENV} to include it.")
+            return None
+    return _cached("lta", lambda: lta.lta_by_cell(refresh=refresh), refresh)
+
+
 def build(refresh: bool = False) -> gpd.GeoDataFrame:
     from pipeline.sources.landcover import landcover_by_cell
     from pipeline.sources.landsat import lst_by_cell
@@ -71,6 +81,9 @@ def build(refresh: bool = False) -> gpd.GeoDataFrame:
         _weather(refresh),
         _cached("overture", overture_by_cell, refresh),
     ]
+    lta = _lta(refresh)
+    if lta is not None:
+        tables.append(lta)
 
     grid = load_grid()
     for table in tables:
@@ -92,7 +105,7 @@ def main() -> None:
     missing = grid[metrics].isna().sum()
     print(f"Wrote {FEATURES_PATH} ({len(grid)} squares, {len(metrics)} columns)")
     if missing.any():
-        print("Columns with missing values (expected for squares with no buildings):")
+        print("Columns with missing values (expected for squares with no buildings or no LTA-monitored roads):")
         print(missing[missing > 0].to_string())
 
 

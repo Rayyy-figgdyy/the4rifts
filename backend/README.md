@@ -75,11 +75,25 @@ All percentages and shares are over the square's **land** (sea excluded, reservo
 | `building_mean_height_m`, `building_max_height_m` | Footprint-weighted mean and tallest height | Same |
 | `building_height_measured_share` | Share of footprint with a real height (from Overture, the NUS HDB 3D model, or HDB's block register); the rest assumes 10 m | Same + HDB Property Information |
 | `building_count` | Number of buildings (counted in each square they overlap) | Overture |
-| `road_expressway_km`, `road_major_km`, `road_minor_km` | Road length by type, a stand-in for vehicle traffic until LTA data is added | Overture |
+| `road_expressway_km`, `road_major_km`, `road_minor_km` | Road length by type, one of the vehicle-traffic measures (with speed bands below) | Overture |
+| `bus_pax_weekday_daily`, `bus_pax_weekend_daily` | Average tap-ins + tap-outs per day at the square's bus stops, on weekdays and on weekends/public holidays | LTA DataMall Passenger Volume by Bus Stops (month in `pax_month`) + Bus Stops |
+| `bus_pax_peak_hour` | Average tap-ins + tap-outs in the square's busiest weekday hour | Same |
+| `train_pax_weekday_daily`, `train_pax_weekend_daily`, `train_pax_peak_hour` | Same for MRT/LRT stations. Interchanges count once (LTA merges their codes, e.g. `EW14/NS26`) | LTA DataMall Passenger Volume by Train Stations; station locations from LTA's GTFS train feed |
+| `bus_stop_count`, `train_station_count` | Bus stops and train stations in the square | Same |
+| `foot_traffic_weekday_daily`, `foot_traffic_peak_hour` | Bus + train, a stand-in for foot traffic. The peak hour is the busiest weekday hour for both combined | Same |
+| `pax_month` | Month of the passenger data (`2026-10` in the committed files) | Same |
+| `traffic_speed_band_mean` | Road-length-weighted LTA speed band (1 = under 10 km/h, 8 = 70 km/h or more) on expressways and arterial roads. Empty where the square has none | LTA DataMall Traffic Speed Bands (v4) |
+| `traffic_congested_share` | Share of that road length in bands 1–3 (under 30 km/h) | Same |
+| `traffic_speed_road_km` | Length of expressway and arterial road the speed band columns are based on | Same |
+| `traffic_snapshot` | When the speed bands were read (Singapore time; `2026-12-08 16:56`, a Tuesday afternoon, in the committed files) | Same |
+
+LTA columns need the `LTA_ACCOUNT_KEY` environment variable (a free [LTA DataMall](https://datamall.lta.gov.sg/content/datamall/en/request-for-api.html) key; see `.env.example`). Without it, the pipeline skips them with a message, unless `data/raw/cache/lta.parquet` already exists.
 
 Known limits (say so in the app and pitch):
 - **Air temperature is coarse.** It comes from 16 stations, so values change smoothly across the island. Surface temperature shows street-level differences but measures the ground, not the air.
-- **Data years differ.** Air temperature is from 2023 (the latest full year NEA has published), humidity from 2024, land cover from 2021, satellite imagery from 2024–2025.
+- **Data years differ.** Air temperature is from 2023 (the latest full year NEA has published), humidity from 2024, land cover from 2021, satellite imagery from 2024–2025, passenger volumes from October 2026.
 - **Building heights are partly estimated.** About a quarter of building footprint has a measured height; HDB blocks are well covered, including those built after 2019. The rest assumes 10 m, which undercounts tall private buildings. GlobalBuildingAtlas and GHSL building height were tested as fillers and rejected: against 10,966 HDB blocks with known heights, both estimate the median block at ~57% of its real height, with almost no block-by-block correlation (r < 0.1).
 - **Surface temperature is checked against MODIS.** On the same days, our values correlate with NASA's 1 km MODIS readings at r = 0.80 for USGS's values and r = 0.84 for the ones we calculated. Landsat reads about 8°C hotter than MODIS, which is expected: Landsat's 30 m pixels pick out hot roofs and roads that MODIS averages over 1 km.
+- **Foot traffic is a public-transport stand-in.** No public pedestrian counts exist. Tap-ins + tap-outs miss walking trips that don't start or end at a bus stop or station, and miss rail transfers inside the gantries. Each trip counts at both ends: island-wide, 8.2 M bus and 6.3 M train taps per weekday, against LTA's 2025 average daily ridership of 3.84 M bus and 3.70 M MRT + LRT trips (all days; LTA "Average Daily Public Transport Ridership", DataMall Facts & Figures). Train taps run lower than twice the rail trips because transfers inside the gantries aren't tapped. A square with no stops shows 0 even if people walk there.
+- **Speed bands show congestion from a single moment, not vehicle numbers.** They come from one live snapshot (Tuesday 8 Dec 2026, 16:56). Rerunning the LTA source takes a new snapshot, so values change with the time of day. Minor and small roads are left out because their speed limits keep them in low bands whatever the traffic (81% of small-road length is in bands 1–3). 388 squares have no expressway or arterial road and no speed value.
 - **WorldCover misses street trees** mixed with roads at 10 m, so its green share (44% island-wide) is lower than the 56% from the 2011 vegetation map. Phase 3 compares it with NDVI, and Phase 4 replaces both with our own model.
