@@ -1,0 +1,45 @@
+{
+  "pixel_green_model": {
+    "mae": 0.1951,
+    "bias": -0.0001,
+    "r2": 0.5822,
+    "n": 1498863
+  },
+  "pixel_green_ndvi_rule": {
+    "mae": 0.261,
+    "bias": 0.2078,
+    "r2": -0.1354,
+    "n": 1498863
+  },
+  "pixel_canopy_model": {
+    "mae": 0.1292,
+    "bias": 0.0005,
+    "r2": 0.6911,
+    "n": 1498863
+  },
+  "square_green_model": {
+    "mae": 0.0551,
+    "bias": 0.0002,
+    "r2": 0.8936,
+    "n": 871
+  },
+  "square_green_ndvi_rule": {
+    "mae": 0.2162,
+    "bias": 0.2036,
+    "r2": -0.061,
+    "n": 871
+  },
+  "squares_evaluated": 871,
+  "top_features": {
+    "gndvi": 0.437,
+    "ndwi": 0.199,
+    "ndvi_std_3x3": 0.072,
+    "ndvi": 0.056,
+    "B03_std": 0.051,
+    "B11_std": 0.033,
+    "ndvi_mean_3x3": 0.024,
+    "B05_std": 0.021
+  },
+  "training_pixels": 1498863,
+  "label_mean_green": 0.3697
+}
