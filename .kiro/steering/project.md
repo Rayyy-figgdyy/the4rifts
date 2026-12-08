@@ -15,7 +15,9 @@ A web app for the HackRift hackathon. It divides Singapore into 1 km × 1 km squ
 - **Greenery:** at least 50% of each 1 km² square, counting ground-level, rooftop and vertical greenery.
 - **Temperature:** daily maximum of 32°C or lower.
 
-A square is flagged if it misses either target.
+A square is flagged if it misses either target. **Interim rule (team decision, Phase 3):** squares are flagged on greenery only until Phase 5 estimates air temperature per square. Station-interpolated temperature is too coarse and flagged green nature reserves for being inland. Temperature is still shown everywhere; switch flagging back on with `TEMPERATURE_FLAG_ENABLED` in `backend/pipeline/baseline.py`.
+
+"Mean daily maximum" means: each day's highest reading at a station, averaged over the year (the typical day's peak), not an hourly average.
 
 ### Team decisions on how targets are calculated
 

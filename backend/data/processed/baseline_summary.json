@@ -14,15 +14,15 @@
   "mainland": {
     "squares": 763,
     "greenery_pct": 53.4,
-    "flagged_squares": 562,
-    "flagged_greenery_only": 270,
-    "flagged_temperature_only": 194,
-    "flagged_both": 98,
+    "flagged_squares": 368,
+    "temperature_flag_enabled": false,
+    "above_temperature_target_squares": 292,
+    "above_temperature_target_and_flagged": 98,
     "greenery_gap_ha": 5754.0
   },
   "offshore_islands": {
     "squares": 170,
-    "flagged_squares": 92
+    "flagged_squares": 88
   },
   "lowest_greenery_squares": [
     {
@@ -86,7 +86,7 @@
       "built_pct": 50.1,
       "tmax_mean_c": 32.25,
       "surface_temp_median_c": 40.44,
-      "flag_reason": "temperature"
+      "flag_reason": "meets greenery target"
     },
     {
       "cell_id": "E16-N39",
@@ -96,7 +96,7 @@
       "built_pct": 16.6,
       "tmax_mean_c": 32.24,
       "surface_temp_median_c": 37.64,
-      "flag_reason": "temperature"
+      "flag_reason": "meets greenery target"
     },
     {
       "cell_id": "E15-N38",
@@ -106,7 +106,7 @@
       "built_pct": 0.5,
       "tmax_mean_c": 32.23,
       "surface_temp_median_c": 34.73,
-      "flag_reason": "temperature"
+      "flag_reason": "meets greenery target"
     },
     {
       "cell_id": "E15-N40",
@@ -116,7 +116,7 @@
       "built_pct": 15.4,
       "tmax_mean_c": 32.23,
       "surface_temp_median_c": 38.21,
-      "flag_reason": "temperature"
+      "flag_reason": "meets greenery target"
     },
     {
       "cell_id": "E16-N38",
@@ -126,7 +126,7 @@
       "built_pct": 1.1,
       "tmax_mean_c": 32.22,
       "surface_temp_median_c": 37.54,
-      "flag_reason": "temperature"
+      "flag_reason": "meets greenery target"
     }
   ],
   "lowest_greenery_areas": [
@@ -260,7 +260,7 @@
       "built_pct": 54.2,
       "tmax_mean_c": 31.82,
       "surface_temp_median_c": 40.2,
-      "flag_reason": "meets both targets"
+      "flag_reason": "meets greenery target"
     },
     "Jurong East": {
       "cell_id": "E17-N35",
@@ -280,7 +280,7 @@
       "built_pct": 62.2,
       "tmax_mean_c": 32.22,
       "surface_temp_median_c": 40.73,
-      "flag_reason": "greenery and temperature"
+      "flag_reason": "greenery"
     }
   },
   "temperature_flag_check": {

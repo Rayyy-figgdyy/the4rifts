@@ -11,45 +11,45 @@ Serangoon,North-East Region,10,10.0,34.8,13.7,0.0,32.08,42.8,24.5,10,100.0,152.3
 Rochor,Central Region,2,2.0,35.2,24.4,0.1,31.81,41.42,18.6,1,50.0,31.4,False
 Geylang,Central Region,10,10.0,35.7,16.2,0.5,31.88,43.37,27.7,10,100.0,143.1,False
 Kallang,Central Region,10,10.0,40.8,26.1,6.5,31.85,41.66,27.3,9,90.0,96.5,False
-Changi,East Region,50,43.01,40.9,43.9,7.0,31.72,41.7,0.1,35,70.0,598.7,False
-Hougang,North-East Region,12,12.0,41.0,21.0,1.2,32.02,41.88,24.7,11,91.7,141.9,False
+Changi,East Region,50,43.01,40.9,43.9,7.0,31.72,41.7,0.1,33,66.0,598.7,False
+Hougang,North-East Region,12,12.0,41.0,21.0,1.2,32.02,41.88,24.7,9,75.0,141.9,False
 Western Islands,West Region,78,45.25,41.4,36.7,9.8,31.63,40.3,2.6,47,60.3,750.6,True
 Museum,Central Region,1,1.0,42.8,33.0,5.4,31.81,40.57,42.8,1,100.0,7.2,False
 Bedok,East Region,24,22.03,45.0,26.1,3.9,31.41,41.97,24.4,15,62.5,182.9,False
 Orchard,Central Region,1,1.0,45.0,30.2,0.0,31.82,40.87,45.0,1,100.0,5.0,False
-Jurong West,West Region,16,16.0,45.1,26.2,0.9,31.87,42.72,22.5,12,75.0,116.6,False
+Jurong West,West Region,16,16.0,45.1,26.2,0.9,31.87,42.72,22.5,11,68.8,116.6,False
 Queenstown,Central Region,27,22.33,46.1,34.1,1.1,31.63,41.11,0.0,12,44.4,291.4,False
-Sembawang,North Region,17,12.88,48.8,32.5,3.4,32.13,41.83,8.7,17,100.0,112.3,False
-Bishan,Central Region,9,9.0,48.8,33.2,1.6,32.08,41.48,26.4,9,100.0,47.6,False
-Choa Chu Kang,West Region,6,6.0,49.5,28.7,0.5,32.17,41.04,44.6,6,100.0,11.2,False
+Sembawang,North Region,17,12.88,48.8,32.5,3.4,32.13,41.83,8.7,11,64.7,112.3,False
+Bishan,Central Region,9,9.0,48.8,33.2,1.6,32.08,41.48,26.4,7,77.8,47.6,False
+Choa Chu Kang,West Region,6,6.0,49.5,28.7,0.5,32.17,41.04,44.6,3,50.0,11.2,False
 Tampines,East Region,21,20.71,50.1,32.4,1.6,31.36,41.35,25.5,13,61.9,148.2,False
-Pasir Ris,East Region,19,16.07,50.6,42.1,7.9,31.91,39.75,6.2,12,63.2,121.4,False
+Pasir Ris,East Region,19,16.07,50.6,42.1,7.9,31.91,39.75,6.2,9,47.4,121.4,False
 Clementi,West Region,8,7.89,51.1,27.3,3.8,31.71,41.06,22.7,2,25.0,37.9,False
 Toa Payoh,Central Region,6,6.0,51.4,29.9,0.8,31.96,40.97,34.4,2,33.3,20.4,False
 Bukit Merah,Central Region,17,14.12,51.5,38.4,2.6,31.83,40.66,0.8,6,35.3,93.1,False
-Woodlands,North Region,14,13.07,51.5,34.2,1.0,32.12,40.67,29.4,14,100.0,48.0,False
-Yishun,North Region,20,20.0,52.6,42.7,15.5,32.15,38.22,23.1,20,100.0,102.7,False
+Woodlands,North Region,14,13.07,51.5,34.2,1.0,32.12,40.67,29.4,7,50.0,48.0,False
+Yishun,North Region,20,20.0,52.6,42.7,15.5,32.15,38.22,23.1,11,55.0,102.7,False
 River Valley,Central Region,2,2.0,52.8,33.8,2.7,31.82,40.38,42.3,1,50.0,7.7,False
-Sengkang,North-East Region,12,12.0,57.9,38.3,3.6,32.1,39.34,39.4,12,100.0,22.4,False
-Sungei Kadut,North Region,18,16.75,58.6,45.8,11.6,32.16,39.72,0.0,18,100.0,116.5,False
-North-Eastern Islands,North-East Region,92,66.7,58.8,58.0,32.8,31.83,34.95,0.0,45,48.9,988.3,True
-Ang Mo Kio,North-East Region,15,15.0,59.1,45.7,0.3,32.18,39.78,32.4,15,100.0,31.6,False
-Tengah,West Region,7,7.0,59.1,72.0,0.2,32.2,37.75,33.0,7,100.0,21.4,False
-Punggol,North-East Region,12,9.37,59.7,40.5,8.3,32.05,38.52,45.1,12,100.0,5.9,False
-Simpang,North Region,12,9.13,60.0,57.6,32.0,32.14,35.25,0.0,12,100.0,66.7,False
-Seletar,North-East Region,10,9.43,60.6,55.7,9.5,32.12,39.16,15.2,10,100.0,44.8,False
+Sengkang,North-East Region,12,12.0,57.9,38.3,3.6,32.1,39.34,39.4,5,41.7,22.4,False
+Sungei Kadut,North Region,18,16.75,58.6,45.8,11.6,32.16,39.72,0.0,7,38.9,116.5,False
+North-Eastern Islands,North-East Region,92,66.7,58.8,58.0,32.8,31.83,34.95,0.0,41,44.6,988.3,True
+Ang Mo Kio,North-East Region,15,15.0,59.1,45.7,0.3,32.18,39.78,32.4,4,26.7,31.6,False
+Tengah,West Region,7,7.0,59.1,72.0,0.2,32.2,37.75,33.0,2,28.6,21.4,False
+Punggol,North-East Region,12,9.37,59.7,40.5,8.3,32.05,38.52,45.1,2,16.7,5.9,False
+Simpang,North Region,12,9.13,60.0,57.6,32.0,32.14,35.25,0.0,5,41.7,66.7,False
+Seletar,North-East Region,10,9.43,60.6,55.7,9.5,32.12,39.16,15.2,2,20.0,44.8,False
 Marine Parade,Central Region,6,4.65,60.6,43.2,0.9,31.67,40.13,43.6,1,16.7,6.4,False
 Southern Islands,Central Region,17,6.98,62.8,54.2,22.2,31.91,36.57,0.0,7,41.2,37.5,False
-Bukit Batok,West Region,12,12.0,63.2,46.9,0.4,32.02,38.96,38.1,7,58.3,19.1,False
+Bukit Batok,West Region,12,12.0,63.2,46.9,0.4,32.02,38.96,38.1,2,16.7,19.1,False
 Newton,Central Region,1,1.0,64.0,44.1,0.0,31.82,40.06,64.0,0,0.0,0.0,False
 Novena,Central Region,9,9.0,65.9,49.9,0.5,31.89,39.24,42.3,3,33.3,16.7,False
-Paya Lebar,East Region,13,13.0,67.2,59.0,3.3,31.86,40.82,42.5,6,46.2,13.6,False
+Paya Lebar,East Region,13,13.0,67.2,59.0,3.3,31.86,40.82,42.5,4,30.8,13.6,False
 Marina South,Central Region,2,1.76,69.2,61.3,18.6,31.71,37.6,54.9,0,0.0,0.0,False
 Bukit Timah,Central Region,17,17.0,70.5,48.5,0.0,31.87,40.23,47.4,1,5.9,2.6,False
 Marina East,Central Region,3,1.96,70.7,72.0,11.5,31.72,37.39,59.0,0,0.0,0.0,False
-Western Water Catchment,West Region,75,71.71,73.2,71.6,13.3,31.98,36.25,22.5,47,62.7,137.8,False
+Western Water Catchment,West Region,75,71.71,73.2,71.6,13.3,31.98,36.25,22.5,12,16.0,137.8,False
 Tanglin,Central Region,8,8.0,74.8,55.4,0.2,31.82,39.77,59.5,0,0.0,0.0,False
-Bukit Panjang,West Region,9,9.0,76.3,61.7,1.2,32.02,36.98,45.2,5,55.6,4.8,False
-Lim Chu Kang,North Region,20,16.93,78.4,75.5,10.8,32.15,36.83,24.9,20,100.0,30.5,False
-Central Water Catchment,North Region,37,37.0,79.0,77.7,18.5,32.07,33.94,15.6,29,78.4,54.5,False
-Mandai,North Region,11,11.0,86.9,81.0,0.2,32.13,37.61,75.5,11,100.0,0.0,False
+Bukit Panjang,West Region,9,9.0,76.3,61.7,1.2,32.02,36.98,45.2,1,11.1,4.8,False
+Lim Chu Kang,North Region,20,16.93,78.4,75.5,10.8,32.15,36.83,24.9,2,10.0,30.5,False
+Central Water Catchment,North Region,37,37.0,79.0,77.7,18.5,32.07,33.94,15.6,4,10.8,54.5,False
+Mandai,North Region,11,11.0,86.9,81.0,0.2,32.13,37.61,75.5,0,0.0,0.0,False
