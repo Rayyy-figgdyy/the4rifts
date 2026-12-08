@@ -24,6 +24,8 @@ npm run build    # static build in dist/, can be hosted anywhere (e.g. GitHub Pa
 - **Priority squares:** top 10 flagged mainland squares that are mostly land, sorted by hottest, least green, or most cooling from planting trees (Phase 5). Clicking one zooms to it.
 - **Offshore islands** have a dashed outline: they're flagged on the map but left out of the priority list.
 
+**Ranger Leaf guide** (bottom right): a 32 × 32 pixel-art ranger who runs a 5-step tour on the first visit in a browser session (key `the4rifts.tourDone` in sessionStorage), highlighting the summary cards, colour modes, deep dives and map. Skip, Done or Esc ends it. Click the ranger or "Guide" to replay the tour or get a random hotspot tip (one of the 40 hottest flagged mainland squares) with a "Show me" button. While the square drawer is open the ranger shrinks to a badge beside it and the bubble hides. Sprite: `src/rangerSprite.ts`; behaviour: `src/Ranger.tsx`. Tour numbers come from `meta.json`.
+
 **Clicking a square** (or a priority list entry) opens the details panel (Phase 7). Escape or × closes it.
 - **Against the targets:** greenery and estimated daily high, each with a gauge marking the target, plus tree canopy and its change since 2018–19.
 - **Exposure & carbon:** CO₂ taken up by tree canopy per year (0.28 kg carbon per m² of canopy, Nowak et al. 2013; trees only), rising as tree options are ticked; and a footfall level (None / Low / Medium / High) from LTA bus and MRT taps, with mainland squares that have a stop or station split into thirds.
@@ -64,5 +66,6 @@ Rerun the export after any backend step changes the data.
 | `src/DetailsPanel.tsx`, `src/Recommendations.tsx` | Details drawer, option toggles and live total |
 | `src/impact.ts` | CO₂, footfall level, combined option effects and the cooling blueprint |
 | `src/InfoTip.tsx` | (i) icon for secondary notes |
+| `src/Ranger.tsx`, `src/rangerSprite.ts` | Ranger Leaf guide: tour, hotspot tips, pixel sprite |
 | `src/colours.ts` | Flag colours and colour scales |
 | `src/types.ts` | Data types matching the export |
