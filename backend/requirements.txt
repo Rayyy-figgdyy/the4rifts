@@ -11,3 +11,4 @@ planetary-computer>=1.0
 duckdb>=1.1
 holidays>=0.50
 lightgbm>=4.0
+pillow>=10
