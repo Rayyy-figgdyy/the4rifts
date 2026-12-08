@@ -151,7 +151,47 @@ function Sprite({ rows }: { rows: string[] }) {
   );
 }
 
-/** Idle: gentle bob and blink. Speaking: alternates idle and waving frames. */
+/** Open-mouth pixels for the talking frame; the closed frame is the sprite's own smile. */
+const MOUTH_OPEN: [number, number, string][] = [
+  [14, 15, "#3b1a1a"], [15, 15, "#3b1a1a"], [16, 15, "#3b1a1a"], [17, 15, "#3b1a1a"],
+  [15, 16, "#c0605a"], [16, 16, "#c0605a"],
+];
+
+/**
+ * Stepped pixel speech tail (2 px pixels, #1e293b outline, white fill), 14 × 8 px pointing down. Its top row
+ * is white with outline ends, so it covers the balloon's border where they join and the two read as one shape.
+ */
+const TAIL_DOWN = ["KWWWWWK", ".KWWWK.", "..KWK..", "...K..."];
+export type TailDir = "down" | "up" | "left" | "right";
+function tailRows(dir: TailDir): string[] {
+  if (dir === "down") return TAIL_DOWN;
+  if (dir === "up") return [...TAIL_DOWN].reverse();
+  // Transposed: base on the left, tip on the right.
+  const rightward = TAIL_DOWN[0].split("").map((_, x) => TAIL_DOWN.map((row) => row[x]).join(""));
+  return dir === "right" ? rightward : rightward.map((r) => r.split("").reverse().join(""));
+}
+
+export function PixelTail({ dir, className = "" }: { dir: TailDir; className?: string }) {
+  const rows = tailRows(dir);
+  return (
+    <svg
+      className={`pixel-tail ${dir} ${className}`}
+      width={rows[0].length * 2}
+      height={rows.length * 2}
+      viewBox={`0 0 ${rows[0].length} ${rows.length}`}
+      shapeRendering="crispEdges"
+      aria-hidden="true"
+    >
+      {rows.flatMap((row, y) =>
+        row.split("").map((ch, x) =>
+          ch === "." ? null : <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={ch === "K" ? "#1e293b" : "#ffffff"} />,
+        ),
+      )}
+    </svg>
+  );
+}
+
+/** Idle: gentle bob and blink. Speaking: alternates idle and waving frames, and his mouth moves. */
 function RangerSprite({ speaking, size }: { speaking: boolean; size: number }) {
   return (
     <svg
@@ -171,6 +211,11 @@ function RangerSprite({ speaking, size }: { speaking: boolean; size: number }) {
       <g className="ranger-lids">
         {EYES.map(([x, y]) => (
           <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={PALETTE.S} />
+        ))}
+      </g>
+      <g className="ranger-mouth">
+        {MOUTH_OPEN.map(([x, y, fill]) => (
+          <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={fill} />
         ))}
       </g>
     </svg>
@@ -324,6 +369,9 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
     if (!sameArea(a, area)) setArea(a);
   });
   const at = clampTo(pos ?? defaultPosition(area, size), area);
+  // Idle balloon: above-left of his head; above-right near the sidebar; beside his mouth near the top.
+  const psstSide: "left" | "right" = at.x - area.minX < 190 ? "right" : "left";
+  const psstLevel: "above" | "side" = at.y - area.minY < 34 ? "side" : "above";
 
   // Pointer dragging (mouse, trackpad, touch). Under DRAG_THRESHOLD px of movement it's a click.
   const drag = useRef<{ id: number; sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
@@ -395,7 +443,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
         />
       )}
       <div
-        className={`ranger${drawerOpen ? " ranger-badge" : ""}${mode === "chat" && showBubble ? " ranger-chatting" : ""}${dragging ? " dragging" : ""}`}
+        className={`ranger${!open && !drawerOpen ? " psst" : ""}${drawerOpen ? " ranger-badge" : ""}${mode === "chat" && showBubble ? " ranger-chatting" : ""}${dragging ? " dragging" : ""}`}
         style={{ left: at.x, top: at.y, right: "auto", bottom: "auto" }}
       >
         {showBubble && (
@@ -411,6 +459,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
             aria-label="Ranger Ah Boy guide"
             aria-live="polite"
           >
+            <PixelTail dir={({ above: "down", below: "up", right: "left", left: "right" } as const)[place?.side ?? "above"]} />
             <div className="ranger-bubble-head">
               <span className="ranger-name">Ranger Ah Boy</span>
               {mode === "tour" && (
@@ -566,11 +615,15 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
 
         {!open && !drawerOpen && (
           <button
-            className={`ranger-guide-pill${at.x < 110 ? " pill-right" : ""}`}
-            // Same as clicking him: opens his menu (Ask me, Replay tour, Hotspot tip).
-            onClick={() => setMode("menu")}
+            className={`ranger-psst h-${psstSide} v-${psstLevel}`}
+            // Starts the walkthrough; clicking him opens his menu (Ask me, Replay tour, Hotspot tip).
+            onClick={() => {
+              setStep(0);
+              setMode("tour");
+            }}
           >
-            Click me!
+            Psst! Click me for a tour!
+            <PixelTail dir={psstLevel === "side" ? (psstSide === "left" ? "right" : "left") : "down"} />
           </button>
         )}
         <button

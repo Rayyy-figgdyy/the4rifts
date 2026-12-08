@@ -268,22 +268,12 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
   box-shadow: 2px 2px 0 #111; cursor: default;
 }
 
-.ranger-guide-pill {
-  align-self: center; border: 2px solid #111; background: #fff; color: #111; border-radius: 4px;
-  padding: 3px 8px; font-size: 11px; font-weight: 700; box-shadow: 2px 2px 0 #111;
-}
-.ranger-guide-pill:hover { background: #e3f26a; }
 
 /* Pixel-style speech bubble */
 .ranger-bubble {
   position: relative; flex-basis: 100%; margin-bottom: 8px;
   background: #fff; border: 3px solid #111; border-radius: 2px; box-shadow: 4px 4px 0 #111;
   padding: 10px 12px; font-size: 12.5px; line-height: 1.45; color: #111;
-}
-.ranger-bubble::after {
-  content: ""; position: absolute; right: 22px; bottom: -11px; width: 12px; height: 8px;
-  background: #fff; border: 3px solid #111; border-top: 0; border-left: 0;
-  clip-path: polygon(0 0, 100% 0, 100% 100%);
 }
 .ranger-bubble p { margin: 6px 0 10px; }
 .ranger-bubble-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
@@ -392,25 +382,55 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .ranger.dragging .ranger-sprite { animation: none; }
 .ranger-badge .ranger-mascot { cursor: grab; }
 .ranger.ranger-badge.dragging .ranger-mascot { cursor: grabbing; }
-.ranger-guide-pill {
-  position: absolute; top: 50%; right: calc(100% + 6px); transform: translateY(-50%); white-space: nowrap;
-}
-.ranger-guide-pill.pill-right { right: auto; left: calc(100% + 6px); }
 .ranger-bubble {
   position: fixed; margin: 0; flex-basis: auto; width: min(300px, calc(100vw - 32px));
 }
 .ranger-chatting .ranger-bubble { width: min(360px, calc(100vw - 32px)); }
-/* Tail points at the mascot from whichever side the bubble is on. */
-.ranger-bubble::after {
-  right: auto; bottom: auto; top: auto; width: 10px; height: 10px; clip-path: none;
-  background: #fff; border: 3px solid #111; transform: rotate(45deg);
+
+/* Retro pixel speech balloons: 2 px #1e293b outline with notched corners (four offset shadows), a hard
+   drop shadow, and a stepped pixel tail (PixelTail) pointing at Ranger Ah Boy's mouth. */
+.ranger-bubble, .ranger-psst {
+  border: 0; border-radius: 0; background: #ffffff; color: #1e293b;
+  box-shadow:
+    2px 0 0 0 #1e293b, -2px 0 0 0 #1e293b, 0 2px 0 0 #1e293b, 0 -2px 0 0 #1e293b,
+    4px 4px 0 0 rgba(30, 41, 59, 0.28);
 }
-.ranger-bubble.side-above::after {
-  bottom: -8px; left: clamp(10px, calc(var(--tail, 50%) - 8px), calc(100% - 26px)); border-top: 0; border-left: 0;
+.pixel-tail { position: absolute; display: block; pointer-events: none; image-rendering: pixelated; }
+.ranger-bubble .pixel-tail.down { top: 100%; left: clamp(6px, calc(var(--tail, 50%) - 7px), calc(100% - 20px)); }
+.ranger-bubble .pixel-tail.up { bottom: 100%; left: clamp(6px, calc(var(--tail, 50%) - 7px), calc(100% - 20px)); }
+.ranger-bubble .pixel-tail.left { right: 100%; top: clamp(6px, calc(var(--tail, 50%) - 7px), calc(100% - 20px)); }
+.ranger-bubble .pixel-tail.right { left: 100%; top: clamp(6px, calc(var(--tail, 50%) - 7px), calc(100% - 20px)); }
+
+/* Idle "Psst!" balloon beside his head; clicking it starts the walkthrough. */
+.ranger-psst {
+  position: absolute; z-index: 1; white-space: nowrap; cursor: pointer;
+  padding: 5px 9px; font-size: 11.5px; font-weight: 700; line-height: 1.2;
 }
-.ranger-bubble.side-below::after {
-  top: -8px; left: clamp(10px, calc(var(--tail, 50%) - 8px), calc(100% - 26px)); border-right: 0; border-bottom: 0;
+.ranger-psst:hover { background: #f7fbe0; }
+.ranger-psst:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 4px; }
+/* Above-left of his head, tail down from its bottom-right corner towards his face. */
+.ranger-psst.v-above.h-left { right: calc(100% - 22px); bottom: calc(100% - 10px); }
+.ranger-psst.v-above.h-left .pixel-tail { top: 100%; right: 6px; }
+/* Above-right near the sidebar, tail from its bottom-left corner. */
+.ranger-psst.v-above.h-right { left: calc(100% - 22px); bottom: calc(100% - 10px); }
+.ranger-psst.v-above.h-right .pixel-tail { top: 100%; left: 6px; }
+/* Near the top: beside him at mouth level, tail pointing at his mouth. */
+.ranger-psst.v-side { top: 18px; }
+.ranger-psst.v-side.h-left { right: calc(100% + 8px); }
+.ranger-psst.v-side.h-left .pixel-tail { left: 100%; top: 6px; }
+.ranger-psst.v-side.h-right { left: calc(100% + 8px); }
+.ranger-psst.v-side.h-right .pixel-tail { right: 100%; top: 6px; }
+
+/* Talking mouth: 2 frames (closed smile / open) while a balloon is open or he's hovered, and short
+   "Psst!" bursts while the idle balloon shows. */
+.ranger-mouth { opacity: 0; }
+.ranger-sprite.speaking .ranger-mouth, .ranger-mascot:hover .ranger-mouth { animation: ranger-talk 0.32s infinite steps(1, end); }
+.ranger.psst .ranger-mouth { animation: ranger-psst-talk 5s infinite steps(1, end); }
+.ranger.psst .ranger-mascot:hover .ranger-mouth { animation: ranger-talk 0.32s infinite steps(1, end); }
+@keyframes ranger-talk { 0% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes ranger-psst-talk {
+  0% { opacity: 1; } 4% { opacity: 0; } 8% { opacity: 1; } 12% { opacity: 0; } 16% { opacity: 1; } 20% { opacity: 0; }
 }
-.ranger-bubble.side-right::after {
-  left: -8px; top: clamp(10px, calc(var(--tail, 50%) - 8px), calc(100% - 26px)); border-top: 0; border-right: 0;
+@media (prefers-reduced-motion: reduce) {
+  .ranger-mouth, .ranger.psst .ranger-mouth, .ranger-sprite.speaking .ranger-mouth { animation: none; }
 }
