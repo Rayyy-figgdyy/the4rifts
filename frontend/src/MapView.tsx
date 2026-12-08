@@ -1,9 +1,10 @@
 import { useEffect, useRef } from "react";
 import maplibregl, { type GeoJSONSource, type MapLayerMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { FeatureCollection, Polygon } from "geojson";
+import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
 import type { Meta, Mode, Square } from "./types";
 import { fillColour } from "./colours";
+import { clipSquares, clippedPhoto, type Land } from "./clip";
 
 interface Props {
   squares: FeatureCollection<Polygon, Square>;
@@ -25,6 +26,8 @@ const ISLAND: [[number, number], [number, number]] = [[103.6, 1.155], [104.09, 1
 export const SEA = "#cbd5e1";
 /** Singapore's land, slightly brighter than the sea, and its coastline stroke. */
 const LAND = "#f1f5f9";
+/** Neighbouring land (Johor, Batam, Bintan): muted grey, so Singapore stands out as the study area. */
+const NEIGHBOUR_LAND = "#e2e8f0";
 const COAST = "#94a3b8";
 
 // OpenFreeMap Positron: OpenStreetMap vector tiles, no API key, no request limit (openfreemap.org).
@@ -37,6 +40,8 @@ const HIDDEN_LABELS = [
   "highway-name-path", "highway-name-minor", "highway-name-major",
   "highway-shield-non-us", "highway-shield-us-interstate", "road_shield_us", "airport",
   "label_country_1", "label_country_2", "label_country_3", "label_state",
+  // Border lines through the Strait and on neighbouring land.
+  "boundary_2", "boundary_3", "boundary_disputed",
 ];
 const PLACE_LABELS = ["label_other", "label_village", "label_town", "label_city", "label_city_capital"];
 // Minimum zoom per place label layer. At island-wide zoom only towns and the city show; small places
@@ -48,8 +53,9 @@ function tuneBasemap(m: maplibregl.Map) {
   const has = (id: string) => Boolean(m.getLayer(id));
   if (has("water")) m.setPaintProperty("water", "fill-color", SEA);
   if (has("waterway")) m.setPaintProperty("waterway", "line-color", "#b8c4d3");
-  // The background is the land colour in this style; outside Singapore the mask covers it.
-  if (has("background")) m.setPaintProperty("background", "background-color", LAND);
+  // The background is the land colour in this style: muted grey for the neighbours. Singapore's land gets its
+  // own brighter fill from the coastline (focusOnSingapore).
+  if (has("background")) m.setPaintProperty("background", "background-color", NEIGHBOUR_LAND);
   for (const id of HIDDEN_LABELS) if (has(id)) m.setLayoutProperty(id, "visibility", "none");
   for (const id of PLACE_LABELS) {
     if (!has(id)) continue;
@@ -64,42 +70,56 @@ function tuneBasemap(m: maplibregl.Map) {
 const OUTLINE_URL = "data/singapore_outline.geojson";
 const OUTLINE_ATTRIBUTION =
   'Coastline: URA Master Plan 2019 Region Boundary (No Sea), <a href="https://data.gov.sg/open-data-licence" target="_blank" rel="noopener">Singapore Open Data Licence</a>';
-// Frame for the mask, well beyond the map's pan limits.
-const FRAME = [[102.6, 0.6], [105.0, 0.6], [105.0, 2.1], [102.6, 2.1], [102.6, 0.6]];
-type Ring = number[][];
-const reversed = (r: Ring) => [...r].reverse();
+interface FocusOptions {
+  squares: FeatureCollection<Polygon, Square>;
+  satellite: Meta["satellite"];
+  /** Whether the satellite photo should be visible when its layer is added. */
+  satelliteVisible: () => boolean;
+  /** Receives the squares cut to the coastline, so later updates keep using them. */
+  onClipped: (clipped: FeatureCollection<Polygon | MultiPolygon, Square>) => void;
+}
+
+/** The unclipped photo, used only if the coastline can't be loaded. */
+function addPlainPhoto(m: maplibregl.Map, o: FocusOptions) {
+  if (m.getSource("satellite")) return;
+  m.addSource("satellite", { type: "image", url: o.satellite.url, coordinates: o.satellite.coordinates as never });
+  addPhotoLayer(m, o);
+}
+
+function addPhotoLayer(m: maplibregl.Map, o: FocusOptions) {
+  const before = m.getLayer("sg-coast") ? "sg-coast" : m.getLayer("squares-fill") ? "squares-fill" : undefined;
+  m.addLayer(
+    {
+      id: "satellite",
+      type: "raster",
+      source: "satellite",
+      layout: { visibility: o.satelliteVisible() ? "visible" : "none" },
+      paint: { "raster-fade-duration": 0 },
+    },
+    before,
+  );
+}
 
 /**
- * Show Singapore only: an inverse mask in sea colour (a large frame with Singapore's land cut out as holes)
- * covers Johor, Batam, the satellite photo's rectangular edge and everything else outside the coastline.
- * Only place labels inside Singapore are kept. Land rings are counter-clockwise and holes clockwise, so in
- * the mask the land rings are flipped to act as holes, and land holes (inlets) become mask polygons.
+ * Singapore as the study area, with the real neighbouring land around it. Singapore's land gets a brighter
+ * fill and a crisp coastline; the grid squares and the satellite photo are cut to the coastline; only
+ * Singapore's place names are kept. Johor, Batam and Bintan show from the basemap in muted grey.
  */
-async function showSingaporeOnly(m: maplibregl.Map) {
+async function focusOnSingapore(m: maplibregl.Map, o: FocusOptions) {
   const r = await fetch(OUTLINE_URL);
   if (!r.ok) throw new Error(`${OUTLINE_URL}: HTTP ${r.status}`);
   const outline = await r.json();
-  const land = outline.features[0].geometry as { type: "MultiPolygon"; coordinates: Ring[][] };
-  const mask = {
-    type: "MultiPolygon",
-    coordinates: [
-      [FRAME, ...land.coordinates.map((poly) => reversed(poly[0]))],
-      ...land.coordinates.flatMap((poly) => poly.slice(1).map((hole) => [reversed(hole)])),
-    ],
-  };
-  m.addSource("sg-mask", {
+  const land = outline.features[0].geometry as Land;
+  m.addSource("sg-land", {
     type: "geojson",
-    data: { type: "Feature", properties: {}, geometry: mask } as never,
+    data: { type: "Feature", properties: {}, geometry: land } as never,
     attribution: OUTLINE_ATTRIBUTION,
   });
-  // Above the basemap and the satellite photo, below the grid squares.
-  const beforeSquares = m.getLayer("squares-fill") ? "squares-fill" : undefined;
-  m.addLayer(
-    { id: "sg-mask", type: "fill", source: "sg-mask", paint: { "fill-color": SEA, "fill-antialias": false } },
-    beforeSquares,
-  );
+  // Brighter land fill straight above the basemap background, so Singapore's parks and roads draw over it.
+  const style = m.getStyle().layers;
+  const afterBackground = style[style.findIndex((l) => l.id === "background") + 1]?.id;
+  m.addLayer({ id: "sg-land-fill", type: "fill", source: "sg-land", paint: { "fill-color": LAND } }, afterBackground);
   // Crisp coastline, under the grid squares, so the island's outline stays clear when zoomed out.
-  m.addSource("sg-land", { type: "geojson", data: { type: "Feature", properties: {}, geometry: land } as never });
   m.addLayer(
     {
       id: "sg-coast",
@@ -115,6 +135,19 @@ async function showSingaporeOnly(m: maplibregl.Map) {
     const current = m.getFilter(id);
     const within = ["within", land];
     m.setFilter(id, (current ? ["all", current, within] : within) as never);
+  }
+  // Grid squares cut to the coastline.
+  const clipped = clipSquares(o.squares, land);
+  o.onClipped(clipped);
+  (m.getSource("squares") as GeoJSONSource | undefined)?.setData(clipped as never);
+  // Satellite photo cut to the coastline (transparent outside it), as a canvas source.
+  try {
+    const canvas = await clippedPhoto(o.satellite.url, o.satellite.coordinates, land);
+    m.addSource("satellite", { type: "canvas", canvas, coordinates: o.satellite.coordinates as never, animate: false });
+    addPhotoLayer(m, o);
+  } catch (err) {
+    console.warn("Couldn't clip the satellite photo; using it unclipped.", err);
+    addPlainPhoto(m, o);
   }
 }
 
@@ -193,6 +226,9 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, onHove
   const hovered = useRef<string | null>(null);
   const callbacks = useRef({ onHover, onSelect });
   callbacks.current = { onHover, onSelect };
+  const satelliteOn = useRef(showSatellite);
+  satelliteOn.current = showSatellite;
+  const clippedSquares = useRef<FeatureCollection<Polygon | MultiPolygon, Square> | null>(null);
 
   // Create the map once.
   useEffect(() => {
@@ -217,14 +253,6 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, onHove
       tuneBasemap(m);
       // Our layers go under the basemap's labels, so town names stay readable on top of the squares.
       const beforeLabels = m.getStyle().layers.find((l) => l.type === "symbol")?.id;
-      m.addSource("satellite", { type: "image", url: meta.satellite.url, coordinates: meta.satellite.coordinates as never });
-      m.addLayer({
-        id: "satellite",
-        type: "raster",
-        source: "satellite",
-        layout: { visibility: "none" },
-        paint: { "raster-fade-duration": 0 },
-      }, beforeLabels);
       m.addSource("squares", { type: "geojson", data: squares, promoteId: "id" });
       m.addLayer({
         id: "squares-fill",
@@ -257,7 +285,16 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, onHove
         paint: { "line-color": "#111", "line-width": 3 },
       }, beforeLabels);
 
-      showSingaporeOnly(m).catch((err) => console.warn("Singapore outline not loaded; showing the full basemap.", err));
+      const focus: FocusOptions = {
+        squares,
+        satellite: meta.satellite,
+        satelliteVisible: () => satelliteOn.current,
+        onClipped: (c) => (clippedSquares.current = c),
+      };
+      focusOnSingapore(m, focus).catch((err) => {
+        console.warn("Singapore outline not loaded; showing full squares and the unclipped photo.", err);
+        addPlainPhoto(m, focus);
+      });
 
       m.on("mousemove", "squares-fill", (e: MapLayerMouseEvent) => {
         const f = e.features?.[0];
@@ -300,13 +337,14 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, onHove
   useEffect(() => {
     const m = map.current;
     if (!m) return;
+    // The photo layer is added once it's been cut to the coastline; it reads satelliteOn then.
     const apply = () => {
-      m.setLayoutProperty("satellite", "visibility", showSatellite ? "visible" : "none");
+      if (m.getLayer("satellite")) m.setLayoutProperty("satellite", "visibility", showSatellite ? "visible" : "none");
       m.setPaintProperty("squares-fill", "fill-opacity", [
         "case", ["boolean", ["feature-state", "hover"], false], showSatellite ? 0.6 : 0.85, showSatellite ? 0.32 : 0.62,
       ]);
     };
-    if (m.getLayer("satellite")) apply();
+    if (m.getLayer("squares-fill")) apply();
     else m.once("load", apply);
   }, [showSatellite]);
 
@@ -331,7 +369,7 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, onHove
 
   // Keep the GeoJSON source in sync if the data object changes.
   useEffect(() => {
-    (map.current?.getSource("squares") as GeoJSONSource | undefined)?.setData(squares);
+    (map.current?.getSource("squares") as GeoJSONSource | undefined)?.setData((clippedSquares.current ?? squares) as never);
   }, [squares]);
 
   return <div ref={container} className="map" />;
