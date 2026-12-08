@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { DeepDive, Meta, Square } from "./types";
 import { EYES, IDLE, PALETTE, WAVE } from "./rangerSprite";
 import { degC, pct } from "./format";
 import { actionLabel, cooling } from "./impact";
+import { STARTER_CHIPS, answer, type Answer } from "./qa";
 
 const DONE_KEY = "the4rifts.tourDone";
 
@@ -72,12 +73,34 @@ interface Props {
   onSelect: (id: string) => void;
 }
 
-type Mode = "closed" | "tour" | "menu" | "tip";
+type Mode = "closed" | "tour" | "menu" | "tip" | "chat";
+
+type Message = ({ from: "user" } & Pick<Answer, "text">) | ({ from: "ranger" } & Answer);
 
 export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props) {
   const [mode, setMode] = useState<Mode>("closed");
   const [step, setStep] = useState(0);
   const [tip, setTip] = useState<Square | null>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
+  const [draft, setDraft] = useState("");
+  const logRef = useRef<HTMLDivElement>(null);
+
+  const ask = (question: string) => {
+    const q = question.trim();
+    if (!q) return;
+    setMessages((cur) => [...cur, { from: "user", text: q }, { from: "ranger", ...answer(q, { squares, meta, deepDives }) }]);
+    setDraft("");
+  };
+  const openChat = () => {
+    if (!messages.length) {
+      setMessages([{ from: "ranger", text: "Ask me about any town, square or ranking, or how the numbers work. I answer from this map's data.", chips: STARTER_CHIPS }]);
+    }
+    setMode("chat");
+  };
+  // Keep the newest message in view.
+  useEffect(() => {
+    logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
+  }, [messages, mode, drawerOpen]);
 
   const steps: Step[] = useMemo(() => {
     const t = meta.targets;
@@ -101,7 +124,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
         target: ".map-wrap",
         text: "Inside a square, toggle street trees, rooftop gardens or open-ground planting to see how much heat and CO₂ we can cut!",
       },
-      { text: "You're all set! Click me anytime for a quick tour or a random hotspot tip." },
+      { text: "You're all set! Click me anytime to ask a question, replay the tour or get a random hotspot tip." },
     ];
   }, [meta, deepDives]);
 
@@ -174,7 +197,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
           style={{ left: rect.left - 6, top: rect.top - 6, width: rect.width + 12, height: rect.height + 12 }}
         />
       )}
-      <div className={`ranger${drawerOpen ? " ranger-badge" : ""}`}>
+      <div className={`ranger${drawerOpen ? " ranger-badge" : ""}${mode === "chat" && showBubble ? " ranger-chatting" : ""}`}>
         {showBubble && (
           <div className="ranger-bubble" role="dialog" aria-label="Ranger Leaf guide" aria-live="polite">
             <div className="ranger-bubble-head">
@@ -221,8 +244,11 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
 
             {mode === "menu" && (
               <>
-                <p>Need a hand? I can walk you through the map again, or point you to a hotspot.</p>
+                <p>Need a hand? Ask me a question, replay the tour, or I'll point you to a hotspot.</p>
                 <div className="ranger-actions">
+                  <button className="ranger-btn" onClick={openChat}>
+                    Ask me
+                  </button>
                   <button
                     className="ranger-btn ghost"
                     onClick={() => {
@@ -232,10 +258,65 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
                   >
                     Replay tour
                   </button>
-                  <button className="ranger-btn" onClick={randomTip} disabled={!hotspots.length}>
+                  <button className="ranger-btn ghost" onClick={randomTip} disabled={!hotspots.length}>
                     Hotspot tip
                   </button>
                 </div>
+              </>
+            )}
+
+            {mode === "chat" && (
+              <>
+                <div className="ranger-log" ref={logRef}>
+                  {messages.map((m, i) =>
+                    m.from === "user" ? (
+                      <div key={i} className="msg msg-user">
+                        {m.text}
+                      </div>
+                    ) : (
+                      <div key={i} className="msg msg-ranger">
+                        <div className="msg-text">{m.text}</div>
+                        {m.picks && m.picks.length > 0 && (
+                          <div className="msg-picks">
+                            {m.picks.map((s) => (
+                              <button key={s.id} onClick={() => onSelect(s.id)}>
+                                Show {s.area} {s.id}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                        {i === messages.length - 1 && m.chips && (
+                          <div className="msg-chips">
+                            {m.chips.map((c) => (
+                              <button key={c} onClick={() => ask(c)}>
+                                {c}
+                              </button>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ),
+                  )}
+                </div>
+                <form
+                  className="ranger-ask"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    ask(draft);
+                  }}
+                >
+                  <input
+                    value={draft}
+                    onChange={(e) => setDraft(e.target.value)}
+                    placeholder="e.g. How green is Bedok?"
+                    aria-label="Ask Ranger Leaf a question"
+                    maxLength={200}
+                    autoFocus
+                  />
+                  <button className="ranger-btn" type="submit" disabled={!draft.trim()}>
+                    Ask
+                  </button>
+                </form>
               </>
             )}
 
