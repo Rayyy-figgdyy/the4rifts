@@ -6,6 +6,7 @@ import { Sidebar } from "./Sidebar";
 import { Tooltip } from "./Tooltip";
 import { DetailsPanel } from "./DetailsPanel";
 import { footfallScale } from "./impact";
+import { Ranger } from "./Ranger";
 
 /** Width the open details drawer covers on the right of the map (drawer + gap for the zoom buttons). */
 const DRAWER_INSET = 456;
@@ -36,7 +37,8 @@ export function App() {
       .catch((e) => setError(String(e)));
   }, []);
 
-  const footfallOf = useMemo(() => footfallScale(data?.squares.features.map((f) => f.properties) ?? []), [data]);
+  const squareList = useMemo(() => data?.squares.features.map((f) => f.properties) ?? [], [data]);
+  const footfallOf = useMemo(() => footfallScale(squareList), [squareList]);
 
   const selected = useMemo(() => {
     const f = data?.squares.features.find((x) => x.properties.id === selectedId);
@@ -89,6 +91,13 @@ export function App() {
           />
         )}
       </main>
+      <Ranger
+        meta={data.meta}
+        squares={squareList}
+        deepDives={data.deepDives}
+        drawerOpen={Boolean(selected)}
+        onSelect={setSelectedId}
+      />
     </div>
   );
 }

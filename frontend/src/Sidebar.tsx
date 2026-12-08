@@ -58,7 +58,7 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
         </p>
       </header>
 
-      <section className="stats">
+      <section className="stats" data-tour="kpis">
         <div>
           <div className="stat">{m.flagged_squares}</div>
           <div className="muted small">of {m.squares} mainland squares flagged</div>
@@ -69,7 +69,7 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
         </div>
       </section>
 
-      <section>
+      <section data-tour="modes">
         <h2>Colour squares by</h2>
         <div className="segmented" role="radiogroup">
           {MODES.map((x) => (
@@ -82,7 +82,7 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
       </section>
 
       {deepDives.length > 0 && (
-        <section>
+        <section data-tour="deep-dives">
           <h2>
             Deep dives{" "}
             <a className="tiny" href={DOC_URL} target="_blank" rel="noopener">
@@ -118,7 +118,7 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
         </label>
       </section>
 
-      <section>
+      <section data-tour="priority">
         <h2>
           Priority squares
           <InfoTip>

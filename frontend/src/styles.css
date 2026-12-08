@@ -245,3 +245,91 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 /* Reset view button (bottom right) */
 .maplibregl-ctrl button.reset-view { display: grid; place-items: center; color: #111; }
 .maplibregl-ctrl button.reset-view:hover { background: #f1f1ec; }
+
+/* Ranger Leaf guide (bottom right, above the reset button and map credits) */
+.ranger {
+  position: fixed; z-index: 30; right: 12px; bottom: 72px;
+  display: flex; flex-wrap: wrap; justify-content: flex-end; align-items: flex-end; gap: 6px;
+  max-width: min(312px, calc(100vw - 24px)); pointer-events: none;
+}
+.ranger > * { pointer-events: auto; }
+.ranger-mascot {
+  border: 0; background: none; padding: 0; line-height: 0; cursor: pointer;
+  filter: drop-shadow(0 2px 0 rgba(17, 17, 17, 0.25));
+}
+.ranger-mascot:focus-visible { outline: 3px solid #111; outline-offset: 2px; }
+.ranger-sprite { image-rendering: pixelated; display: block; }
+
+/* Badge while the square drawer is open: small, in the gap right of the drawer. */
+.ranger.ranger-badge { right: 10px; }
+.ranger-badge .ranger-mascot {
+  width: 40px; height: 40px; display: grid; place-items: center;
+  background: #fff; border: 2px solid #111; border-radius: 6px; filter: none;
+  box-shadow: 2px 2px 0 #111; cursor: default;
+}
+
+.ranger-guide-pill {
+  align-self: center; border: 2px solid #111; background: #fff; color: #111; border-radius: 4px;
+  padding: 3px 8px; font-size: 11px; font-weight: 700; box-shadow: 2px 2px 0 #111;
+}
+.ranger-guide-pill:hover { background: #e3f26a; }
+
+/* Pixel-style speech bubble */
+.ranger-bubble {
+  position: relative; flex-basis: 100%; margin-bottom: 8px;
+  background: #fff; border: 3px solid #111; border-radius: 2px; box-shadow: 4px 4px 0 #111;
+  padding: 10px 12px; font-size: 12.5px; line-height: 1.45; color: #111;
+}
+.ranger-bubble::after {
+  content: ""; position: absolute; right: 22px; bottom: -11px; width: 12px; height: 8px;
+  background: #fff; border: 3px solid #111; border-top: 0; border-left: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+.ranger-bubble p { margin: 6px 0 10px; }
+.ranger-bubble-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ranger-name {
+  font-family: var(--display); font-weight: 900; font-stretch: 70%; font-size: 16px; letter-spacing: 0.01em;
+}
+.ranger-steps { display: inline-flex; align-items: center; gap: 3px; }
+.ranger-steps i { width: 7px; height: 7px; background: #e4e4e0; border: 1px solid #111; }
+.ranger-steps i.on { background: #2f6b3a; }
+.ranger-steps b { margin-left: 4px; font-size: 11px; font-variant-numeric: tabular-nums; }
+.ranger-x { border: 0; background: none; font-size: 18px; line-height: 1; padding: 0 2px; color: #111; }
+.ranger-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
+.ranger-skip { margin-right: auto; border: 0; background: none; padding: 4px 0; color: #7b8088; font-size: 12px; text-decoration: underline; }
+.ranger-btn {
+  border: 2px solid #111; background: #111; color: #fff; border-radius: 2px;
+  padding: 5px 12px; font-size: 12px; font-weight: 700; box-shadow: 2px 2px 0 #2f6b3a;
+}
+.ranger-btn.ghost { background: #fff; color: #111; box-shadow: 2px 2px 0 #111; }
+.ranger-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+.ranger-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Highlight ring around the part of the page the current tour step is about */
+.tour-ring {
+  position: fixed; z-index: 29; pointer-events: none; border-radius: 6px;
+  border: 3px solid #111; box-shadow: 0 0 0 3px #e3f26a, 0 0 0 6px rgba(17, 17, 17, 0.25);
+  transition: left 0.25s, top 0.25s, width 0.25s, height 0.25s;
+}
+
+/* Idle bob and blink; waving while speaking. Steps keep the motion pixel-like. */
+.ranger-mascot .ranger-sprite { animation: ranger-bob 1.6s infinite steps(1, end); }
+.ranger-badge .ranger-sprite { animation: none; }
+.ranger-lids { opacity: 0; animation: ranger-blink 4.2s infinite steps(1, end); }
+.ranger-frame-wave { opacity: 0; }
+.speaking .ranger-frame-wave { animation: ranger-wave 1s infinite steps(1, end); }
+.speaking .ranger-frame-idle { animation: ranger-wave-idle 1s infinite steps(1, end); }
+@keyframes ranger-bob { 0% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes ranger-blink { 0% { opacity: 0; } 93% { opacity: 1; } 97% { opacity: 0; } }
+@keyframes ranger-wave { 0% { opacity: 0; } 50% { opacity: 1; } }
+@keyframes ranger-wave-idle { 0% { opacity: 1; } 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .ranger-mascot .ranger-sprite, .ranger-lids, .speaking .ranger-frame-wave, .speaking .ranger-frame-idle { animation: none; }
+  .speaking .ranger-frame-wave { opacity: 1; }
+  .speaking .ranger-frame-idle { opacity: 0; }
+  .tour-ring { transition: none; }
+}
+@media (max-width: 760px) {
+  /* The sidebar sits under the map on phones; keep the guide on the map. */
+  .ranger { bottom: calc(45% + 12px); }
+}
