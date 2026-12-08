@@ -118,3 +118,13 @@ footer { margin-top: auto; padding-top: 8px; border-top: 1px solid var(--border)
 .rec-cool { font-weight: 650; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .rec-total { margin-top: 10px; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 14px; }
 .ok { color: #1b7a2a; }
+
+/* Deep dives (Phase 9) */
+.deep-dives { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 6px; }
+.deep-dives button {
+  width: 100%; text-align: left; display: grid; gap: 2px; border: 1px solid var(--border);
+  border-radius: 8px; background: #fff; padding: 8px 10px;
+}
+.deep-dives button:hover, .deep-dives li.selected button { border-color: var(--accent); background: #f1f6f4; }
+.deep-dives .name { font-weight: 650; font-size: 14px; }
+.deep-dive-note { background: #f4f8f6; border-radius: 8px; padding: 8px 10px; margin-top: 8px; display: grid; gap: 4px; line-height: 1.4; }

@@ -1,0 +1,254 @@
+[
+ {
+  "slug": "city_hall",
+  "name": "City Hall (Downtown Core)",
+  "focus": "E30-N30",
+  "why": "Singapore's civic and business centre: offices, malls and two MRT interchanges in a dense, heavily paved core.",
+  "image": "deep_dive_city_hall.png",
+  "square": {
+   "planning_area": "Downtown Core",
+   "greenery_pct": 24.0,
+   "tree_canopy_pct": 8.5,
+   "canopy_change_pts": -0.3,
+   "tmax_est_c": 32.59,
+   "surface_temp_c": 40.5,
+   "building_footprint_pct": 38.3,
+   "foot_traffic_weekday": 135200,
+   "flag_reason": "greenery and temperature",
+   "room_for_greenery_pts": 67.0,
+   "trees_needed_for_32c_pts": 15
+  },
+  "recommendations": [
+   {
+    "option": "Street trees",
+    "greenery_added_pts": 7.1,
+    "canopy_added_pts": 7.1,
+    "air_change_c": -0.27,
+    "air_change_upper_c": -0.39
+   },
+   {
+    "option": "Trees on open ground",
+    "greenery_added_pts": 0.8,
+    "canopy_added_pts": 3.2,
+    "air_change_c": -0.1,
+    "air_change_upper_c": -0.15
+   },
+   {
+    "option": "Rooftop gardens",
+    "greenery_added_pts": 11.5,
+    "canopy_added_pts": 0.0,
+    "air_change_c": -0.0,
+    "air_change_upper_c": -0.0
+   }
+  ],
+  "all_options": {
+   "air_change_c": -0.55,
+   "greenery_after_pct": 43.4,
+   "tmax_after_c": 32.04
+  },
+  "verdict": "Greening gets very close, but falls just short of both targets.",
+  "block": {
+   "squares": 9,
+   "flagged": 8,
+   "greenery_pct": 30.8,
+   "tmax_est_c": 32.35,
+   "foot_traffic_weekday": 1129000,
+   "all_options_air_change_c": -0.45,
+   "meet_both_after": 2,
+   "areas": {
+    "Downtown Core": 4,
+    "Rochor": 2,
+    "Outram": 1,
+    "Marina South": 1,
+    "Museum": 1
+   }
+  }
+ },
+ {
+  "slug": "tanjong_pagar",
+  "name": "Tanjong Pagar",
+  "focus": "E29-N28",
+  "why": "A dense commercial district of towers and shophouses between the CBD and the old port, with little room at street level.",
+  "image": "deep_dive_tanjong_pagar.png",
+  "square": {
+   "planning_area": "Downtown Core",
+   "greenery_pct": 21.5,
+   "tree_canopy_pct": 5.4,
+   "canopy_change_pts": 0.2,
+   "tmax_est_c": 33.66,
+   "surface_temp_c": 43.1,
+   "building_footprint_pct": 29.3,
+   "foot_traffic_weekday": 137800,
+   "flag_reason": "greenery and temperature",
+   "room_for_greenery_pts": 78.1,
+   "trees_needed_for_32c_pts": 40
+  },
+  "recommendations": [
+   {
+    "option": "Street trees",
+    "greenery_added_pts": 6.6,
+    "canopy_added_pts": 6.6,
+    "air_change_c": -0.55,
+    "air_change_upper_c": -0.82
+   },
+   {
+    "option": "Trees on open ground",
+    "greenery_added_pts": 3.9,
+    "canopy_added_pts": 6.2,
+    "air_change_c": -0.55,
+    "air_change_upper_c": -0.82
+   },
+   {
+    "option": "Rooftop gardens",
+    "greenery_added_pts": 8.8,
+    "canopy_added_pts": 0.0,
+    "air_change_c": -0.01,
+    "air_change_upper_c": -0.01
+   }
+  ],
+  "all_options": {
+   "air_change_c": -0.87,
+   "greenery_after_pct": 40.8,
+   "tmax_after_c": 32.79
+  },
+  "verdict": "Greening helps, but isn't enough to meet either target on its own.",
+  "block": {
+   "squares": 9,
+   "flagged": 9,
+   "greenery_pct": 23.1,
+   "tmax_est_c": 33.05,
+   "foot_traffic_weekday": 751000,
+   "all_options_air_change_c": -0.71,
+   "meet_both_after": 1,
+   "areas": {
+    "Bukit Merah": 3,
+    "Downtown Core": 3,
+    "Outram": 2,
+    "Straits View": 1
+   }
+  }
+ },
+ {
+  "slug": "jurong_west",
+  "name": "Jurong West (Boon Lay)",
+  "focus": "E13-N35",
+  "why": "A western HDB town next to an industrial estate. The focus square holds Boon Lay MRT and Jurong Point; the block includes Singapore's hottest squares (E12-N34, E13-N34), which are industrial with few people.",
+  "image": "deep_dive_jurong_west.png",
+  "square": {
+   "planning_area": "Jurong West",
+   "greenery_pct": 43.9,
+   "tree_canopy_pct": 12.9,
+   "canopy_change_pts": -3.7,
+   "tmax_est_c": 33.24,
+   "surface_temp_c": 42.4,
+   "building_footprint_pct": 28.9,
+   "foot_traffic_weekday": 233900,
+   "flag_reason": "greenery and temperature",
+   "room_for_greenery_pts": 55.9,
+   "trees_needed_for_32c_pts": 50
+  },
+  "recommendations": [
+   {
+    "option": "Street trees",
+    "greenery_added_pts": 7.5,
+    "canopy_added_pts": 7.5,
+    "air_change_c": -0.34,
+    "air_change_upper_c": -0.5
+   },
+   {
+    "option": "Trees on open ground",
+    "greenery_added_pts": 0.3,
+    "canopy_added_pts": 1.1,
+    "air_change_c": -0.09,
+    "air_change_upper_c": -0.14
+   },
+   {
+    "option": "Rooftop gardens",
+    "greenery_added_pts": 8.7,
+    "canopy_added_pts": 0.0,
+    "air_change_c": -0.0,
+    "air_change_upper_c": -0.0
+   }
+  ],
+  "all_options": {
+   "air_change_c": -0.34,
+   "greenery_after_pct": 60.4,
+   "tmax_after_c": 32.9
+  },
+  "verdict": "Greening can reach 50%, but the daily high stays above 32°C.",
+  "block": {
+   "squares": 9,
+   "flagged": 9,
+   "greenery_pct": 38.8,
+   "tmax_est_c": 33.56,
+   "foot_traffic_weekday": 475000,
+   "all_options_air_change_c": -0.58,
+   "meet_both_after": 0,
+   "areas": {
+    "Jurong West": 8,
+    "Boon Lay": 1
+   }
+  }
+ },
+ {
+  "slug": "tampines",
+  "name": "Tampines",
+  "focus": "E40-N37",
+  "why": "A large HDB town and regional centre in the east, around Tampines MRT and its malls.",
+  "image": "deep_dive_tampines.png",
+  "square": {
+   "planning_area": "Tampines",
+   "greenery_pct": 40.8,
+   "tree_canopy_pct": 11.6,
+   "canopy_change_pts": 1.5,
+   "tmax_est_c": 31.96,
+   "surface_temp_c": 41.9,
+   "building_footprint_pct": 24.5,
+   "foot_traffic_weekday": 262000,
+   "flag_reason": "greenery",
+   "room_for_greenery_pts": 59.2,
+   "trees_needed_for_32c_pts": 0
+  },
+  "recommendations": [
+   {
+    "option": "Street trees",
+    "greenery_added_pts": 9.9,
+    "canopy_added_pts": 9.9,
+    "air_change_c": -0.37,
+    "air_change_upper_c": -0.55
+   },
+   {
+    "option": "Trees on open ground",
+    "greenery_added_pts": 0.4,
+    "canopy_added_pts": 3.5,
+    "air_change_c": -0.13,
+    "air_change_upper_c": -0.19
+   },
+   {
+    "option": "Rooftop gardens",
+    "greenery_added_pts": 7.4,
+    "canopy_added_pts": 0.0,
+    "air_change_c": -0.02,
+    "air_change_upper_c": -0.03
+   }
+  ],
+  "all_options": {
+   "air_change_c": -0.53,
+   "greenery_after_pct": 58.5,
+   "tmax_after_c": 31.43
+  },
+  "verdict": "Greening alone can meet both targets.",
+  "block": {
+   "squares": 9,
+   "flagged": 7,
+   "greenery_pct": 45.4,
+   "tmax_est_c": 31.69,
+   "foot_traffic_weekday": 636000,
+   "all_options_air_change_c": -0.48,
+   "meet_both_after": 9,
+   "areas": {
+    "Tampines": 9
+   }
+  }
+ }
+]

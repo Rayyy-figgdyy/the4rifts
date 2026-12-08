@@ -1,11 +1,14 @@
 import { useMemo, useState } from "react";
-import type { Meta, Mode, Square } from "./types";
+import type { DeepDive, Meta, Mode, Square } from "./types";
 import { SCALES, STATUS_COLOURS, STATUS_LABELS, gradientCss } from "./colours";
+
+const DOC_URL = "https://github.com/Rayyy-figgdyy/the4rifts/blob/main/docs/DEEP_DIVES.md";
 import { degC, pct } from "./format";
 
 interface Props {
   squares: Square[];
   meta: Meta;
+  deepDives: DeepDive[];
   mode: Mode;
   onMode: (m: Mode) => void;
   showSatellite: boolean;
@@ -36,7 +39,7 @@ const LIST_LENGTH = 10;
 const MIN_LAND = 0.5;
 const MAX_WATER = 50;
 
-export function Sidebar({ squares, meta, mode, onMode, showSatellite, onSatellite, selectedId, onSelect }: Props) {
+export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite, onSatellite, selectedId, onSelect }: Props) {
   const [sort, setSort] = useState<SortKey>("hottest");
   const priority = useMemo(() => {
     const eligible = squares.filter((s) => s.flagged && !s.offshore && s.land >= MIN_LAND && s.water < MAX_WATER);
@@ -64,6 +67,29 @@ export function Sidebar({ squares, meta, mode, onMode, showSatellite, onSatellit
           <div className="muted small">island greenery</div>
         </div>
       </section>
+
+      {deepDives.length > 0 && (
+        <section>
+          <h2>Deep dives</h2>
+          <ul className="deep-dives">
+            {deepDives.map((d) => (
+              <li key={d.slug} className={d.focus === selectedId ? "selected" : ""}>
+                <button onClick={() => onSelect(d.focus)}>
+                  <span className="name">{d.name}</span>
+                  <span className="muted small">
+                    Now {d.square.greenery_pct.toFixed(0)}% green, {degC(d.square.tmax_est_c)}. With all options:{" "}
+                    {d.all_options.greenery_after_pct.toFixed(0)}%, {degC(d.all_options.tmax_after_c)}
+                  </span>
+                  <span className="small">{d.verdict}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+          <a className="small" href={DOC_URL} target="_blank" rel="noopener">
+            Full write-up
+          </a>
+        </section>
+      )}
 
       <section>
         <h2>Colour squares by</h2>

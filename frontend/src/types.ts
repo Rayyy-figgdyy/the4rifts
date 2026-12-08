@@ -95,3 +95,15 @@ export interface Meta {
 }
 
 export type Mode = "status" | "greenery" | "temperature" | "canopy";
+
+/** Phase 9 deep dive (backend/analysis/deep_dives.py). */
+export interface DeepDive {
+  slug: string;
+  name: string;
+  focus: string;
+  why: string;
+  verdict: string;
+  square: { greenery_pct: number; tmax_est_c: number };
+  all_options: { air_change_c: number; greenery_after_pct: number; tmax_after_c: number };
+  block: { squares: number; flagged: number; foot_traffic_weekday: number };
+}

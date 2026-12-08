@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { Meta, Square } from "./types";
+import type { DeepDive, Meta, Square } from "./types";
 import { STATUS_COLOURS } from "./colours";
 import { degC, pct, statusText } from "./format";
 import { liveReadings, timeAgo, type LiveReadings } from "./live";
@@ -9,13 +9,14 @@ interface Props {
   square: Square;
   centre: [number, number];
   meta: Meta;
+  deepDive?: DeepDive;
   onClose: () => void;
 }
 
 const SPEED_BANDS = ["", "under 10 km/h", "10–20 km/h", "20–30 km/h", "30–40 km/h", "40–50 km/h", "50–60 km/h", "60–70 km/h", "70 km/h or more"];
 const num = (v: number) => Math.round(v).toLocaleString("en-SG");
 
-export function DetailsPanel({ square: s, centre, meta, onClose }: Props) {
+export function DetailsPanel({ square: s, centre, meta, deepDive, onClose }: Props) {
   return (
     <aside className="details" aria-label={`Details for ${s.area} ${s.id}`}>
       <header className="details-head">
@@ -34,6 +35,16 @@ export function DetailsPanel({ square: s, centre, meta, onClose }: Props) {
         {s.offshore && <div className="muted small">Offshore island: shown on the map, not in the priority list.</div>}
       </div>
 
+      {deepDive && (
+        <div className="deep-dive-note">
+          <div className="small"><b>Deep dive: {deepDive.name}</b></div>
+          <div className="small">{deepDive.why}</div>
+          <div className="small">
+            <b>{deepDive.verdict}</b> In the 3 × 3 km block, {deepDive.block.flagged} of {deepDive.block.squares} squares are flagged,
+            with ~{deepDive.block.foot_traffic_weekday.toLocaleString("en-SG")} bus and MRT taps per weekday.
+          </div>
+        </div>
+      )}
       <Targets s={s} />
       <Recommendations s={s} />
       <Simulation s={s} meta={meta} />

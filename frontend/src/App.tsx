@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import type { FeatureCollection, Polygon } from "geojson";
-import type { Meta, Mode, Square } from "./types";
+import type { DeepDive, Meta, Mode, Square } from "./types";
 import { MapView } from "./MapView";
 import { Sidebar } from "./Sidebar";
 import { Tooltip } from "./Tooltip";
@@ -12,7 +12,7 @@ function centreOf(ring: number[][]): [number, number] {
   return [(Math.min(...lons) + Math.max(...lons)) / 2, (Math.min(...lats) + Math.max(...lats)) / 2];
 }
 
-type Data = { squares: FeatureCollection<Polygon, Square>; meta: Meta };
+type Data = { squares: FeatureCollection<Polygon, Square>; meta: Meta; deepDives: DeepDive[] };
 
 export function App() {
   const [data, setData] = useState<Data | null>(null);
@@ -23,8 +23,12 @@ export function App() {
   const [hover, setHover] = useState<{ square: Square; x: number; y: number } | null>(null);
 
   useEffect(() => {
-    Promise.all([fetch("data/squares.geojson").then((r) => r.json()), fetch("data/meta.json").then((r) => r.json())])
-      .then(([squares, meta]) => setData({ squares, meta }))
+    Promise.all([
+      fetch("data/squares.geojson").then((r) => r.json()),
+      fetch("data/meta.json").then((r) => r.json()),
+      fetch("data/deep_dives.json").then((r) => (r.ok ? r.json() : [])).catch(() => []),
+    ])
+      .then(([squares, meta, deepDives]) => setData({ squares, meta, deepDives }))
       .catch((e) => setError(String(e)));
   }, []);
 
@@ -47,6 +51,7 @@ export function App() {
       <Sidebar
         squares={data.squares.features.map((f) => f.properties)}
         meta={data.meta}
+        deepDives={data.deepDives}
         mode={mode}
         onMode={setMode}
         showSatellite={showSatellite}
@@ -66,7 +71,13 @@ export function App() {
         />
         {hover && hover.square.id !== selectedId && <Tooltip square={hover.square} x={hover.x} y={hover.y} />}
         {selected && (
-          <DetailsPanel square={selected.square} centre={selected.centre} meta={data.meta} onClose={() => setSelectedId(null)} />
+          <DetailsPanel
+            square={selected.square}
+            centre={selected.centre}
+            meta={data.meta}
+            deepDive={data.deepDives.find((d) => d.focus === selected.square.id)}
+            onClose={() => setSelectedId(null)}
+          />
         )}
       </main>
     </div>
