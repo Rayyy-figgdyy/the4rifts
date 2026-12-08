@@ -64,7 +64,7 @@ All percentages and shares are over the square's **land** (sea excluded, reservo
 | `ndvi_share_ge_0_3`, `ndvi_share_ge_0_5` | Share of land with NDVI ≥ 0.3 (any vegetation) or ≥ 0.5 (dense vegetation) | Same |
 | `lst_median_c`, `lst_p90_c` | Median and 90th-percentile **surface** temperature across clear scenes, °C | Landsat 8/9, 31 scenes from 2024–2025, ~10:30 am |
 | `lst_scenes` | Number of clear scenes used | Same |
-| `lst_filled` | `true` if no scene had data and the value was estimated from neighbouring squares (68 squares in Sengkang, Punggol, Pasir Ris, Pulau Ubin) | Same |
+| `lst_computed_share` | Share of the square's readings that we calculated from Landsat's thermal radiance, because USGS's surface temperature has a gap there (71 squares, mostly Sengkang, Punggol, Pasir Ris, Pulau Ubin). Our calculation matches USGS's to within 0.35°C on average where both exist | Same |
 | `tmax_mean_c`, `tmax_p90_c` | Mean and 90th-percentile daily maximum **air** temperature, °C | NEA stations, 2023, interpolated |
 | `tmax_days_over_target_pct` | % of days with a maximum above 32°C | Same |
 | `temp_station_km` | Distance to the nearest station used | Same |
@@ -73,12 +73,13 @@ All percentages and shares are over the square's **land** (sea excluded, reservo
 | `building_volume_m3` | Total building volume | Overture + NUS HDB 3D model |
 | `built_volume_density_m` | Building volume per m² of land (average building height if spread evenly over the land) | Same |
 | `building_mean_height_m`, `building_max_height_m` | Footprint-weighted mean and tallest height | Same |
-| `building_height_measured_share` | Share of footprint with a real height; the rest assumes 10 m | Same |
+| `building_height_measured_share` | Share of footprint with a real height (from Overture, the NUS HDB 3D model, or HDB's block register); the rest assumes 10 m | Same + HDB Property Information |
 | `building_count` | Number of buildings (counted in each square they overlap) | Overture |
 | `road_expressway_km`, `road_major_km`, `road_minor_km` | Road length by type, a stand-in for vehicle traffic until LTA data is added | Overture |
 
 Known limits (say so in the app and pitch):
 - **Air temperature is coarse.** It comes from 16 stations, so values change smoothly across the island. Surface temperature shows street-level differences but measures the ground, not the air.
 - **Data years differ.** Air temperature is from 2023 (the latest full year NEA has published), humidity from 2024, land cover from 2021, satellite imagery from 2024–2025.
-- **Building heights are partly estimated.** Only about a quarter of building footprint has a measured height. The rest assumes 10 m, which undercounts tall private buildings.
+- **Building heights are partly estimated.** About a quarter of building footprint has a measured height; HDB blocks are well covered, including those built after 2019. The rest assumes 10 m, which undercounts tall private buildings. GlobalBuildingAtlas and GHSL building height were tested as fillers and rejected: against 10,966 HDB blocks with known heights, both estimate the median block at ~57% of its real height, with almost no block-by-block correlation (r < 0.1).
+- **Surface temperature is checked against MODIS.** On the same days, our values correlate with NASA's 1 km MODIS readings at r = 0.80 for USGS's values and r = 0.84 for the ones we calculated. Landsat reads about 8°C hotter than MODIS, which is expected: Landsat's 30 m pixels pick out hot roofs and roads that MODIS averages over 1 km.
 - **WorldCover misses street trees** mixed with roads at 10 m, so its green share (44% island-wide) is lower than the 56% from the 2011 vegetation map. Phase 3 compares it with NDVI, and Phase 4 replaces both with our own model.

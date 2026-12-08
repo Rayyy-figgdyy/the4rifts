@@ -1,11 +1,18 @@
 """Buildings and roads per grid square, from Overture Maps.
 
 Overture combines OpenStreetMap with building outlines from Microsoft and
-Google, so it covers more buildings than OpenStreetMap alone. Only ~13% of
-Singapore buildings have a height or floor count in Overture, so HDB block
-heights are filled in from the NUS 3D model. The rest get a default height,
-and each square records how much of its building footprint has a measured
-height.
+Google, so it covers more buildings than OpenStreetMap alone.
+
+Building heights, in order of preference:
+1. Overture's own height, or floor count x 3 m (~13% of buildings).
+2. NUS HDB 3D model (2019), matched by footprint.
+3. HDB's current block register (floors x metres per floor), located by address.
+4. A 10 m default. Each square records how much of its footprint has a real height.
+
+Tested and rejected: GlobalBuildingAtlas (TUM, 2025) and GHSL building height
+(JRC, 100 m). Against 10,966 HDB blocks with known heights, both put the median
+block at ~57% of its real height and showed almost no correlation (r < 0.1)
+block by block, so they would add error rather than remove it.
 
 Source: Overture Maps Foundation, release below (ODbL for OSM-derived data).
 Queried directly from Overture's public S3 bucket with DuckDB.
@@ -22,11 +29,13 @@ import shapely
 
 from pipeline.cells import SG_BBOX, load_land_cells
 from pipeline.config import RAW_DIR, SVY21
+from pipeline.sources.hdb import load_hdb_points, metres_per_floor
 
 RELEASE = "2026-11-18.0"
 BASE = f"s3://overturemaps-us-west-2/release/{RELEASE}"
 BUILDINGS_PATH = RAW_DIR / "overture" / "buildings.parquet"
 ROADS_PATH = RAW_DIR / "overture" / "roads.parquet"
+ADDRESSES_PATH = RAW_DIR / "overture" / "addresses.parquet"
 HDB3D_URL = "https://raw.githubusercontent.com/ualsg/hdb3d-data/master/hdb.json"
 HDB3D_PATH = RAW_DIR / "hdb3d" / "hdb.json"
 
@@ -56,10 +65,17 @@ def _bbox_filter() -> str:
 
 
 def download(force: bool = False) -> None:
-    if BUILDINGS_PATH.exists() and ROADS_PATH.exists() and not force:
+    if BUILDINGS_PATH.exists() and ROADS_PATH.exists() and ADDRESSES_PATH.exists() and not force:
         return
     BUILDINGS_PATH.parent.mkdir(parents=True, exist_ok=True)
     con = _connect()
+    con.sql(
+        f"""COPY (
+            SELECT number, street, postcode, ST_X(geometry) AS lon, ST_Y(geometry) AS lat
+            FROM read_parquet('{BASE}/theme=addresses/type=address/*', hive_partitioning=1)
+            WHERE country = 'SG' AND {_bbox_filter()}
+        ) TO '{ADDRESSES_PATH}' (FORMAT parquet)"""
+    )
     con.sql(
         f"""COPY (
             SELECT id, height, num_floors, subtype, class, ST_AsWKB(geometry) AS wkb
@@ -124,6 +140,23 @@ def _fill_hdb_heights(b: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
     return b
 
 
+def _fill_hdb_register_heights(b: gpd.GeoDataFrame) -> gpd.GeoDataFrame:
+    """Where there's still no height, use HDB's register (floors x metres per floor).
+
+    Covers blocks built after the 2019 3D model. Each register record is located
+    by its Overture address point; the building containing that point gets the height.
+    """
+    floor_m = metres_per_floor(HDB3D_PATH)
+    points = load_hdb_points(pd.read_parquet(ADDRESSES_PATH))
+    points["register_height_m"] = points["max_floor_lvl"] * floor_m
+    missing = b.index[b["height_m"].isna()]
+    hit = gpd.sjoin(b.loc[missing, ["geometry"]], points[["register_height_m", "geometry"]], how="inner", predicate="contains")
+    register_height = hit.groupby(level=0)["register_height_m"].max()
+    b.loc[register_height.index, "height_m"] = register_height
+    print(f"HDB register: {floor_m:.2f} m per floor, filled height for {len(register_height):,} more buildings")
+    return b
+
+
 def buildings_by_cell(cells: gpd.GeoDataFrame) -> pd.DataFrame:
     b = _read(BUILDINGS_PATH)
     b = b[b.geometry.geom_type.isin(["Polygon", "MultiPolygon"])].copy()
@@ -131,6 +164,7 @@ def buildings_by_cell(cells: gpd.GeoDataFrame) -> pd.DataFrame:
 
     b["height_m"] = b["height"].fillna(b["num_floors"] * METRES_PER_FLOOR)
     b = _fill_hdb_heights(b)
+    b = _fill_hdb_register_heights(b)
     measured = b["height_m"].notna()
     b["height_m"] = b["height_m"].fillna(DEFAULT_HEIGHT_M)
     b["height_measured"] = measured
