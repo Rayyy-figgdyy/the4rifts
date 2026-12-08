@@ -66,3 +66,5 @@ The phased build plan and progress are in #[[file:docs/PLAN.md]].
 - Check open PRs and GitHub issues before starting a phase, so two people don't build the same thing.
 - Never commit API keys or secrets. Use environment variables and list required ones in `.env.example`.
 - When showing a number in the app or pitch, keep a record of its source.
+- Kiro may merge a pull request (via `gh api repos/Rayyy-figgdyy/the4rifts/pulls/{n}/merge -X PUT`) only after a team member explicitly approves that PR in chat. Never merge on its own initiative.
+- The LTA DataMall key is read from the `LTA_ACCOUNT_KEY` environment variable. Add it as a Secret in Kiro (Settings > Environments), never in code or chat.
