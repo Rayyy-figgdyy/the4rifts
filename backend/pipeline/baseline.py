@@ -27,16 +27,18 @@ of land area, so this undercounts by well under 1 point in most squares.
 Water % = WorldCover water share. Water stays in the land area, so it lowers greenery %
 (team decision; see .kiro/steering/project.md).
 
-Temperature = mean daily maximum air temperature, 2023, interpolated from NEA
-stations (tmax_mean_c). The 32°C target is compared with the typical day's high.
-Hot-day values (90th percentile) exceed 32°C in every mainland square, so they
-would flag everything; they are kept as context.
+Temperature = mean daily maximum air temperature (the typical day's peak).
+tmax_est_c is Phase 5's per-square estimate (cooling_model.csv) and is what the
+32°C target is checked against; tmax_mean_c is the station-only value. Hot-day
+values (90th percentile) exceed 32°C in every mainland square, so they would
+flag everything; they are kept as context.
 
-For now a square is flagged only if greenery < 50% (team decision; see
-TEMPERATURE_FLAG_ENABLED). Temperature above 32°C is recorded in
-flag_temperature and shown, but doesn't flag a square until Phase 5 provides
-per-square air temperature. Offshore-island squares (priority_excluded) are
-flagged the same way but left out of priority figures.
+A square is flagged if greenery < 50% or tmax_est_c > 32°C. Offshore-island
+squares (priority_excluded) are flagged the same way but left out of priority
+figures.
+
+Run order: baseline -> models.cooling.train -> baseline again (Phase 5 reads
+greenery_pct from this file; this file reads Phase 5's air temperature estimate).
 """
 
 import json
@@ -56,11 +58,13 @@ REPORT_PATH = BACKEND_DIR.parent / "docs" / "BASELINE.md"
 
 GREENERY_TARGET_PCT = 50.0
 TEMPERATURE_TARGET_C = 32.0
-# Team decision (Phase 3): flag on greenery only until Phase 5 estimates air
-# temperature per square. Station-interpolated temperature is too coarse: it
-# flagged green nature reserves for being inland. flag_temperature is still
-# calculated and shown, but doesn't make a square flagged while this is False.
-TEMPERATURE_FLAG_ENABLED = False
+# Temperature flags use Phase 5's per-square air temperature estimate
+# (air_tmax_est_c in cooling_model.csv). Team decision: flagging was greenery-only
+# in Phase 3 because station-only temperature flagged inland nature reserves; it
+# was switched back on once Phase 5's estimate existed. If cooling_model.csv is
+# missing (Phase 5 not run yet), temperature flags are skipped with a warning.
+TEMPERATURE_FLAG_ENABLED = True
+COOLING_PATH = PROCESSED_DIR / "cooling_model.csv"
 # For "lowest square" figures, ignore coastal squares that are mostly sea:
 # a few hectares of land make a misleading extreme.
 MIN_LAND_FRACTION_FOR_EXTREMES = 0.5
@@ -79,7 +83,17 @@ EXAMPLE_PLACES = {
 }
 
 
+def _air_estimate(grid: gpd.GeoDataFrame) -> pd.Series | None:
+    if not COOLING_PATH.exists():
+        print("Warning: cooling_model.csv not found; temperature flags skipped. Run models.cooling.train, then rerun this.")
+        return None
+    est = pd.read_csv(COOLING_PATH).set_index("cell_id")["air_tmax_est_c"]
+    return grid["cell_id"].map(est)
+
+
 def build_status(grid: gpd.GeoDataFrame) -> pd.DataFrame:
+    est = _air_estimate(grid)
+    temperature_flags_on = TEMPERATURE_FLAG_ENABLED and est is not None
     s = pd.DataFrame(
         {
             "cell_id": grid["cell_id"],
@@ -92,16 +106,18 @@ def build_status(grid: gpd.GeoDataFrame) -> pd.DataFrame:
             "greenery_pct_worldcover": grid[WORLDCOVER_GREEN].sum(axis=1) * 100,
             "water_pct": grid["lc_water"] * 100,
             "built_pct": grid["lc_built"] * 100,
+            # Station-only value (NEA stations spread by distance). Phase 5 reads this.
             "tmax_mean_c": grid["tmax_mean_c"],
             "tmax_p90_c": grid["tmax_p90_c"],
             "tmax_days_over_target_pct": grid["tmax_days_over_target_pct"],
+            # Phase 5 per-square estimate; the value the 32 °C target is checked against.
+            "tmax_est_c": est if est is not None else grid["tmax_mean_c"],
             "surface_temp_median_c": grid["lst_median_c"],
         }
     )
     s["flag_greenery"] = s["greenery_pct"] < GREENERY_TARGET_PCT
-    # "Above 32°C" for display; it only flags a square when TEMPERATURE_FLAG_ENABLED.
-    s["flag_temperature"] = s["tmax_mean_c"] > TEMPERATURE_TARGET_C
-    temp_flags = s["flag_temperature"] & TEMPERATURE_FLAG_ENABLED
+    s["flag_temperature"] = s["tmax_est_c"] > TEMPERATURE_TARGET_C
+    temp_flags = s["flag_temperature"] & temperature_flags_on
     s["flagged"] = s["flag_greenery"] | temp_flags
     s["flag_reason"] = np.select(
         [s["flag_greenery"] & temp_flags, s["flag_greenery"], temp_flags],
@@ -111,7 +127,8 @@ def build_status(grid: gpd.GeoDataFrame) -> pd.DataFrame:
     # Greenery short of the target, in percentage points and in hectares of land.
     s["greenery_gap_pct"] = (GREENERY_TARGET_PCT - s["greenery_pct"]).clip(lower=0)
     s["greenery_gap_ha"] = s["greenery_gap_pct"] / 100 * s["land_area_km2"] * 100
-    s["temperature_gap_c"] = (s["tmax_mean_c"] - TEMPERATURE_TARGET_C).clip(lower=0)
+    s["temperature_gap_c"] = (s["tmax_est_c"] - TEMPERATURE_TARGET_C).clip(lower=0)
+    s.attrs["temperature_flags_on"] = temperature_flags_on
 
     round_cols = {
         "greenery_pct": 1, "greenery_pct_worldcover": 1, "water_pct": 1, "built_pct": 1,
@@ -138,6 +155,7 @@ def by_area(s: pd.DataFrame) -> pd.DataFrame:
                 "greenery_pct_worldcover": round(_weighted(d, "greenery_pct_worldcover"), 1),
                 "water_pct": round(_weighted(d, "water_pct"), 1),
                 "tmax_mean_c": round(_weighted(d, "tmax_mean_c"), 2),
+                "tmax_est_c": round(_weighted(d, "tmax_est_c"), 2),
                 "surface_temp_median_c": round(_weighted(d, "surface_temp_median_c"), 2),
                 "lowest_square_greenery_pct": round(d["greenery_pct"].min(), 1),
                 "flagged_squares": int(d["flagged"].sum()),
@@ -157,6 +175,7 @@ def _square_record(row: pd.Series) -> dict:
         "water_pct": round(float(row["water_pct"]), 1),
         "built_pct": round(float(row["built_pct"]), 1),
         "tmax_mean_c": round(float(row["tmax_mean_c"]), 2),
+        "tmax_est_c": round(float(row["tmax_est_c"]), 2),
         "surface_temp_median_c": round(float(row["surface_temp_median_c"]), 2),
         "flag_reason": row["flag_reason"] or ("meets both targets" if TEMPERATURE_FLAG_ENABLED else "meets greenery target"),
     }
@@ -180,8 +199,9 @@ def summarise(grid: gpd.GeoDataFrame, s: pd.DataFrame, areas: pd.DataFrame) -> d
     # water (e.g. Tuas port basins) say nothing useful about where to plant.
     lowest = solid[solid["water_pct"] < MAX_WATER_PCT_FOR_LOWEST].nsmallest(5, "greenery_pct")
     lowest_water = solid[solid["water_pct"] >= MAX_WATER_PCT_FOR_LOWEST]
-    hottest = solid.nlargest(5, "tmax_mean_c")
+    hottest = solid.nlargest(5, "tmax_est_c")
     flagged = mainland[mainland["flagged"]]
+    reasons = flagged["flag_reason"].value_counts()
     return {
         "targets": {"greenery_pct_min": GREENERY_TARGET_PCT, "tmax_mean_c_max": TEMPERATURE_TARGET_C},
         "island": {
@@ -194,12 +214,16 @@ def summarise(grid: gpd.GeoDataFrame, s: pd.DataFrame, areas: pd.DataFrame) -> d
             "greenery_pct_worldcover": round(_weighted(s, "greenery_pct_worldcover"), 1),
             "water_pct": round(_weighted(s, "water_pct"), 1),
             "tmax_mean_c": round(_weighted(s, "tmax_mean_c"), 2),
+            "tmax_est_c": round(_weighted(s, "tmax_est_c"), 2),
         },
         "mainland": {
             "squares": len(mainland),
             "greenery_pct": round(_weighted(mainland, "greenery_pct"), 1),
             "flagged_squares": len(flagged),
-            "temperature_flag_enabled": TEMPERATURE_FLAG_ENABLED,
+            "flagged_greenery_only": int(reasons.get("greenery", 0)),
+            "flagged_temperature_only": int(reasons.get("temperature", 0)),
+            "flagged_both": int(reasons.get("greenery and temperature", 0)),
+            "temperature_flag_enabled": bool(s.attrs.get("temperature_flags_on", False)),
             "above_temperature_target_squares": int(mainland["flag_temperature"].sum()),
             "above_temperature_target_and_flagged": int((mainland["flag_temperature"] & mainland["flagged"]).sum()),
             "greenery_gap_ha": round(float(mainland["greenery_gap_ha"].sum()), 0),
@@ -212,13 +236,14 @@ def summarise(grid: gpd.GeoDataFrame, s: pd.DataFrame, areas: pd.DataFrame) -> d
         "mostly_water_squares": int(len(lowest_water)),
         "hottest_squares": [_square_record(r) for _, r in hottest.iterrows()],
         "lowest_greenery_areas": areas[~areas["priority_excluded"]].head(10)[
-            ["planning_area", "greenery_pct", "water_pct", "tmax_mean_c", "flagged_squares", "squares", "greenery_gap_ha"]
+            ["planning_area", "greenery_pct", "water_pct", "tmax_est_c", "flagged_squares", "squares", "greenery_gap_ha"]
         ].to_dict("records"),
         "example_places": example_places(grid, s),
         "temperature_flag_check": {
-            "median_greenery_pct": round(float(mainland.loc[mainland["flag_temperature"], "greenery_pct"].median()), 1),
-            "air_vs_greenery_r": round(float(mainland["tmax_mean_c"].corr(mainland["greenery_pct"])), 2),
-            "surface_vs_greenery_r": round(float(mainland["surface_temp_median_c"].corr(mainland["greenery_pct"])), 2),
+            "median_greenery_pct_above_32c": round(float(mainland.loc[mainland["flag_temperature"], "greenery_pct"].median()), 1),
+            "green_70pct_squares_above_32c": int((mainland["flag_temperature"] & (mainland["greenery_pct"] >= 70)).sum()),
+            "estimate_vs_greenery_r": round(float(mainland["tmax_est_c"].corr(mainland["greenery_pct"])), 2),
+            "station_only_vs_greenery_r": round(float(mainland["tmax_mean_c"].corr(mainland["greenery_pct"])), 2),
         },
     }
 
@@ -234,17 +259,18 @@ def write_report(summary: dict) -> None:
     i, m, o = summary["island"], summary["mainland"], summary["offshore_islands"]
     square_cols = [
         ("cell_id", "Square"), ("planning_area", "Area"), ("greenery_pct", "Greenery %"),
-        ("water_pct", "Water %"), ("tmax_mean_c", "Mean daily max °C"),
+        ("water_pct", "Water %"), ("tmax_est_c", "Est. mean daily max °C"),
         ("surface_temp_median_c", "Surface temp °C"), ("flag_reason", "Flagged for"),
     ]
+    check = summary["temperature_flag_check"]
     places = [{"place": k, **v} for k, v in summary["example_places"].items()]
     text = f"""# Baseline figures (Phase 3)
 
 Generated by `backend/pipeline/baseline.py`. Don't edit by hand; rerun the script.
 
-**Targets:** greenery at least {summary['targets']['greenery_pct_min']:.0f}% of each square's land; mean daily maximum air temperature at most {summary['targets']['tmax_mean_c_max']:.0f}°C.
+**Targets:** greenery at least {summary['targets']['greenery_pct_min']:.0f}% of each square's land; mean daily maximum air temperature at most {summary['targets']['tmax_mean_c_max']:.0f}°C. A square is flagged if it misses either.
 
-**For now, squares are flagged on greenery only.** Temperature is shown but doesn't flag a square until Phase 5 estimates air temperature per square (see "Why temperature doesn't flag squares yet" below).
+Temperature is Phase 5's **estimated** mean daily maximum for each square (see `docs/COOLING_MODEL.md`), not a measurement.
 
 ## Island-wide
 
@@ -254,12 +280,12 @@ Generated by `backend/pipeline/baseline.py`. Don't edit by hand; rerun the scrip
 | Greenery by ESA WorldCover 2021, for comparison | {i['greenery_pct_worldcover']}% |
 | Published reference | 56% (Yee et al. 2011, Gardens' Bulletin Singapore 63) |
 | Water | {i['water_pct']}% |
-| Mean daily maximum air temperature, 2023 | {i['tmax_mean_c']}°C |
+| Mean daily maximum air temperature, 2023 (NEA stations) | {i['tmax_mean_c']}°C |
 
 ## Mainland squares (offshore islands excluded)
 
-- **{m['flagged_squares']} of {m['squares']} squares are flagged** for greenery under 50%.
-- {m['above_temperature_target_squares']} squares have a mean daily maximum above 32°C ({m['above_temperature_target_and_flagged']} of them also flagged for greenery). They're not flagged for temperature yet.
+- **{m['flagged_squares']} of {m['squares']} squares are flagged**: {m['flagged_greenery_only']} for greenery only, {m['flagged_temperature_only']} for temperature only, {m['flagged_both']} for both.
+- {m['above_temperature_target_squares']} squares have an estimated mean daily maximum above 32°C. Their median greenery is {check['median_greenery_pct_above_32c']}%; {check['green_70pct_squares_above_32c']} of them are at least 70% green.
 - Mainland greenery: {m['greenery_pct']}%.
 - Bringing every mainland square up to 50% greenery would need about **{m['greenery_gap_ha']:,.0f} ha** of new greenery.
 - Offshore islands: {o['flagged_squares']} of {o['squares']} squares flagged (shown on the map, not prioritised).
@@ -270,13 +296,13 @@ Mainland squares that are at least half land and less than half water. {summary[
 
 {_table(summary['lowest_greenery_squares'], square_cols)}
 
-## Hottest squares (mean daily maximum)
+## Hottest squares (estimated mean daily maximum)
 
 {_table(summary['hottest_squares'], square_cols)}
 
 ## Lowest-greenery planning areas
 
-{_table(summary['lowest_greenery_areas'], [('planning_area', 'Area'), ('greenery_pct', 'Greenery %'), ('water_pct', 'Water %'), ('tmax_mean_c', 'Mean daily max °C'), ('flagged_squares', 'Flagged squares'), ('squares', 'Squares'), ('greenery_gap_ha', 'Greenery needed (ha)')])}
+{_table(summary['lowest_greenery_areas'], [('planning_area', 'Area'), ('greenery_pct', 'Greenery %'), ('water_pct', 'Water %'), ('tmax_est_c', 'Est. mean daily max °C'), ('flagged_squares', 'Flagged squares'), ('squares', 'Squares'), ('greenery_gap_ha', 'Greenery needed (ha)')])}
 
 All 55 areas are in `backend/data/processed/baseline_by_area.csv`.
 
@@ -288,13 +314,13 @@ The square containing each MRT station.
 
 ## How to read these figures
 
-- **Greenery** is the share of land where Sentinel-2's vegetation index (NDVI) is at least 0.3 in a cloud-free composite of 30 images from 2024–25. It counts trees, grass and rooftop greenery seen from above. Green walls can't be seen from above; Singapore's ~255 ha of rooftop and vertical greenery is about 0.3% of land, so the undercount is small. Phase 4's model will replace this figure.
+- **Greenery** is the share of land where Sentinel-2's vegetation index (NDVI) is at least 0.3 in a cloud-free composite of 30 images from 2024–25. It counts trees, grass and rooftop greenery seen from above. Green walls can't be seen from above; Singapore's ~255 ha of rooftop and vertical greenery is about 0.3% of land, so the undercount is small. Tree canopy alone, from the Phase 4 model, is in `greenery_model.csv`.
 - **Water** (reservoirs, rivers, ponds) counts as land, so it lowers greenery %. Squares like MacRitchie show their water % so the reason is visible.
-- **Temperature** is the 2023 average of each day's maximum air temperature at NEA weather stations, spread to squares by distance weighting. With 16 stations it changes smoothly across the island, so temperature flags come in broad patches around the warmer stations. On hot days (90th percentile) every mainland square is above 32°C. Surface temperature (Landsat) shows street-level detail and feeds Phase 5's cooling model.
+- **Temperature** is the estimated mean daily maximum air temperature for each square (`tmax_est_c`): the typical day's peak. It starts from NEA stations' 2023 values and adjusts each square by how much hotter or cooler its surface is, using a Singapore-calibrated ratio (method in `docs/COOLING_MODEL.md`). It's an estimate: 16 stations can't confirm it square by square. The station-only value is kept as `tmax_mean_c`.
 
-## Why temperature doesn't flag squares yet
+## History: why temperature flags were paused
 
-Temperature from weather stations follows the stations, not greenery. The 5 stations with a mean daily maximum above 32°C are S100 (Woodlands Road), S104 (Woodlands Avenue 9), S109 (Ang Mo Kio Avenue 5), S121 (Old Choa Chu Kang Road) and S24 (Changi Meteorological Station). Four are deep inland in the north and west, likely warmer because they're further from the sea breeze. So squares above 32°C are mostly in the Central and Western Water Catchments, Lim Chu Kang, Yishun and Sembawang, and the median such square is {summary['temperature_flag_check']['median_greenery_pct']}% green. On mainland squares, air temperature rises slightly with greenery (r = {summary['temperature_flag_check']['air_vs_greenery_r']}) while surface temperature falls with it (r = {summary['temperature_flag_check']['surface_vs_greenery_r']}). Flagging on it would mark nature reserves as problem areas. Phase 5's cooling model will estimate air temperature per square from surface temperature, greenery and buildings; temperature flags are switched back on then (`TEMPERATURE_FLAG_ENABLED` in `backend/pipeline/baseline.py`).
+In Phase 3, temperature came from the stations alone. The warmest stations are inland in the north and west, so temperature flags fell on nature reserves (station-only temperature correlates with greenery at r = {check['station_only_vs_greenery_r']}). Flagging was greenery-only until Phase 5's per-square estimate existed. With it, temperature correlates with greenery at r = {check['estimate_vs_greenery_r']}, and the squares above 32°C are built-up ones.
 """
     REPORT_PATH.write_text(text)
 
