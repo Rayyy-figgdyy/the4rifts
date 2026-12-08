@@ -2,6 +2,8 @@
 
 React + TypeScript + MapLibre GL, built with Vite. A static site: no server needed.
 
+**Live site:** https://rayyy-figgdyy.github.io/the4rifts/. It's rebuilt by `.github/workflows/deploy-pages.yml` on every merge to `main` that touches `frontend/`. To publish new data, rerun `pipeline.export_frontend` and merge the updated `public/data/` files.
+
 ## Run it
 
 ```bash

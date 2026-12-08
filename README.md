@@ -9,6 +9,8 @@ Clicking a square shows its temperature, humidity, greenery, building volume and
 
 Built for the HackRift hackathon.
 
+**Try it:** https://rayyy-figgdyy.github.io/the4rifts/
+
 ## Repo layout
 
 - `backend/`: Python data pipeline, AI models and FastAPI server.
