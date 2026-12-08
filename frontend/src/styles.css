@@ -6,7 +6,7 @@
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   font-size: 13px;
   color: #111111;
-  background: #cfd9e3;
+  background: #cbd5e1;
   -webkit-font-smoothing: antialiased;
   --border: #e4e4e0;
   --accent: #111111;
@@ -32,8 +32,8 @@ button { font: inherit; cursor: pointer; }
 .sidebar > section { border-top: 1px solid var(--border); }
 /* Full-bleed map behind the floating panel. The initial view and pan limits leave room for the panel
    (see insets() in MapView.tsx). The background matches the basemap's sea (SEA in MapView.tsx). */
-.map-wrap { position: relative; flex: 1; background: #cfd9e3; }
-.map { position: absolute; inset: 0; background: #cfd9e3; }
+.map-wrap { position: relative; flex: 1; background: #cbd5e1; }
+.map { position: absolute; inset: 0; background: #cbd5e1; }
 
 h1 {
   font-family: var(--display); font-weight: 900; font-stretch: 70%;
@@ -158,8 +158,11 @@ a { color: #111; }
 }
 .deep-dives button:hover { border-color: #b9b9b3; }
 .deep-dives li.selected button { border-color: #111; background: var(--chip-on); box-shadow: inset 0 0 0 0.5px #111; }
-.deep-dives .name { font-weight: 700; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.deep-dives .muted { white-space: nowrap; font-size: 11px; }
+/* Name on the first line, greenery and temperature on the second, so both fit in a half-width pill. */
+.deep-dives li { min-width: 0; }
+.deep-dives li button { flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 9px; min-width: 0; }
+.deep-dives .name { font-weight: 700; font-size: 12px; line-height: 1.25; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.deep-dives .muted { white-space: nowrap; font-size: 10.5px; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .deep-dive-note { background: var(--chip-on); border-radius: 4px; padding: 8px 10px; margin-top: 8px; display: grid; gap: 4px; line-height: 1.4; }
 
 /* Map controls and credits, matched to the panels */
