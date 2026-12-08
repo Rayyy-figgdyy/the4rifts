@@ -1,9 +1,16 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FeatureCollection, Polygon } from "geojson";
 import type { Meta, Mode, Square } from "./types";
 import { MapView } from "./MapView";
 import { Sidebar } from "./Sidebar";
 import { Tooltip } from "./Tooltip";
+import { DetailsPanel } from "./DetailsPanel";
+
+function centreOf(ring: number[][]): [number, number] {
+  const lons = ring.map((p) => p[0]);
+  const lats = ring.map((p) => p[1]);
+  return [(Math.min(...lons) + Math.max(...lons)) / 2, (Math.min(...lats) + Math.max(...lats)) / 2];
+}
 
 type Data = { squares: FeatureCollection<Polygon, Square>; meta: Meta };
 
@@ -19,6 +26,17 @@ export function App() {
     Promise.all([fetch("data/squares.geojson").then((r) => r.json()), fetch("data/meta.json").then((r) => r.json())])
       .then(([squares, meta]) => setData({ squares, meta }))
       .catch((e) => setError(String(e)));
+  }, []);
+
+  const selected = useMemo(() => {
+    const f = data?.squares.features.find((x) => x.properties.id === selectedId);
+    return f ? { square: f.properties, centre: centreOf(f.geometry.coordinates[0]) } : null;
+  }, [data, selectedId]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSelectedId(null);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
   }, []);
 
   if (error) return <div className="loading">Couldn't load the map data: {error}</div>;
@@ -46,7 +64,10 @@ export function App() {
           onHover={(square, x, y) => setHover(square ? { square, x, y } : null)}
           onSelect={setSelectedId}
         />
-        {hover && <Tooltip square={hover.square} x={hover.x} y={hover.y} />}
+        {hover && hover.square.id !== selectedId && <Tooltip square={hover.square} x={hover.x} y={hover.y} />}
+        {selected && (
+          <DetailsPanel square={selected.square} centre={selected.centre} meta={data.meta} onClose={() => setSelectedId(null)} />
+        )}
       </main>
     </div>
   );

@@ -21,9 +21,37 @@ export interface Square {
   canopy: number;
   /** Estimated air temperature change if the greenery gap were closed with trees, °C. */
   cool_to_target: number;
+  /** Mean relative humidity 12:00–16:00, %. */
   humidity: number;
+  humidity_all_day: number;
   buildings: number;
+  building_height: number | null;
+  building_max_height: number | null;
+  /** Building volume per m² of land, m. */
+  built_volume: number;
+  /** Share of building footprint with a measured height (rest assumed 10 m). */
+  height_measured: number | null;
+  /** Bus + train tap-ins and tap-outs per weekday. */
   foot_traffic: number;
+  foot_peak: number;
+  bus_stops: number;
+  train_stations: number;
+  road_expressway: number;
+  road_major: number;
+  road_minor: number;
+  /** LTA speed band 1–8 on main roads, from one snapshot; null if no main road. */
+  speed_band: number | null;
+  /** Share of main-road length under 30 km/h in that snapshot. */
+  congested: number | null;
+  /** Share of surface temperature readings calculated from radiance (USGS gap). */
+  surface_computed: number;
+  /** Tree canopy change since 2018–19, percentage points. */
+  canopy_change: number;
+  /** Air temperature change (°C) for adding meta.simulation.steps points of trees / other greenery. */
+  sim_trees: number[];
+  sim_other: number[];
+  /** Land available for new greenery, percentage points. */
+  sim_room: number;
 }
 
 export interface Meta {
@@ -38,6 +66,14 @@ export interface Meta {
   };
   satellite: { period: string; latest_scene: string; url: string; coordinates: [number, number][] };
   sources: Record<string, string>;
+  simulation: { steps: number[]; air_per_surface: number; air_per_surface_upper: number };
+  data_dates: {
+    passenger_month: string;
+    traffic_snapshot: string;
+    air_temperature_year: string;
+    humidity_year: string;
+    satellite: string;
+  };
 }
 
 export type Mode = "status" | "greenery" | "temperature" | "canopy";

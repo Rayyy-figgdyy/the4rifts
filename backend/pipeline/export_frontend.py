@@ -44,10 +44,22 @@ FIELDS = {
     "tree_canopy_pct": "canopy",
     # Phase 5
     "air_change_to_target_trees_c": "cool_to_target",
-    # Phase 2 context for the tooltip / later panel
-    "rh_afternoon_mean_pct": "humidity", "building_footprint_pct": "buildings",
-    "foot_traffic_weekday_daily": "foot_traffic",
+    # Phase 2 context for the tooltip and details panel
+    "rh_afternoon_mean_pct": "humidity", "rh_mean_pct": "humidity_all_day",
+    "building_footprint_pct": "buildings", "building_mean_height_m": "building_height",
+    "building_max_height_m": "building_max_height", "built_volume_density_m": "built_volume",
+    "building_height_measured_share": "height_measured",
+    "foot_traffic_weekday_daily": "foot_traffic", "foot_traffic_peak_hour": "foot_peak",
+    "bus_stop_count": "bus_stops", "train_station_count": "train_stations",
+    "road_expressway_km": "road_expressway", "road_major_km": "road_major", "road_minor_km": "road_minor",
+    "traffic_speed_band_mean": "speed_band", "traffic_congested_share": "congested",
+    "lst_computed_share": "surface_computed",
+    "tree_canopy_change_pct": "canopy_change",
 }
+# Cooling curve: estimated air temperature change for adding 0, 5, ..., 50 points
+# of tree canopy or of other greenery (Phase 5 model), so the details panel's
+# slider works without a server.
+SIM_STEPS = list(range(0, 55, 5))
 
 
 def squares() -> gpd.GeoDataFrame:
@@ -55,24 +67,55 @@ def squares() -> gpd.GeoDataFrame:
     status = pd.read_csv(PROCESSED_DIR / "grid_status.csv", keep_default_na=False, na_values=[""])
     greenery = pd.read_csv(PROCESSED_DIR / "greenery_model.csv")
     cooling = pd.read_csv(PROCESSED_DIR / "cooling_model.csv")
-    keep_grid = ["cell_id", "planning_area", "region", "land_fraction", "priority_excluded",
-                 "rh_afternoon_mean_pct", "building_footprint_pct", "foot_traffic_weekday_daily", "geometry"]
+    grid_cols = ["cell_id"] + [c for c in FIELDS if c in grid.columns and c not in status.columns] + ["geometry"]
     g = (
-        grid[keep_grid]
+        grid[grid_cols]
         .merge(status, on="cell_id")
-        .merge(greenery[["cell_id", "tree_canopy_pct"]], on="cell_id")
+        .merge(greenery[["cell_id", "tree_canopy_pct", "tree_canopy_change_pct"]], on="cell_id")
         .merge(cooling[["cell_id", "air_change_to_target_trees_c"]], on="cell_id")
     )
     g["flag_reason"] = g["flag_reason"].fillna("")
     out = g[list(FIELDS) + ["geometry"]].rename(columns=FIELDS)
     for col in ("offshore", "flag_green", "flag_temp", "flagged"):
         out[col] = out[col].astype(str).str.lower().eq("true")
-    out["foot_traffic"] = out["foot_traffic"].round(0)
-    for col in ("green", "water", "canopy", "buildings", "humidity", "green_gap"):
+    for col in ("foot_traffic", "foot_peak", "bus_stops", "train_stations"):
+        out[col] = out[col].round(0)
+    for col in ("green", "water", "canopy", "canopy_change", "buildings", "humidity", "humidity_all_day",
+                "green_gap", "building_height", "building_max_height"):
         out[col] = out[col].round(1)
-    for col in ("tmax", "tmax_station", "surface", "temp_gap", "cool_to_target", "land"):
+    for col in ("tmax", "tmax_station", "surface", "temp_gap", "cool_to_target", "land", "built_volume",
+                "height_measured", "road_expressway", "road_major", "road_minor", "speed_band", "congested",
+                "surface_computed"):
         out[col] = out[col].round(2)
+
+    sims = cooling_curves()
+    out = out.merge(sims, left_on="id", right_index=True, how="left")
     return out
+
+
+def cooling_curves() -> pd.DataFrame:
+    """Per square: air temperature change for each SIM_STEPS amount of added trees / other greenery."""
+    import lightgbm as lgb
+
+    from models.cooling.data import feature_matrix, load_table
+    from models.cooling.train import AIR_PER_SURFACE, MODEL_PATH
+
+    t = load_table()
+    booster = lgb.Booster(model_file=str(MODEL_PATH))
+    base = booster.predict(feature_matrix(t))
+    room = (100 - t["water_pct"] - t["tree_canopy_pct"] - t["other_green_pct"]).clip(lower=0).to_numpy()
+    curves = {"sim_trees": [], "sim_other": []}
+    for col, key in (("tree_canopy_pct", "sim_trees"), ("other_green_pct", "sim_other")):
+        steps = []
+        for add in SIM_STEPS:
+            s = t.copy()
+            s[col] = t[col] + np.minimum(add, room)
+            steps.append(AIR_PER_SURFACE * (booster.predict(feature_matrix(s)) - base))
+        curves[key] = np.round(np.vstack(steps).T, 2).tolist()
+    return pd.DataFrame(
+        {"sim_trees": curves["sim_trees"], "sim_other": curves["sim_other"], "sim_room": np.round(room, 1)},
+        index=t["cell_id"].values,
+    )
 
 
 def satellite_image() -> dict:
@@ -109,7 +152,19 @@ def main() -> None:
     sq.to_file(FRONTEND_DATA / "squares.geojson", driver="GeoJSON", COORDINATE_PRECISION=5)
 
     summary = json.loads((PROCESSED_DIR / "baseline_summary.json").read_text())
+    grid = gpd.read_file(PROCESSED_DIR / "grid_features.geojson")
+    from models.cooling.train import AIR_PER_SURFACE, AIR_PER_SURFACE_UPPER
+
     meta = {
+        "simulation": {"steps": SIM_STEPS, "air_per_surface": AIR_PER_SURFACE,
+                       "air_per_surface_upper": AIR_PER_SURFACE_UPPER},
+        "data_dates": {
+            "passenger_month": str(grid["pax_month"].iloc[0]),
+            "traffic_snapshot": str(grid["traffic_snapshot"].iloc[0]),
+            "air_temperature_year": "2023",
+            "humidity_year": "2024",
+            "satellite": "2024–2025",
+        },
         "targets": summary["targets"],
         "island": summary["island"],
         "mainland": summary["mainland"],

@@ -1,4 +1,28 @@
 {
+ "simulation": {
+  "steps": [
+   0,
+   5,
+   10,
+   15,
+   20,
+   25,
+   30,
+   35,
+   40,
+   45,
+   50
+  ],
+  "air_per_surface": 0.35,
+  "air_per_surface_upper": 0.52
+ },
+ "data_dates": {
+  "passenger_month": "2026-10",
+  "traffic_snapshot": "2026-12-08 16:56:00",
+  "air_temperature_year": "2023",
+  "humidity_year": "2024",
+  "satellite": "2024–2025"
+ },
  "targets": {
   "greenery_pct_min": 50.0,
   "tmax_mean_c_max": 32.0
