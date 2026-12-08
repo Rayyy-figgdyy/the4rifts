@@ -527,13 +527,11 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
 
         {!open && !drawerOpen && (
           <button
-            className={`ranger-guide-pill${at.x < 90 ? " pill-right" : ""}`}
-            onClick={() => {
-              setStep(0);
-              setMode("tour");
-            }}
+            className={`ranger-guide-pill${at.x < 110 ? " pill-right" : ""}`}
+            // Same as clicking him: opens his menu (Ask me, Replay tour, Hotspot tip).
+            onClick={() => setMode("menu")}
           >
-            Tour
+            Click me!
           </button>
         )}
         <button
