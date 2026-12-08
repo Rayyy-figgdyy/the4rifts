@@ -12,6 +12,18 @@ export const CO2_T_PER_HA_CANOPY = (0.28 * 44) / 12 * 10;
 export const CO2_SOURCE =
   "Trees only, at 0.28 kg carbon per m² of canopy per year (Nowak et al. 2013, US urban average; no Singapore per-area rate found). Grass and rooftop gardens are left out.";
 
+/** CO₂ from a typical passenger car, tonnes per year (US EPA, "Greenhouse Gas Emissions from a Typical Passenger Vehicle"). */
+export const CAR_T_CO2_PER_YEAR = 4.6;
+export const CAR_SOURCE = "Car comparison: a typical passenger car emits about 4.6 t of CO₂ a year (US EPA).";
+
+/** Plain-English comparison, e.g. "≈ 19 cars off the road/yr". */
+export function carsText(tonnes: number): string {
+  const cars = tonnes / CAR_T_CO2_PER_YEAR;
+  if (cars < 0.5) return "< 1 car off the road/yr";
+  const n = Math.round(cars);
+  return `≈ ${n.toLocaleString("en-SG")} car${n === 1 ? "" : "s"} off the road/yr`;
+}
+
 /** Hectares for a number of percentage points of the square's land. */
 export const pointsToHa = (s: Square, pts: number) => pts * s.land;
 
@@ -117,7 +129,7 @@ export function blueprint(s: Square, footfall: Footfall): string[] {
   const [top, ...rest] = s.recs;
   const stops = s.bus_stops + s.train_stations;
   const gain = (r: Recommendation) =>
-    r.option === "street_trees" || r.green <= 0 ? `+${r.canopy.toFixed(1)} pts canopy` : `+${r.green.toFixed(1)} pts greenery`;
+    r.option === "street_trees" || r.green <= 0 ? `+${r.canopy.toFixed(1)}% tree shade` : `+${r.green.toFixed(1)}% green cover`;
 
   if (!s.flagged) {
     out.push(
@@ -131,16 +143,16 @@ export function blueprint(s: Square, footfall: Footfall): string[] {
 
   const shade =
     stops > 0 && (footfall.level === "High" || footfall.level === "Medium")
-      ? `Shade the walking routes to the ${s.bus_stops} bus stops${s.train_stations ? ` and ${s.train_stations} MRT station${s.train_stations > 1 ? "s" : ""}` : ""} first: about ${Math.round(s.foot_traffic).toLocaleString("en-SG")} taps per weekday (${footfall.level.toLowerCase()} footfall).`
+      ? `Shade the walking routes to the ${s.bus_stops} bus stops${s.train_stations ? ` and ${s.train_stations} MRT station${s.train_stations > 1 ? "s" : ""}` : ""} first: about ${Math.round(s.foot_traffic).toLocaleString("en-SG")} taps per weekday (${footfall.level.toLowerCase()} crowd exposure).`
       : stops > 0
-        ? `Footfall is ${footfall.level.toLowerCase()} (${Math.round(s.foot_traffic).toLocaleString("en-SG")} taps per weekday), so place trees where they also shade homes and roads.`
+        ? `Crowd exposure is ${footfall.level.toLowerCase()} (${Math.round(s.foot_traffic).toLocaleString("en-SG")} taps per weekday), so place trees where they also shade homes and roads.`
         : "No bus stop or MRT station here, so place trees where they shade roads and buildings.";
   out.push(shade);
 
   const roof = s.recs.find((r) => r.option === "rooftop_gardens");
   if (roof && s.green_gap > 0 && top?.option !== "rooftop_gardens") {
     out.push(
-      `Add ${actionLabel(s, "rooftop_gardens").toLowerCase()} for +${roof.green.toFixed(1)} pts towards the 50% target${s.building_height && s.building_height >= 20 ? `; with buildings averaging ${s.building_height.toFixed(0)} m, also consider green walls` : ""}.`,
+      `Add ${actionLabel(s, "rooftop_gardens").toLowerCase()} for +${roof.green.toFixed(1)}% green cover towards the 50% target${s.building_height && s.building_height >= 20 ? `; with buildings averaging ${s.building_height.toFixed(0)} m, also consider green walls` : ""}.`,
     );
   } else if (s.flagged && rest.length) {
     const next = rest[0];

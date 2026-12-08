@@ -5,7 +5,7 @@ import { degC, pct, statusText } from "./format";
 import { liveReadings, timeAgo, type LiveReadings } from "./live";
 import { Recommendations } from "./Recommendations";
 import { InfoTip } from "./InfoTip";
-import { CO2_SOURCE, blueprint, co2PerYear, combine, type Combined, type Footfall, type Option } from "./impact";
+import { CAR_SOURCE, CO2_SOURCE, blueprint, carsText, co2PerYear, combine, type Combined, type Footfall, type Option } from "./impact";
 
 interface Props {
   square: Square;
@@ -77,31 +77,42 @@ function ExposureCarbon({ s, footfall, combined }: { s: Square; footfall: Footfa
   const added = co2PerYear(s, combined.canopyAdded);
   return (
     <section className="details-section">
-      <h3>Exposure &amp; carbon</h3>
+      <h3>Carbon &amp; crowds</h3>
       <div className="impact-grid">
         <div className="impact-tile">
           <div className="impact-label">
-            CO₂ sequestered
-            <InfoTip label="How CO₂ is estimated">{CO2_SOURCE}</InfoTip>
+            Carbon absorbed
+            <InfoTip label="How carbon absorbed is estimated">
+              {CO2_SOURCE} {CAR_SOURCE}
+            </InfoTip>
           </div>
-          <div className="impact-value">{(now + added).toFixed(0)} t/yr</div>
+          <div className="impact-value">{(now + added).toFixed(0)} t CO₂/yr</div>
+          <div className="impact-compare">{carsText(now + added)}</div>
           <div className="muted tiny">
-            {added > 0.5 ? `${now.toFixed(0)} now, +${added.toFixed(0)} with selected` : "from existing tree canopy"}
+            {added > 0.5 ? `${now.toFixed(0)} now, +${added.toFixed(0)} with your plan` : "from existing trees"}
           </div>
         </div>
         <div className="impact-tile">
           <div className="impact-label">
-            Footfall
-            <InfoTip label="How footfall is measured">
-              Bus and MRT taps per weekday (LTA). No public pedestrian counts exist, so this stands in for people on
-              foot. Levels split the mainland squares that have a stop or station into thirds.
+            Crowd exposure
+            <InfoTip label="How crowd exposure is measured">
+              How many people pass through, from bus and MRT taps per weekday (LTA). No public pedestrian counts exist,
+              so this stands in for people on foot. Zones with a stop or station are split into thirds: Low, Medium,
+              High. Zones with none count as Low.
             </InfoTip>
           </div>
-          <div className={`impact-value level-${footfall.level.toLowerCase()}`}>{footfall.level}</div>
+          <div className={`impact-value level-${footfall.level === "None" ? "low" : footfall.level.toLowerCase()}`}>
+            {footfall.level === "None" ? "Low" : footfall.level}
+            <span className="impact-sub">
+              {" "}
+              ·{" "}
+              {footfall.level === "None"
+                ? "no MRT/bus nearby"
+                : `busier than ${Math.round(footfall.busierThan * 100)}% of zones`}
+            </span>
+          </div>
           <div className="muted tiny">
-            {footfall.level === "None"
-              ? "no bus stop or MRT station"
-              : `busier than ${Math.round(footfall.busierThan * 100)}% of squares`}
+            {s.foot_traffic > 0 ? `${Math.round(s.foot_traffic).toLocaleString("en-SG")} bus/MRT taps per weekday` : "no bus/MRT taps"}
           </div>
         </div>
       </div>

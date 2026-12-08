@@ -5,7 +5,8 @@ import { degC, pct } from "./format";
 import { actionLabel, cooling } from "./impact";
 import { STARTER_CHIPS, answer, type Answer } from "./qa";
 
-const DONE_KEY = "the4rifts.tourDone";
+// Renamed with the UrbanLens rebrand, so everyone sees the new tour once.
+const DONE_KEY = "urbanlens.tourDone";
 
 /** One SVG rect per horizontal run of same-coloured pixels, drawn with crisp edges. */
 function Sprite({ rows }: { rows: string[] }) {
@@ -93,7 +94,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
   };
   const openChat = () => {
     if (!messages.length) {
-      setMessages([{ from: "ranger", text: "Ask me about any town, square or ranking, or how the numbers work. I answer from this map's data.", chips: STARTER_CHIPS }]);
+      setMessages([{ from: "ranger", text: "Ask me about any town, zone or ranking, or how the numbers work. I answer from UrbanLens's own data.", chips: STARTER_CHIPS }]);
     }
     setMode("chat");
   };
@@ -105,26 +106,25 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
   const steps: Step[] = useMemo(() => {
     const t = meta.targets;
     const byName = (n: string) => deepDives.find((d) => d.name.startsWith(n))?.name.split(" (")[0];
-    const examples = [byName("Tampines"), byName("Tanjong Pagar")].filter(Boolean);
+    const examples = [byName("Tanjong Pagar"), byName("Tampines")].filter(Boolean);
     const dives = examples.length ? examples : deepDives.slice(0, 2).map((d) => d.name.split(" (")[0]);
     return [
       {
         target: '[data-tour="kpis"]',
-        text: `Hi! I'm Ranger Leaf. We divided Singapore into 1 km squares and check its ${meta.mainland.squares} mainland squares against two targets: at least ${t.greenery_pct_min}% greenery and a daily high of at most ${t.tmax_mean_c_max}°C.`,
+        text: `Hello! I'm Ranger Ah Boy, your UrbanLens guide. We split Singapore into 1 km² zones and check its ${meta.mainland.squares} mainland zones to see which neighbourhoods need more greenery (target ${t.greenery_pct_min}%) or afternoon cooling (target ${t.tmax_mean_c_max}°C).`,
       },
       {
         target: '[data-tour="modes"]',
-        text: "Switch between Flags, Greenery, Temperature and Tree canopy to spot urban heat islands.",
+        text: "Use Map view on the left to switch between zones needing action, green cover, afternoon heat, and tree shade.",
       },
       {
         target: deepDives.length ? '[data-tour="deep-dives"]' : '[data-tour="priority"]',
-        text: `${dives.length ? `Try a quick deep dive like ${dives.join(" or ")}, or click` : "Click"} any square on the map to audit it.`,
+        text: `Click any square on the map${dives.length ? `—or try a quick Deep dive like ${dives.join(" or ")}—` : " "}to inspect heat, carbon, and crowd exposure.`,
       },
       {
         target: ".map-wrap",
-        text: "Inside a square, toggle street trees, rooftop gardens or open-ground planting to see how much heat and CO₂ we can cut!",
+        text: "Inside a zone, tick the greening actions to test how much we can cool the area and absorb carbon. Click me anytime for a replay!",
       },
-      { text: "You're all set! Click me anytime to ask a question, replay the tour or get a random hotspot tip." },
     ];
   }, [meta, deepDives]);
 
@@ -199,9 +199,9 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
       )}
       <div className={`ranger${drawerOpen ? " ranger-badge" : ""}${mode === "chat" && showBubble ? " ranger-chatting" : ""}`}>
         {showBubble && (
-          <div className="ranger-bubble" role="dialog" aria-label="Ranger Leaf guide" aria-live="polite">
+          <div className="ranger-bubble" role="dialog" aria-label="Ranger Ah Boy guide" aria-live="polite">
             <div className="ranger-bubble-head">
-              <span className="ranger-name">Ranger Leaf</span>
+              <span className="ranger-name">Ranger Ah Boy</span>
               {mode === "tour" && (
                 <span className="ranger-steps" aria-label={`Step ${step + 1} of ${steps.length}`}>
                   {steps.map((_, i) => (
@@ -309,7 +309,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
                     value={draft}
                     onChange={(e) => setDraft(e.target.value)}
                     placeholder="e.g. How green is Bedok?"
-                    aria-label="Ask Ranger Leaf a question"
+                    aria-label="Ask Ranger Ah Boy a question"
                     maxLength={200}
                     autoFocus
                   />
@@ -354,15 +354,21 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
         )}
 
         {!open && !drawerOpen && (
-          <button className="ranger-guide-pill" onClick={() => setMode("menu")}>
-            Guide
+          <button
+            className="ranger-guide-pill"
+            onClick={() => {
+              setStep(0);
+              setMode("tour");
+            }}
+          >
+            Tour
           </button>
         )}
         <button
           className="ranger-mascot"
           onClick={onMascot}
-          aria-label={drawerOpen ? "Ranger Leaf (close the square details to use the guide)" : "Ranger Leaf: open the guide"}
-          title={drawerOpen ? "Close the square details to use the guide" : "Ranger Leaf"}
+          aria-label={drawerOpen ? "Ranger Ah Boy (close the zone details to use the guide)" : "Ranger Ah Boy: open the guide"}
+          title={drawerOpen ? "Close the zone details to use the guide" : "Ranger Ah Boy"}
         >
           <RangerSprite speaking={showBubble} size={drawerOpen ? 32 : 64} />
         </button>

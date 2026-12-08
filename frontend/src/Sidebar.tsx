@@ -19,10 +19,10 @@ interface Props {
 }
 
 const MODES: { id: Mode; label: string }[] = [
-  { id: "status", label: "Flags" },
-  { id: "greenery", label: "Greenery" },
-  { id: "temperature", label: "Temperature" },
-  { id: "canopy", label: "Tree canopy" },
+  { id: "status", label: "Needs action" },
+  { id: "greenery", label: "Green cover" },
+  { id: "temperature", label: "Afternoon heat" },
+  { id: "canopy", label: "Tree shade" },
 ];
 
 type SortKey = "hottest" | "least_green" | "most_cooling";
@@ -51,26 +51,25 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
   return (
     <aside className="sidebar">
       <header>
-        <h1>Singapore greenery &amp; heat</h1>
+        <h1>UrbanLens</h1>
         <p className="muted">
-          1 km squares that miss either target: <b>at least 50% greenery</b>, and an estimated daily high of{" "}
-          <b>at most 32°C</b>.
+          1 km² zones across Singapore missing our <b>50% greenery</b> or <b>≤32°C afternoon</b> target.
         </p>
       </header>
 
       <section className="stats" data-tour="kpis">
         <div>
           <div className="stat">{m.flagged_squares}</div>
-          <div className="muted small">of {m.squares} mainland squares flagged</div>
+          <div className="muted small">of {m.squares} mainland zones need action</div>
         </div>
         <div>
           <div className="stat">{meta.island.greenery_pct}%</div>
-          <div className="muted small">island greenery</div>
+          <div className="muted small">island green cover</div>
         </div>
       </section>
 
       <section data-tour="modes">
-        <h2>Colour squares by</h2>
+        <h2>Map view</h2>
         <div className="segmented" role="radiogroup">
           {MODES.map((x) => (
             <button key={x.id} role="radio" aria-checked={mode === x.id} className={mode === x.id ? "active" : ""} onClick={() => onMode(x.id)}>
