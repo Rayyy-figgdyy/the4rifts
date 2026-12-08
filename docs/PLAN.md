@@ -23,5 +23,5 @@ Each phase ends with a pull request into `main`. Tick the box when the PR is mer
 
 ## Finish
 
-- [ ] **Phase 9: Deep dives.** Pick 3–4 flagged areas and run full simulations for each.
+- [x] **Phase 9: Deep dives.** Pick 3–4 flagged areas and run full simulations for each.
 - [ ] **Phase 10: Demo and pitch.** Polish the demo, record impact numbers, and prepare the pitch.
