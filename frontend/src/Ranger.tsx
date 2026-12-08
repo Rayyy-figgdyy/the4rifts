@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import type { DeepDive, Meta, Square } from "./types";
 import { EYES, IDLE, PALETTE, WAVE } from "./rangerSprite";
 import { degC, pct } from "./format";
@@ -7,6 +7,69 @@ import { STARTER_CHIPS, answer, type Answer } from "./qa";
 
 // Renamed with the UrbanLens rebrand, so everyone sees the new tour once.
 const DONE_KEY = "urbanlens.tourDone";
+const POS_KEY = "urbanlens.rangerPos";
+/** Mascot size, gap kept from every viewport edge, and how far the pointer must move to count as a drag. */
+const SIZE = 64;
+const MARGIN = 16;
+const DRAG_THRESHOLD = 5;
+
+type Point = { x: number; y: number };
+
+/** Keep the mascot fully on screen, at least MARGIN from every edge. */
+function clampToViewport(p: Point): Point {
+  const maxX = Math.max(MARGIN, window.innerWidth - MARGIN - SIZE);
+  const maxY = Math.max(MARGIN, window.innerHeight - MARGIN - SIZE);
+  return { x: Math.min(maxX, Math.max(MARGIN, p.x)), y: Math.min(maxY, Math.max(MARGIN, p.y)) };
+}
+
+/** Bottom right, above the reset button and map credits; on phones, above the stacked sidebar. */
+function defaultPosition(): Point {
+  const fromBottom = window.innerWidth <= 760 ? window.innerHeight * 0.45 + 12 : 72;
+  return clampToViewport({ x: window.innerWidth - MARGIN - SIZE, y: window.innerHeight - fromBottom - SIZE });
+}
+
+function savedPosition(): Point | null {
+  try {
+    const p = JSON.parse(sessionStorage.getItem(POS_KEY) ?? "null");
+    return p && typeof p.x === "number" && typeof p.y === "number" ? p : null;
+  } catch {
+    return null;
+  }
+}
+
+type Side = "above" | "below" | "right" | "left";
+interface Placement {
+  left: number;
+  top: number;
+  side: Side;
+  /** Tail offset along the bubble edge that faces the mascot, px. */
+  tail: number;
+}
+
+/**
+ * Where the speech bubble goes. Above the mascot by default, right-aligned with him; below him when there's
+ * no room above (near the top); to his right when there's no room to extend left (near the left edge).
+ * Always clamped inside the viewport.
+ */
+function placeBubble(m: DOMRect, bw: number, bh: number): Placement {
+  const vw = window.innerWidth;
+  const vh = window.innerHeight;
+  const gap = 12;
+  const clampX = (x: number) => Math.min(vw - MARGIN - bw, Math.max(MARGIN, x));
+  const clampY = (y: number) => Math.min(vh - MARGIN - bh, Math.max(MARGIN, y));
+  const roomLeft = m.right - bw >= MARGIN;
+  const roomRight = m.right + gap + bw <= vw - MARGIN;
+  if (!roomLeft && roomRight) {
+    const top = clampY(m.top + m.height / 2 - bh / 2);
+    return { left: m.right + gap, top, side: "right", tail: m.top + m.height / 2 - top };
+  }
+  const above = m.top - gap - bh >= MARGIN;
+  const below = m.bottom + gap + bh <= vh - MARGIN;
+  const left = clampX(roomLeft ? m.right - bw : m.left);
+  const side: Side = above || !below ? "above" : "below";
+  const top = clampY(side === "above" ? m.top - gap - bh : m.bottom + gap);
+  return { left, top, side, tail: m.left + m.width / 2 - left };
+}
 
 /** One SVG rect per horizontal run of same-coloured pixels, drawn with crisp edges. */
 function Sprite({ rows }: { rows: string[] }) {
@@ -188,6 +251,74 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
     setMode(open ? "closed" : "menu");
   };
 
+  // Position: dragged by the user (kept for the session), otherwise the bottom-right default.
+  const [pos, setPos] = useState<Point | null>(savedPosition);
+  const [, setViewport] = useState(0);
+  useEffect(() => {
+    const onResize = () => setViewport((n) => n + 1);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
+  }, []);
+  const at = pos ? clampToViewport(pos) : defaultPosition();
+
+  // Pointer dragging (mouse, trackpad, touch). Under DRAG_THRESHOLD px of movement it's a click.
+  const drag = useRef<{ id: number; sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    if (drawerOpen || (e.pointerType === "mouse" && e.button !== 0)) return;
+    e.preventDefault();
+    e.currentTarget.setPointerCapture(e.pointerId);
+    drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: at.x, oy: at.y, moved: false };
+  };
+  const onPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    const dx = e.clientX - d.sx;
+    const dy = e.clientY - d.sy;
+    if (!d.moved && Math.hypot(dx, dy) < DRAG_THRESHOLD) return;
+    if (!d.moved) {
+      d.moved = true;
+      setDragging(true);
+    }
+    setPos(clampToViewport({ x: d.ox + dx, y: d.oy + dy }));
+  };
+  const endDrag = (e: ReactPointerEvent<HTMLButtonElement>, cancelled: boolean) => {
+    const d = drag.current;
+    if (!d || d.id !== e.pointerId) return;
+    drag.current = null;
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    if (d.moved) {
+      setDragging(false);
+      const final = clampToViewport({ x: d.ox + e.clientX - d.sx, y: d.oy + e.clientY - d.sy });
+      setPos(final);
+      try {
+        sessionStorage.setItem(POS_KEY, JSON.stringify(final));
+      } catch {
+        // Storage blocked: the position just isn't remembered.
+      }
+    } else if (!cancelled) {
+      onMascot();
+    }
+  };
+
+  // Speech bubble placement, measured before paint and kept up to date as the bubble grows.
+  const mascotRef = useRef<HTMLButtonElement>(null);
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<Placement | null>(null);
+  useLayoutEffect(() => {
+    const b = bubbleRef.current;
+    const m = mascotRef.current;
+    if (!showBubble || !b || !m) {
+      setPlace(null);
+      return;
+    }
+    const update = () => setPlace(placeBubble(m.getBoundingClientRect(), b.offsetWidth, b.offsetHeight));
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(b);
+    return () => ro.disconnect();
+  }, [showBubble, at.x, at.y, mode, step]);
+
   return (
     <>
       {rect && (
@@ -197,9 +328,23 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
           style={{ left: rect.left - 6, top: rect.top - 6, width: rect.width + 12, height: rect.height + 12 }}
         />
       )}
-      <div className={`ranger${drawerOpen ? " ranger-badge" : ""}${mode === "chat" && showBubble ? " ranger-chatting" : ""}`}>
+      <div
+        className={`ranger${drawerOpen ? " ranger-badge" : ""}${mode === "chat" && showBubble ? " ranger-chatting" : ""}${dragging ? " dragging" : ""}`}
+        style={drawerOpen ? undefined : { left: at.x, top: at.y, right: "auto", bottom: "auto" }}
+      >
         {showBubble && (
-          <div className="ranger-bubble" role="dialog" aria-label="Ranger Ah Boy guide" aria-live="polite">
+          <div
+            ref={bubbleRef}
+            className={`ranger-bubble side-${place?.side ?? "above"}`}
+            style={
+              place
+                ? ({ left: place.left, top: place.top, "--tail": `${place.tail}px` } as CSSProperties)
+                : { left: 0, top: 0, visibility: "hidden" }
+            }
+            role="dialog"
+            aria-label="Ranger Ah Boy guide"
+            aria-live="polite"
+          >
             <div className="ranger-bubble-head">
               <span className="ranger-name">Ranger Ah Boy</span>
               {mode === "tour" && (
@@ -355,7 +500,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
 
         {!open && !drawerOpen && (
           <button
-            className="ranger-guide-pill"
+            className={`ranger-guide-pill${at.x < 90 ? " pill-right" : ""}`}
             onClick={() => {
               setStep(0);
               setMode("tour");
@@ -365,10 +510,16 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
           </button>
         )}
         <button
+          ref={mascotRef}
           className="ranger-mascot"
-          onClick={onMascot}
-          aria-label={drawerOpen ? "Ranger Ah Boy (close the zone details to use the guide)" : "Ranger Ah Boy: open the guide"}
-          title={drawerOpen ? "Close the zone details to use the guide" : "Ranger Ah Boy"}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={(e) => endDrag(e, false)}
+          onPointerCancel={(e) => endDrag(e, true)}
+          // Pointer clicks are handled in onPointerUp; this only catches keyboard activation (Enter / Space).
+          onClick={(e) => e.detail === 0 && onMascot()}
+          aria-label={drawerOpen ? "Ranger Ah Boy (close the zone details to use the guide)" : "Ranger Ah Boy: open the guide. Drag to move him."}
+          title={drawerOpen ? "Close the zone details to use the guide" : "Ranger Ah Boy (drag to move)"}
         >
           <RangerSprite speaking={showBubble} size={drawerOpen ? 32 : 64} />
         </button>
