@@ -369,11 +369,14 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .impact-sub { font-size: 11.5px; font-weight: 500; color: #7b8088; }
 .rec-total-count { margin-left: 6px; color: #9aa0a6; }
 
-/* Sticky UrbanLens header: the title stays at the top of the sidebar while the rest scrolls under it. */
+/* Sticky UrbanLens header: the title stays at the top of the sidebar while the rest scrolls under it.
+   Browsers stick it inside the sidebar's 16 px top padding, which left a gap above the title where
+   scrolled content (the deep dive pills) showed through; top: -16px pins it flush with the panel's top
+   edge, and its own 16 px padding keeps the title where it was. Opaque white, above all sidebar content. */
 .sidebar > header {
-  position: sticky; top: 0; z-index: 3;
+  position: sticky; top: -16px; z-index: 10;
   margin: -16px -16px 0; padding: 16px 16px 12px;
-  background: #fff; box-shadow: 0 1px 0 var(--border);
+  background: #ffffff; box-shadow: 0 1px 0 var(--border);
 }
 /* Tour highlights and scrolled-to sections stop below the sticky header. */
 .sidebar > section { scroll-margin-top: 130px; }

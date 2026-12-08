@@ -15,12 +15,12 @@ npm run build    # static build in dist/, can be hosted anywhere (e.g. GitHub Pa
 
 ## What's on screen
 
-- **Map of the 1 km grid** over OpenFreeMap's Positron basemap (OpenStreetMap data; no API key). The sea is recoloured to match the page, road and water labels are hidden, and town names sit above the squares. Zoom-out and panning stop at the whole-island view; the bottom-right button resets it. A faded strip of Johor north of the Strait is kept for context; everything else outside Singapore (the rest of Johor, the Riau islands) is covered with sea colour, and only place names inside Singapore are shown.
+- **Map of the 1 km grid** over OpenFreeMap's Positron basemap (OpenStreetMap data; no API key). The sea is recoloured to match the page, road and water labels are hidden, and town names sit above the squares. Only Singapore is shown: an inverse mask in sea colour, cut out along the URA MP2019 coastline, hides Johor, Batam and everything else, and only place names inside Singapore are kept. Min zoom is exactly the whole-island fit beside the sidebar (recomputed on resize), and panning stops at that frame; the bottom-right button resets the view.
 - **Map view** (plain-English labels; the data fields are unchanged):
   - **Needs action** (default; flags): meets both targets, greenery under 50%, hotter than 32°C, or both.
   - **Green cover** (greenery %), **Afternoon heat** (estimated mean daily max) and **Tree shade** (tree canopy %). Greenery and temperature use colour scales centred on the target, so the colour shows how far a square is from it.
 - **Hover tooltip:** planning area, square ID, flag status, greenery % and how far short of 50%, estimated daily max and how far over 32°C, tree canopy %, and water % where it's high.
-- **Satellite photo toggle:** the cloud-free Sentinel-2 composite from 2024–25 (from Phase 4), dated. For viewing only, clipped to Singapore's coastline (the Johor strip is hidden while the photo is on, so the photo's rectangular edge never shows).
+- **Satellite photo toggle:** the cloud-free Sentinel-2 composite from 2024–25 (from Phase 4), dated. For viewing only, clipped to Singapore's coastline by the same mask, so its rectangular edge never shows.
 - **Priority squares:** top 10 flagged mainland squares that are mostly land, sorted by hottest, least green, or most cooling from planting trees (Phase 5). Clicking one zooms to it.
 - **Offshore islands** have a dashed outline: they're flagged on the map but left out of the priority list.
 

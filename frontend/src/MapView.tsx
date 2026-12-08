@@ -15,7 +15,11 @@ interface Props {
   onSelect: (id: string | null) => void;
 }
 
-const ISLAND: [[number, number], [number, number]] = [[103.6, 1.19], [104.1, 1.475]];
+/**
+ * Tight box around Singapore's coastline (URA MP2019 outline: 103.606–104.089 E, 1.159–1.471 N), including
+ * the southern islands. The whole-island view fits this box beside the sidebar.
+ */
+const ISLAND: [[number, number], [number, number]] = [[103.6, 1.155], [104.09, 1.472]];
 
 /** Sea colour, shared by the basemap's water, the map container and the page (see styles.css). */
 export const SEA = "#cbd5e1";
@@ -62,43 +66,24 @@ const OUTLINE_ATTRIBUTION =
   'Coastline: URA Master Plan 2019 Region Boundary (No Sea), <a href="https://data.gov.sg/open-data-licence" target="_blank" rel="noopener">Singapore Open Data Licence</a>';
 // Frame for the mask, well beyond the map's pan limits.
 const FRAME = [[102.6, 0.6], [105.0, 0.6], [105.0, 2.1], [102.6, 2.1], [102.6, 0.6]];
-/**
- * Area left visible: all of Singapore plus a strip of Johor north of the Strait, for context. The southern
- * edge runs through the Singapore Strait, north of Batam and the other Riau islands, so Indonesia stays
- * hidden. Clockwise; checked to contain every point of the Singapore outline.
- */
-const CONTEXT = [
-  [103.56, 1.505], [104.14, 1.505], [104.14, 1.3], [104.05, 1.25], [103.9, 1.215],
-  [103.8, 1.18], [103.725, 1.147], [103.64, 1.16], [103.56, 1.25], [103.56, 1.505],
-];
-/** Opacity of the sea-coloured veil over the Johor strip, so Singapore stands out. */
-const NEIGHBOUR_VEIL = 0.55;
-/**
- * The veil covers everything in CONTEXT except Singapore's land. With the satellite photo on it turns fully
- * opaque, which clips the photo to the coastline: no rectangular photo edge across Johor or the sea.
- */
-const veilOpacity = (m: maplibregl.Map) =>
-  m.getLayer("satellite") && m.getLayoutProperty("satellite", "visibility") === "visible" ? 1 : NEIGHBOUR_VEIL;
-
 type Ring = number[][];
 const reversed = (r: Ring) => [...r].reverse();
 
 /**
- * Focus on Singapore: hide everything outside CONTEXT with sea colour, fade the Johor strip inside it
- * with a translucent veil, and keep only place labels inside Singapore. Land rings are counter-clockwise
- * and holes clockwise, so in the veil the land rings are flipped to act as holes, and land holes become
- * veil polygons.
+ * Show Singapore only: an inverse mask in sea colour (a large frame with Singapore's land cut out as holes)
+ * covers Johor, Batam, the satellite photo's rectangular edge and everything else outside the coastline.
+ * Only place labels inside Singapore are kept. Land rings are counter-clockwise and holes clockwise, so in
+ * the mask the land rings are flipped to act as holes, and land holes (inlets) become mask polygons.
  */
 async function showSingaporeOnly(m: maplibregl.Map) {
   const r = await fetch(OUTLINE_URL);
   if (!r.ok) throw new Error(`${OUTLINE_URL}: HTTP ${r.status}`);
   const outline = await r.json();
   const land = outline.features[0].geometry as { type: "MultiPolygon"; coordinates: Ring[][] };
-  const mask = { type: "Polygon", coordinates: [FRAME, CONTEXT] };
-  const veil = {
+  const mask = {
     type: "MultiPolygon",
     coordinates: [
-      [reversed(CONTEXT), ...land.coordinates.map((poly) => reversed(poly[0]))],
+      [FRAME, ...land.coordinates.map((poly) => reversed(poly[0]))],
       ...land.coordinates.flatMap((poly) => poly.slice(1).map((hole) => [reversed(hole)])),
     ],
   };
@@ -107,13 +92,8 @@ async function showSingaporeOnly(m: maplibregl.Map) {
     data: { type: "Feature", properties: {}, geometry: mask } as never,
     attribution: OUTLINE_ATTRIBUTION,
   });
-  m.addSource("sg-veil", { type: "geojson", data: { type: "Feature", properties: {}, geometry: veil } as never });
   // Above the basemap and the satellite photo, below the grid squares.
   const beforeSquares = m.getLayer("squares-fill") ? "squares-fill" : undefined;
-  m.addLayer(
-    { id: "sg-veil", type: "fill", source: "sg-veil", paint: { "fill-color": SEA, "fill-opacity": veilOpacity(m), "fill-antialias": false } },
-    beforeSquares,
-  );
   m.addLayer(
     { id: "sg-mask", type: "fill", source: "sg-mask", paint: { "fill-color": SEA, "fill-antialias": false } },
     beforeSquares,
@@ -149,28 +129,39 @@ function insets(m: maplibregl.Map, drawerOpen = false) {
   };
 }
 
+/** Padding for the whole-island view: clear of the floating sidebar on the left (desktop), 16 px elsewhere. */
+function fitPadding(m: maplibregl.Map) {
+  const wide = m.getContainer().clientWidth > 760 && window.innerWidth > 760;
+  return { left: wide ? 352 + 16 : 16, right: 16, top: 16, bottom: 16 };
+}
+
 /**
- * Stop zooming out past the whole-island view and panning away from Singapore. The limits follow the
- * screen size: min zoom is where the island just fits beside the sidebar, and the pan bounds are a bit
- * larger than the view at that zoom.
+ * Lock the view to Singapore. Min zoom is exactly the whole-island fit (ISLAND beside the sidebar), so you
+ * can't zoom out past it. Max bounds are exactly the screen area at that zoom, so at the fit you can't pan,
+ * and when zoomed in panning stops at the same frame. (MapLibre's maxBounds is a hard stop; it has no
+ * viscosity setting.) The frame is wider than ISLAND because the sidebar covers the left of the map and
+ * the screen's shape differs from the island's; a frame exactly the island's size would force MapLibre to
+ * zoom in and hide Tuas under the sidebar. Everything in the frame outside Singapore is masked sea.
+ * `refit` jumps to the whole-island view (on load and from the reset button).
  */
-function constrain(m: maplibregl.Map) {
+function lockToSingapore(m: maplibregl.Map, refit: boolean) {
   m.setMaxBounds(null);
   m.setMinZoom(0);
-  const cam = m.cameraForBounds(ISLAND, { padding: insets(m) });
+  const cam = m.cameraForBounds(ISLAND, { padding: fitPadding(m) });
   if (!cam || cam.zoom == null || !cam.center) return;
-  const minZoom = cam.zoom - 0.3;
   const c = maplibregl.LngLat.convert(cam.center);
   const { clientWidth: w, clientHeight: h } = m.getContainer();
-  // Degrees per pixel at minZoom (512 px tiles; Singapore is close enough to the equator to use one scale).
-  const deg = 360 / (512 * 2 ** minZoom);
-  const halfW = (w * deg) / 2 + 0.03;
-  const halfH = (h * deg) / 2 + 0.03;
-  m.setMinZoom(minZoom);
+  // Degrees per pixel at the fit zoom (512 px tiles; at Singapore's latitude one scale serves both axes).
+  // A hair of slack stops rounding from nudging the zoom in at the limit.
+  const deg = 360 / (512 * 2 ** cam.zoom);
+  const halfW = (w * deg) / 2 + 1e-4;
+  const halfH = (h * deg) / 2 + 1e-4;
+  if (refit || m.getZoom() < cam.zoom) m.jumpTo({ center: c, zoom: cam.zoom });
+  m.setMinZoom(cam.zoom);
   m.setMaxBounds([[c.lng - halfW, c.lat - halfH], [c.lng + halfW, c.lat + halfH]]);
 }
 
-const fitIsland = (m: maplibregl.Map, duration = 0) => m.fitBounds(ISLAND, { padding: insets(m), duration });
+const fitIsland = (m: maplibregl.Map, duration = 0) => m.fitBounds(ISLAND, { padding: fitPadding(m), duration });
 
 /** Bottom-right button that re-centres Singapore, like lepak's fit-to-bounds button. */
 class ResetControl {
@@ -209,21 +200,17 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, onHove
     const m = new maplibregl.Map({
       container: container.current,
       style: BASEMAP_STYLE,
-      // Fit the whole island (Tuas to Changi) beside the sidebar, whatever the screen size.
+      // Whole island (Tuas to Changi, plus the southern islands) beside the sidebar; locked below.
       bounds: ISLAND,
-      fitBoundsOptions: { padding: { left: 376, right: 56, top: 24, bottom: 32 } },
+      fitBoundsOptions: { padding: { left: 368, right: 16, top: 16, bottom: 16 } },
       maxZoom: 17,
       attributionControl: { compact: false },
     });
     map.current = m;
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
     m.addControl(new ResetControl(), "bottom-right");
-    fitIsland(m);
-    constrain(m);
-    const onResize = () => {
-      constrain(m);
-      if (m.getZoom() < m.getMinZoom()) fitIsland(m);
-    };
+    lockToSingapore(m, true);
+    const onResize = () => lockToSingapore(m, false);
     m.on("resize", onResize);
 
     m.on("load", () => {
@@ -315,7 +302,6 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, onHove
     if (!m) return;
     const apply = () => {
       m.setLayoutProperty("satellite", "visibility", showSatellite ? "visible" : "none");
-      if (m.getLayer("sg-veil")) m.setPaintProperty("sg-veil", "fill-opacity", veilOpacity(m));
       m.setPaintProperty("squares-fill", "fill-opacity", [
         "case", ["boolean", ["feature-state", "hover"], false], showSatellite ? 0.6 : 0.85, showSatellite ? 0.32 : 0.62,
       ]);
