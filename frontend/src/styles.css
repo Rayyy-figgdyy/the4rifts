@@ -378,3 +378,35 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 /* Tour highlights and scrolled-to sections stop below the sticky header. */
 .sidebar > section { scroll-margin-top: 130px; }
 .sidebar > header + section { border-top: 0; }
+
+/* Draggable Ranger Ah Boy: the container sits at his x/y; the bubble is placed in screen coordinates. */
+.ranger { display: block; max-width: none; gap: 0; }
+.ranger.ranger-chatting { max-width: none; }
+.ranger-mascot {
+  cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+.ranger.dragging .ranger-mascot { cursor: grabbing; }
+.ranger.dragging .ranger-sprite { animation: none; }
+.ranger-badge .ranger-mascot { cursor: default; }
+.ranger-guide-pill {
+  position: absolute; top: 50%; right: calc(100% + 6px); transform: translateY(-50%); white-space: nowrap;
+}
+.ranger-guide-pill.pill-right { right: auto; left: calc(100% + 6px); }
+.ranger-bubble {
+  position: fixed; margin: 0; flex-basis: auto; width: min(300px, calc(100vw - 32px));
+}
+.ranger-chatting .ranger-bubble { width: min(360px, calc(100vw - 32px)); }
+/* Tail points at the mascot from whichever side the bubble is on. */
+.ranger-bubble::after {
+  right: auto; bottom: auto; top: auto; width: 10px; height: 10px; clip-path: none;
+  background: #fff; border: 3px solid #111; transform: rotate(45deg);
+}
+.ranger-bubble.side-above::after {
+  bottom: -8px; left: clamp(10px, calc(var(--tail, 50%) - 8px), calc(100% - 26px)); border-top: 0; border-left: 0;
+}
+.ranger-bubble.side-below::after {
+  top: -8px; left: clamp(10px, calc(var(--tail, 50%) - 8px), calc(100% - 26px)); border-right: 0; border-bottom: 0;
+}
+.ranger-bubble.side-right::after {
+  left: -8px; top: clamp(10px, calc(var(--tail, 50%) - 8px), calc(100% - 26px)); border-top: 0; border-right: 0;
+}
