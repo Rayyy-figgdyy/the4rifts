@@ -97,3 +97,15 @@ Known limits (say so in the app and pitch):
 - **Foot traffic is a public-transport stand-in.** No public pedestrian counts exist. Tap-ins + tap-outs miss walking trips that don't start or end at a bus stop or station, and miss rail transfers inside the gantries. Each trip counts at both ends: island-wide, 8.2 M bus and 6.3 M train taps per weekday, against LTA's 2025 average daily ridership of 3.84 M bus and 3.70 M MRT + LRT trips (all days; LTA "Average Daily Public Transport Ridership", DataMall Facts & Figures). Train taps run lower than twice the rail trips because transfers inside the gantries aren't tapped. A square with no stops shows 0 even if people walk there.
 - **Speed bands show congestion from a single moment, not vehicle numbers.** They come from one live snapshot (Tuesday 8 Dec 2026, 16:56). Rerunning the LTA source takes a new snapshot, so values change with the time of day. Minor and small roads are left out because their speed limits keep them in low bands whatever the traffic (81% of small-road length is in bands 1–3). 388 squares have no expressway or arterial road and no speed value.
 - **WorldCover misses street trees** mixed with roads at 10 m, so its green share (44% island-wide) is lower than the 56% from the 2011 vegetation map. Phase 3 compares it with NDVI, and Phase 4 replaces both with our own model.
+
+### Phase 3: baseline figures and flags
+
+```bash
+../.venv/bin/python -m pipeline.baseline
+```
+
+Reads `grid_features.geojson` and writes new files only:
+- `data/processed/grid_status.csv`: per-square `greenery_pct` (share of land with NDVI ≥ 0.3), `greenery_pct_worldcover` (for comparison), `water_pct`, `built_pct`, temperatures, `flag_greenery`, `flag_temperature`, `flagged`, `flag_reason`, and the gap to each target (`greenery_gap_pct`, `greenery_gap_ha`, `temperature_gap_c`). Join to the grid on `cell_id`.
+- `data/processed/baseline_by_area.csv`: land-area-weighted averages and flag counts per planning area.
+- `data/processed/baseline_summary.json`: island and mainland figures, lowest and hottest squares, example places.
+- `docs/BASELINE.md`: the figures written up, including how each is defined and known issues.
