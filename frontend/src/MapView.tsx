@@ -62,24 +62,37 @@ const OUTLINE_ATTRIBUTION =
   'Coastline: URA Master Plan 2019 Region Boundary (No Sea), <a href="https://data.gov.sg/open-data-licence" target="_blank" rel="noopener">Singapore Open Data Licence</a>';
 // Frame for the mask, well beyond the map's pan limits.
 const FRAME = [[102.6, 0.6], [105.0, 0.6], [105.0, 2.1], [102.6, 2.1], [102.6, 0.6]];
+/**
+ * Area left visible: all of Singapore plus a strip of Johor north of the Strait, for context. The southern
+ * edge runs through the Singapore Strait, north of Batam and the other Riau islands, so Indonesia stays
+ * hidden. Clockwise; checked to contain every point of the Singapore outline.
+ */
+const CONTEXT = [
+  [103.56, 1.505], [104.14, 1.505], [104.14, 1.3], [104.05, 1.25], [103.9, 1.215],
+  [103.8, 1.18], [103.725, 1.147], [103.64, 1.16], [103.56, 1.25], [103.56, 1.505],
+];
+/** Opacity of the sea-coloured veil over the Johor strip, so Singapore stands out. */
+const NEIGHBOUR_VEIL = 0.55;
 
 type Ring = number[][];
 const reversed = (r: Ring) => [...r].reverse();
 
 /**
- * Show Singapore only: cover everything outside its coastline (Johor, the Riau islands) with sea colour,
- * and keep only place labels that fall inside it. Land rings are counter-clockwise and holes clockwise,
- * so inside the mask the land rings are flipped to act as holes, and land holes become mask polygons.
+ * Focus on Singapore: hide everything outside CONTEXT with sea colour, fade the Johor strip inside it
+ * with a translucent veil, and keep only place labels inside Singapore. Land rings are counter-clockwise
+ * and holes clockwise, so in the veil the land rings are flipped to act as holes, and land holes become
+ * veil polygons.
  */
 async function showSingaporeOnly(m: maplibregl.Map) {
   const r = await fetch(OUTLINE_URL);
   if (!r.ok) throw new Error(`${OUTLINE_URL}: HTTP ${r.status}`);
   const outline = await r.json();
   const land = outline.features[0].geometry as { type: "MultiPolygon"; coordinates: Ring[][] };
-  const mask = {
+  const mask = { type: "Polygon", coordinates: [FRAME, CONTEXT] };
+  const veil = {
     type: "MultiPolygon",
     coordinates: [
-      [FRAME, ...land.coordinates.map((poly) => reversed(poly[0]))],
+      [reversed(CONTEXT), ...land.coordinates.map((poly) => reversed(poly[0]))],
       ...land.coordinates.flatMap((poly) => poly.slice(1).map((hole) => [reversed(hole)])),
     ],
   };
@@ -88,10 +101,16 @@ async function showSingaporeOnly(m: maplibregl.Map) {
     data: { type: "Feature", properties: {}, geometry: mask } as never,
     attribution: OUTLINE_ATTRIBUTION,
   });
+  m.addSource("sg-veil", { type: "geojson", data: { type: "Feature", properties: {}, geometry: veil } as never });
   // Above the basemap and the satellite photo, below the grid squares.
+  const beforeSquares = m.getLayer("squares-fill") ? "squares-fill" : undefined;
+  m.addLayer(
+    { id: "sg-veil", type: "fill", source: "sg-veil", paint: { "fill-color": SEA, "fill-opacity": NEIGHBOUR_VEIL, "fill-antialias": false } },
+    beforeSquares,
+  );
   m.addLayer(
     { id: "sg-mask", type: "fill", source: "sg-mask", paint: { "fill-color": SEA, "fill-antialias": false } },
-    m.getLayer("squares-fill") ? "squares-fill" : undefined,
+    beforeSquares,
   );
   // Crisp coastline, under the grid squares, so the island's outline stays clear when zoomed out.
   m.addSource("sg-land", { type: "geojson", data: { type: "Feature", properties: {}, geometry: land } as never });
