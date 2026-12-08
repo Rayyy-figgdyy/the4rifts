@@ -53,7 +53,7 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
       <header>
         <h1>UrbanLens</h1>
         <p className="muted">
-          1 km² zones across Singapore missing our <b>50% greenery</b> or <b>≤32°C afternoon</b> target.
+          AI-driven greenery, heat, and carbon intelligence for a cooler, greener Singapore.
         </p>
       </header>
 
