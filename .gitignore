@@ -1,0 +1,27 @@
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Node
+node_modules/
+dist/
+build/
+
+# Large data files (raw downloads and rasters)
+backend/data/raw/
+*.tif
+*.tiff
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
