@@ -4,8 +4,8 @@ Each phase ends with a pull request into `main`. Tick the box when the PR is mer
 
 ## Data foundation
 
-- [ ] **Phase 1: Build the 1 km grid.** Cover Singapore's land area with 1 km × 1 km squares. Give each square an ID and tag it with its URA planning area (e.g. Tampines, Downtown Core).
-- [ ] **Phase 2: Load the data.** Pull each data source (see `.kiro/steering/project.md`) and attach its values to the grid squares. Done: land cover, NDVI, surface temperature, air temperature, humidity, buildings, roads, LTA passenger volumes by bus stop and train station (foot traffic stand-in) and LTA traffic speed bands (congestion).
+- [x] **Phase 1: Build the 1 km grid.** Cover Singapore's land area with 1 km × 1 km squares. Give each square an ID and tag it with its URA planning area (e.g. Tampines, Downtown Core).
+- [x] **Phase 2: Load the data.** Pull each data source (see `.kiro/steering/project.md`) and attach its values to the grid squares. Done: land cover, NDVI, surface temperature, air temperature, humidity, buildings, roads, LTA passenger volumes by bus stop and train station (foot traffic stand-in) and LTA traffic speed bands (congestion).
 - [ ] **Phase 3: Calculate baseline numbers.** Greenery % per square from ESA WorldCover / Sentinel-2 NDVI as a first pass. Report the island-wide average, the lowest square, and averages per planning area. Also compute water % per square for display. Phase 4 replaces the greenery figures with the model's output.
 
 ## AI models
