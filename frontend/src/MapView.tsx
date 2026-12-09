@@ -18,6 +18,8 @@ interface Props {
   focus?: { bounds: [[number, number], [number, number]]; token: number } | null;
   /** Squares the user's simulated actions bring to both targets; drawn green. */
   healthyIds?: string[];
+  /** Estimated heat at the chosen time of day, by square ID (null at the 2 PM peak: the data's own values are used). */
+  heatAt?: Record<string, { t: number; reason: string }> | null;
   onHover: (square: Square | null, x: number, y: number) => void;
   onSelect: (id: string | null) => void;
 }
@@ -236,7 +238,7 @@ class ResetControl {
 
 const NO_IDS: string[] = [];
 
-export function MapView({ squares, meta, mode, showSatellite, selectedId, resetViewToken = 0, focus = null, healthyIds = NO_IDS, onHover, onSelect }: Props) {
+export function MapView({ squares, meta, mode, showSatellite, selectedId, resetViewToken = 0, focus = null, healthyIds = NO_IDS, heatAt = null, onHover, onSelect }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const hovered = useRef<string | null>(null);
@@ -370,6 +372,29 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, resetV
     if (m.getSource("squares")) apply();
     else m.once("load", apply);
   }, [healthyIds]);
+
+  // Time of day: each square's estimated temperature (tt) and status (rs) go in as feature state, read by fillColour.
+  // At the 2 PM peak they are removed, so the map shows the data's own values again.
+  const heatApplied = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    const apply = () => {
+      const target = { source: "squares" } as const;
+      if (!heatAt) {
+        for (const id of heatApplied.current) {
+          m.removeFeatureState({ ...target, id }, "tt");
+          m.removeFeatureState({ ...target, id }, "rs");
+        }
+        heatApplied.current = new Set();
+        return;
+      }
+      for (const [id, v] of Object.entries(heatAt)) m.setFeatureState({ ...target, id }, { tt: v.t, rs: v.reason });
+      heatApplied.current = new Set(Object.keys(heatAt));
+    };
+    if (m.getSource("squares")) apply();
+    else m.once("load", apply);
+  }, [heatAt]);
 
   // Update colours when the mode changes.
   useEffect(() => {

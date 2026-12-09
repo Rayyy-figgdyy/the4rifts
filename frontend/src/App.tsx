@@ -5,10 +5,12 @@ import { MapView } from "./MapView";
 import { Sidebar, type AreaFilter } from "./Sidebar";
 import { Tooltip } from "./Tooltip";
 import { DetailsPanel } from "./DetailsPanel";
-import { footfallScale, islandImpact, type IslandPlan, type Option } from "./impact";
+import { combine, footfallScale, islandImpact, type IslandPlan, type Option } from "./impact";
 import { tidyName, zoneName } from "./format";
 import { MapLegend } from "./MapLegend";
 import { SimBar } from "./SimBar";
+import { TimeToggle } from "./TimeToggle";
+import { HEAT_LABEL, squareAtTime, type TimeOfDay } from "./timeOfDay";
 import { Ranger } from "./Ranger";
 import { ErrorBoundary } from "./ErrorBoundary";
 
@@ -35,6 +37,8 @@ export function App() {
   // The area chosen in the Priority squares filter, for the map to frame.
   const [focus, setFocus] = useState<{ bounds: Bounds; token: number } | null>(null);
   // Island Plan: the actions chosen per zone, summed in Your Simulated Impact (left panel).
+  // Time of day for the map and drawer temperatures; the data's own values are the 2 PM peak.
+  const [time, setTime] = useState<TimeOfDay>("peak");
   // Before / After: whether the map shows the simulated plan or the real data.
   const [showAfter, setShowAfter] = useState(true);
   const [islandPlan, setIslandPlan] = useState<IslandPlan>({});
@@ -90,6 +94,23 @@ export function App() {
       return next;
     });
   };
+  // Estimated heat at the chosen time, per square. In the After view, zones in the Island Plan use the faster night cool-down.
+  const heatAt = useMemo(() => {
+    if (time === "peak") return null;
+    const out: Record<string, { t: number; reason: string }> = {};
+    for (const s of squareList) {
+      const options = showAfter ? islandPlan[s.id] : undefined;
+      const inPlan = Boolean(options && options.length > 0);
+      const v = squareAtTime(s, time, inPlan, inPlan ? combine(s, new Set(options)).greenAfter : s.green);
+      out[s.id] = { t: v.tmax, reason: v.reason };
+    }
+    return out;
+  }, [squareList, time, islandPlan, showAfter]);
+  /** The hovered square with its heat at the chosen time (as drawn on the map). */
+  const tipSquare = (s: Square): Square => {
+    const h = heatAt?.[s.id];
+    return h ? { ...s, tmax: h.t, temp_gap: Math.max(0, h.t - 32), reason: h.reason as Square["reason"] } : s;
+  };
   const nameOf = (s: Square) => zoneName(s, data?.subzones);
 
   /** Frame a region or town (its mainland zones' bounding box), or go back to the whole island. */
@@ -134,6 +155,7 @@ export function App() {
         impact={impact}
         onPlanAll={planAll}
         onClearPlan={() => setIslandPlan({})}
+        time={time}
       />
       <main className="map-wrap">
         <MapView
@@ -145,13 +167,24 @@ export function App() {
           resetViewToken={resetViewToken}
           focus={focus}
           healthyIds={showAfter ? impact.healthyIds : NO_IDS}
+          heatAt={heatAt}
           onHover={(square, x, y) => setHover(square ? { square, x, y } : null)}
           onSelect={setSelectedId}
         />
-        <MapLegend mode={mode} />
-        <SimBar impact={impact} after={showAfter} onAfter={setShowAfter} drawerOpen={Boolean(selected)} />
+        <MapLegend mode={mode} time={time} />
+        <div className={`map-top${selected ? " with-drawer" : ""}`}>
+          <TimeToggle time={time} onTime={setTime} />
+          <SimBar impact={impact} after={showAfter} onAfter={setShowAfter} />
+        </div>
         {hover && hover.square.id !== selectedId && (
-          <Tooltip square={hover.square} x={hover.x} y={hover.y} rightInset={selected ? DRAWER_INSET : 0} subzone={data.subzones[hover.square.id]} />
+          <Tooltip
+            square={tipSquare(hover.square)}
+            x={hover.x}
+            y={hover.y}
+            rightInset={selected ? DRAWER_INSET : 0}
+            subzone={data.subzones[hover.square.id]}
+            heatLabel={HEAT_LABEL[time]}
+          />
         )}
         {selected && (
           // Keyed by zone, so a drawer error only affects that zone and opening another zone starts fresh.
@@ -176,6 +209,7 @@ export function App() {
               footfall={footfallOf(selected.square)}
               name={nameOf(selected.square)}
               subzone={data.subzones[selected.square.id]}
+              time={time}
               plan={{ saved: islandPlan[selected.square.id], set: (o) => setZonePlan(selected.square.id, o) }}
               onCheer={() => setCheer((c) => ({ token: (c?.token ?? 0) + 1 }))}
               onClose={() => setSelectedId(null)}

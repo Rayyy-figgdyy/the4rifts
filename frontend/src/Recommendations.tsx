@@ -92,7 +92,7 @@ export function ActionChecklist({ s, on, onToggle }: Omit<Props, "combined">) {
 }
 
 /** "Your selected plan": live totals for the ticked actions; green with a badge once it meets a target. */
-export function PlanCard({ s, on, combined }: Omit<Props, "onToggle">) {
+export function PlanCard({ s, on, combined, heatLabel = "Afternoon heat" }: Omit<Props, "onToggle"> & { heatLabel?: string }) {
   if (!s.recs.length) return null;
   const co2Added = co2PerYear(s, combined.canopyAdded);
   const heatMet = combined.tmaxAfter <= 32;
@@ -120,7 +120,7 @@ export function PlanCard({ s, on, combined }: Omit<Props, "onToggle">) {
           <small>from {pct(s.green)}</small>
         </div>
         <div>
-          <span>Afternoon heat</span>
+          <span>{heatLabel}</span>
           <b className={combined.tmaxAfter <= 32 ? "ok" : ""}>{degC(combined.tmaxAfter)}</b>
           <small>{combined.air === 0 ? `from ${degC(s.tmax)}` : `${combined.air.toFixed(2)}°C`}</small>
         </div>

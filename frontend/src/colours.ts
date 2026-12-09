@@ -49,16 +49,19 @@ const FIELD: Record<Exclude<Mode, "status">, string> = { greenery: "green", temp
 
 export function fillColour(mode: Mode): ExpressionSpecification {
   if (mode === "status") {
+    // Time-of-day estimates arrive as feature state (rs); without them the zone's own 2 PM status is used.
     return [
-      "match", ["get", "reason"],
+      "match", ["to-string", ["coalesce", ["feature-state", "rs"], ["get", "reason"]]],
       "greenery", STATUS_COLOURS.greenery,
       "temperature", STATUS_COLOURS.temperature,
       "greenery and temperature", STATUS_COLOURS["greenery and temperature"],
       STATUS_COLOURS[""],
-    ];
+    ] as unknown as ExpressionSpecification;
   }
   const { stops } = SCALES[mode];
-  return ["interpolate", ["linear"], ["get", FIELD[mode]], ...stops.flat()] as unknown as ExpressionSpecification;
+  // Heat follows the time of day through feature state (tt); without it the zone's own 2 PM temperature is used.
+  const input = mode === "temperature" ? ["to-number", ["coalesce", ["feature-state", "tt"], ["get", FIELD[mode]]]] : ["get", FIELD[mode]];
+  return ["interpolate", ["linear"], input, ...stops.flat()] as unknown as ExpressionSpecification;
 }
 
 export function gradientCss(stops: [number, string][]): string {
