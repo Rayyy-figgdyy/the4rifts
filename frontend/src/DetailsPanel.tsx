@@ -1,9 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { DeepDive, Meta, Square } from "./types";
 import { STATUS_COLOURS } from "./colours";
 import { busyWord, commuters, degC, greeneryNeed, heatOver, pct, statusText, zoneSummary } from "./format";
 import { liveReadings, timeAgo, type LiveReadings } from "./live";
-import { Recommendations } from "./Recommendations";
+import { ActionChecklist, PlanCard } from "./Recommendations";
 import { InfoTip } from "./InfoTip";
 import { StepHeading } from "./StepHeading";
 import { CAR_SOURCE, CO2_SOURCE, blueprint, carsText, co2PerYear, combine, type Footfall, type Option } from "./impact";
@@ -17,11 +17,19 @@ interface Props {
   onClose: () => void;
 }
 
+type Tab = "plan" | "data";
+
 /**
- * Zone drawer for planners, in three steps: 1. zone health against the targets, 2. a checklist of greening
- * actions with a live plan summary, 3. the cooling blueprint. Methods and data sources sit behind (i) tips.
+ * Zone drawer with two tabs. "Action Plan" (default) is for beginners: a one-line summary, progress towards
+ * both goals, carbon and foot traffic, the action checklist and the AI action plan. "Zone Data & Simulator"
+ * holds the details: the greenery slider, live weather and the conditions table with sources.
+ * The header and tab bar stay pinned at the top; the tab stays chosen while you click between zones.
  */
 export function DetailsPanel({ square: s, centre, meta, deepDive, footfall, onClose }: Props) {
+  const [tab, setTab] = useState<Tab>("plan");
+  const scroller = useRef<HTMLElement>(null);
+  // New zone: back to the top of the drawer.
+  useEffect(() => scroller.current?.scrollTo({ top: 0 }), [s.id]);
   // Ticked actions; all on by default, reset when another zone is opened.
   const [on, setOn] = useState<Set<Option>>(() => new Set(s.recs.map((r) => r.option)));
   useEffect(() => setOn(new Set(s.recs.map((r) => r.option))), [s]);
@@ -34,26 +42,86 @@ export function DetailsPanel({ square: s, centre, meta, deepDive, footfall, onCl
       return next;
     });
 
+  const tabs: { id: Tab; label: string }[] = [
+    { id: "plan", label: "Action Plan" },
+    { id: "data", label: "Zone Data & Simulator" },
+  ];
+
   return (
-    <aside className="details" aria-label={`Details for ${s.area} ${s.id}`}>
-      <header className="details-head">
-        <div>
-          <h2 className="details-title">{s.area}</h2>
-          <div className="muted small">
-            Zone {s.id} · {s.region}
-            {s.land < 0.99 && ` · ${Math.round(s.land * 100)}% land`}
+    <aside className="details" aria-label={`Details for ${s.area} ${s.id}`} ref={scroller}>
+      <div className="details-top">
+        <header className="details-head">
+          <div>
+            <h2 className="details-title">{s.area}</h2>
+            <div className="muted small">
+              <span className="status-dot" style={{ background: STATUS_COLOURS[s.reason] }} aria-hidden="true" />
+              {statusText(s)} · Zone {s.id}
+              {s.land < 0.99 && ` · ${Math.round(s.land * 100)}% land`}
+            </div>
           </div>
+          <button className="close" onClick={onClose} aria-label="Close details">×</button>
+        </header>
+        <div className="drawer-tabs" role="tablist" aria-label="Zone views">
+          {tabs.map((t) => (
+            <button
+              key={t.id}
+              role="tab"
+              id={`tab-${t.id}`}
+              aria-selected={tab === t.id}
+              aria-controls={`panel-${t.id}`}
+              className={tab === t.id ? "active" : ""}
+              onClick={() => setTab(t.id)}
+            >
+              {t.label}
+            </button>
+          ))}
         </div>
-        <button className="close" onClick={onClose} aria-label="Close details">×</button>
-      </header>
-      <p className="zone-summary">{zoneSummary(s)}</p>
-
-      <div className="details-status" style={{ borderColor: STATUS_COLOURS[s.reason] }}>
-        {statusText(s)}
-        {s.offshore && <div className="muted small">Offshore island: shown on the map, not in the priority list.</div>}
       </div>
-      <NowLine centre={centre} />
 
+      {tab === "plan" ? (
+        <div role="tabpanel" id="panel-plan" aria-labelledby="tab-plan">
+          <ActionPlanTab s={s} footfall={footfall} deepDive={deepDive} on={on} onToggle={toggle} combined={combined} />
+        </div>
+      ) : (
+        <div role="tabpanel" id="panel-data" aria-labelledby="tab-data">
+          <Simulation s={s} meta={meta} />
+          <Live centre={centre} />
+          <Conditions s={s} meta={meta} />
+        </div>
+      )}
+    </aside>
+  );
+}
+
+/* ---------------------------------------------------------------- Tab 1: Action Plan */
+
+function ActionPlanTab({
+  s,
+  footfall,
+  deepDive,
+  on,
+  onToggle,
+  combined,
+}: {
+  s: Square;
+  footfall: Footfall;
+  deepDive?: DeepDive;
+  on: Set<Option>;
+  onToggle: (o: Option) => void;
+  combined: ReturnType<typeof combine>;
+}) {
+  const [planShown, setPlanShown] = useState(false);
+  useEffect(() => setPlanShown(false), [s.id]);
+  const plan = useMemo(() => blueprint(s, footfall), [s, footfall]);
+  const planRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (planShown) planRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+  }, [planShown]);
+
+  return (
+    <>
+      <p className="zone-summary">{zoneSummary(s)}</p>
+      {s.offshore && <p className="muted small">Offshore island: shown on the map, not in the priority list.</p>}
       {deepDive && (
         <div className="deep-dive-note">
           <div className="small">
@@ -66,110 +134,170 @@ export function DetailsPanel({ square: s, centre, meta, deepDive, footfall, onCl
         </div>
       )}
 
-      <ZoneHealth s={s} footfall={footfall} />
-      <Recommendations s={s} on={on} onToggle={toggle} combined={combined} />
-      <Blueprint s={s} footfall={footfall} />
-      <Sources s={s} meta={meta} />
-    </aside>
+      <section className="details-section">
+        <StepHeading n={1}>How this zone is doing</StepHeading>
+        <Progress
+          label="Green cover"
+          value={`${s.green.toFixed(1)}%`}
+          detail={`Target: 50% · ${greeneryNeed(s) ?? "Green enough"}`}
+          ok={s.green >= 50}
+          fill={s.green / 100}
+          mark={0.5}
+          tip={s.water >= 10 ? `Water covers ${pct(s.water)} of this zone, which lowers green cover.` : undefined}
+        />
+        <Progress
+          label="Afternoon heat"
+          value={degC(s.tmax)}
+          detail={`Target: ≤32°C · ${heatOver(s)?.replace(" than our 32°C healthy goal", " than healthy goal") ?? "Cool enough"}`}
+          ok={s.tmax <= 32}
+          // Scale from 28 to 36 °C.
+          fill={(s.tmax - 28) / 8}
+          mark={0.5}
+          tip="Estimated average daily high, from NEA weather stations and satellite surface temperature; not measured in the zone itself."
+        />
+        <div className="impact-grid">
+          <div className="impact-tile">
+            <div className="impact-label">
+              Yearly carbon captured
+              <InfoTip label="How carbon captured is estimated">
+                {CO2_SOURCE} {CAR_SOURCE}
+              </InfoTip>
+            </div>
+            <div className="impact-value">{co2PerYear(s, s.canopy).toFixed(0)} tonnes</div>
+            <div className="impact-compare">{carsText(co2PerYear(s, s.canopy))}</div>
+          </div>
+          <div className="impact-tile">
+            <div className="impact-label">
+              Daily foot traffic
+              <InfoTip label="How foot traffic is measured">
+                Commuters counted from bus and MRT card taps per weekday (LTA; taps in and out). No public pedestrian
+                counts exist, so this stands in for people on foot. Zones with a stop or station are split into thirds:
+                Quiet, Busy, Very busy.
+              </InfoTip>
+            </div>
+            <div className={`impact-value level-${footfall.level === "None" ? "low" : footfall.level.toLowerCase()}`}>
+              {busyWord(footfall.level)}
+            </div>
+            <div className="muted tiny">
+              {footfall.level === "None" ? "no MRT/bus nearby" : `${commuters(s.foot_traffic)} commuters`}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <ActionChecklist s={s} on={on} onToggle={onToggle} />
+
+      {planShown && (
+        <section className="details-section" ref={planRef}>
+          <StepHeading
+            n={3}
+            tip="Built from this zone's roads, roof area, building heights and foot traffic, ranked with the cooling model's estimates. Fixed rules; no chatbot or language model."
+          >
+            AI action plan
+          </StepHeading>
+          <ol className="blueprint">
+            {plan.map((line) => (
+              <li key={line}>{line}</li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {/* Pinned to the bottom of the drawer, so the plan total and the button are always in view. */}
+      <div className="plan-footer">
+        <PlanCard s={s} on={on} combined={combined} />
+        <button className="blueprint-btn" onClick={() => (planShown ? planRef.current?.scrollIntoView({ behavior: "smooth" }) : setPlanShown(true))}>
+          {planShown ? "View AI Action Plan ↑" : "Create AI Action Plan"}
+        </button>
+      </div>
+    </>
   );
 }
 
-/** Share of main-road length moving under 30 km/h in LTA's snapshot, as a plain level. */
-function congestionLevel(s: Square): { level: string; detail: string } {
-  if (s.speed_band == null || s.congested == null) return { level: "None", detail: "no monitored main road" };
-  const share = s.congested;
-  const level = share < 0.1 ? "Low" : share < 0.25 ? "Moderate" : "High";
-  return { level, detail: `${Math.round(share * 100)}% of main roads slow` };
-}
-
-function Gauge({ value, target, max, goodBelow }: { value: number; target: number; max: number; goodBelow?: boolean }) {
-  const ok = goodBelow ? value <= target : value >= target;
+function Progress({ label, value, detail, ok, fill, mark, tip }: { label: string; value: string; detail: string; ok: boolean; fill: number; mark: number; tip?: string }) {
   return (
-    <div className="gauge">
-      <div className="gauge-fill" style={{ width: `${Math.min(100, Math.max(0, (value / max) * 100))}%`, background: ok ? "#4dac26" : "#d7191c" }} />
-      <div className="gauge-target" style={{ left: `${(target / max) * 100}%` }} />
+    <div className="progress-row">
+      <div className="progress-label">
+        <b>{label}:</b> <b className={ok ? "ok" : "bad"}>{value}</b>{" "}
+        <span className="muted small">({detail})</span>
+        {tip && <InfoTip label={`About ${label.toLowerCase()}`}>{tip}</InfoTip>}
+      </div>
+      <div className="gauge">
+        <div className="gauge-fill" style={{ width: `${Math.min(100, Math.max(0, fill * 100))}%`, background: ok ? "#4dac26" : "#d7191c" }} />
+        <div className="gauge-target" style={{ left: `${mark * 100}%` }} />
+      </div>
     </div>
   );
 }
 
-function ZoneHealth({ s, footfall }: { s: Square; footfall: Footfall }) {
-  const carbon = co2PerYear(s, s.canopy);
-  const roads = congestionLevel(s);
-  const crowd = footfall.level === "None" ? "Low" : footfall.level;
+/* ---------------------------------------------------------------- Tab 2: Zone Data & Simulator */
+
+function Simulation({ s, meta }: { s: Square; meta: Meta }) {
+  const steps = meta.simulation.steps;
+  const maxStep = steps.filter((x) => x <= Math.max(s.sim_room, 0)).length - 1;
+  const defaultStep = Math.max(0, Math.min(maxStep, steps.findIndex((x) => x >= s.green_gap)));
+  const [i, setI] = useState(defaultStep);
+  useEffect(() => setI(defaultStep), [s.id, defaultStep]);
+  const heading = (
+    <h3>
+      What if we add greenery?
+      <InfoTip>
+        From our cooling model. Trees shade roads and roofs, so they cool far more than grass or rooftop gardens seen
+        from above (rooftop gardens also cool the building below, which this doesn't capture). Averaged over the whole
+        1 km² zone. "Up to" uses a stronger air-to-surface cooling ratio measured in another city.
+      </InfoTip>
+    </h3>
+  );
+  if (maxStep < 1) {
+    return (
+      <section className="details-section">
+        {heading}
+        <p className="muted small">No room left for new greenery here: the zone is already green or mostly water.</p>
+      </section>
+    );
+  }
+  const add = steps[i];
+  const trees = s.sim_trees[i];
+  const other = s.sim_other[i];
+  const upper = (trees * meta.simulation.air_per_surface_upper) / meta.simulation.air_per_surface;
   return (
     <section className="details-section">
-      <StepHeading n={1}>Zone health</StepHeading>
-      <div className="health-grid">
-        <div className="health-tile">
-          <div className="impact-label">
-            Afternoon heat
-            <InfoTip label="How afternoon heat is estimated">
-              Estimated average daily high, from NEA stations and satellite surface temperature; not measured in the
-              zone itself.
-            </InfoTip>
-          </div>
-          <div className="health-value">
-            <b className={s.tmax <= 32 ? "ok" : "bad"}>{degC(s.tmax)}</b>
-          </div>
-          {/* Gauge from 28 to 36 °C. */}
-          <Gauge value={s.tmax - 28} target={4} max={8} goodBelow />
-          <div className="muted tiny">{heatOver(s) ?? "Cool enough: at or under our 32°C healthy goal"}</div>
-        </div>
-        <div className="health-tile">
-          <div className="impact-label">
-            Green cover
-            {s.water >= 10 && (
-              <InfoTip label="About water">Water covers {pct(s.water)} of this zone, which lowers green cover.</InfoTip>
-            )}
-          </div>
-          <div className="health-value">
-            <b className={s.green >= 50 ? "ok" : "bad"}>{s.green.toFixed(0)}%</b>
-            <span className="muted small"> of the area</span>
-          </div>
-          <Gauge value={s.green} target={50} max={100} />
-          <div className="muted tiny">{greeneryNeed(s) ?? "Green enough: meets our 50% goal"}</div>
-        </div>
-        <div className="health-tile">
-          <div className="impact-label">
-            Carbon balance
-            <InfoTip label="How carbon balance is estimated">
-              Carbon absorbed: {CO2_SOURCE} {CAR_SOURCE} Road congestion: share of main-road length below 30 km/h in one
-              LTA traffic snapshot; more slow traffic means more exhaust per km.
-            </InfoTip>
-          </div>
-          <div className="health-value">
-            <b>{carbon.toFixed(0)} tonnes</b>
-            <span className="muted small"> of carbon captured/yr</span>
-          </div>
-          <div className="impact-compare">{carsText(carbon)}</div>
-          <div className="muted tiny">
-            Road congestion: <b className={`level-${roads.level.toLowerCase()}`}>{roads.level}</b> · {roads.detail}
-          </div>
-        </div>
-        <div className="health-tile">
-          <div className="impact-label">
-            Daily foot traffic
-            <InfoTip label="How foot traffic is measured">
-              Commuters counted from bus and MRT card taps per weekday (LTA; taps in and out). No public pedestrian
-              counts exist, so this stands in for people on foot. Zones with a stop or station are split into thirds:
-              Quiet, Busy, Very busy.
-            </InfoTip>
-          </div>
-          <div className="health-value">
-            <b className={`level-${crowd.toLowerCase()}`}>{busyWord(footfall.level)}</b>
-            <span className="muted small">
-              {" "}
-              ({footfall.level === "None" ? "no MRT/bus nearby" : `${commuters(s.foot_traffic)} commuters`})
-            </span>
-          </div>
-        </div>
-      </div>
+      {heading}
+      <label className="slider">
+        <span>
+          Add <b>+{add}% greenery</b> (green cover {pct(s.green)} → {pct(Math.min(100, s.green + add))})
+        </span>
+        <input type="range" min={0} max={maxStep} value={i} onChange={(e) => setI(Number(e.target.value))} />
+      </label>
+      <table className="sim">
+        <thead>
+          <tr>
+            <th>Planted as</th>
+            <th>Cooler by</th>
+            <th>Afternoon heat</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th>Trees</th>
+            <td>
+              <b>{Math.abs(trees).toFixed(2)}°C</b>
+              <div className="muted tiny">up to {Math.abs(upper).toFixed(2)}°C</div>
+            </td>
+            <td className={s.tmax + trees <= 32 ? "ok" : ""}>{degC(s.tmax + trees)}</td>
+          </tr>
+          <tr>
+            <th>Grass, shrubs or rooftop gardens</th>
+            <td>{Math.abs(other).toFixed(2)}°C</td>
+            <td className={s.tmax + other <= 32 ? "ok" : ""}>{degC(s.tmax + other)}</td>
+          </tr>
+        </tbody>
+      </table>
     </section>
   );
 }
 
-/** Live weather from the nearest NEA station, as one status line. */
-function NowLine({ centre }: { centre: [number, number] }) {
+function Live({ centre }: { centre: [number, number] }) {
   const [data, setData] = useState<LiveReadings | null>(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
@@ -184,73 +312,107 @@ function NowLine({ centre }: { centre: [number, number] }) {
     };
   }, [centre]);
 
-  const t = data?.temperature;
-  const h = data?.humidity;
-  const w = data?.heatStress;
-  const parts = [
-    t && `${t.value.toFixed(1)}°C`,
-    w && `feels-like heat: ${w.level ? w.level.toLowerCase() : "–"}`,
-    h && `${Math.round(h.value)}% humidity`,
-  ].filter(Boolean);
-  const station = t ?? w ?? h;
   return (
-    <div className="now-line">
-      <span className="live-dot" aria-hidden />
-      <b>Right now</b>
-      <span className="now-text">
-        {failed || (data && !parts.length) ? "live weather unavailable" : !data ? "loading…" : parts.join(" · ")}
-      </span>
-      {station && (
-        <InfoTip label="About the live weather">
-          From NEA's nearest station ({station.stationName}, {station.distanceKm.toFixed(1)} km away, {timeAgo(station.timestamp)}),
-          via data.gov.sg. Feels-like heat is NEA's heat stress (WBGT) reading{w ? ` (${w.value.toFixed(1)}°C)` : ""}, which
-          combines temperature, humidity, sun and wind. The zone's flags use the long-term baseline, not these readings.
+    <section className="details-section">
+      <h3>
+        Right now <span className="live-dot" aria-hidden />
+        <InfoTip>
+          Live readings from the nearest NEA weather station, via data.gov.sg. Feels-like heat is NEA's heat stress
+          (WBGT) reading, which combines temperature, humidity, sun and wind. The zone's status uses long-term averages,
+          not these readings.
         </InfoTip>
-      )}
-    </div>
-  );
-}
-
-function Blueprint({ s, footfall }: { s: Square; footfall: Footfall }) {
-  const [shown, setShown] = useState(false);
-  useEffect(() => setShown(false), [s.id]);
-  const plan = useMemo(() => blueprint(s, footfall), [s, footfall]);
-  return (
-    <section className="details-section blueprint-step">
-      <StepHeading
-        n={3}
-        tip="Built from this zone's roads, roof area, building heights and foot traffic, ranked with the cooling model's estimates. Fixed rules; no chatbot or language model."
-      >
-        AI action plan
-      </StepHeading>
-      {shown ? (
-        <ol className="blueprint">
-          {plan.map((line) => (
-            <li key={line}>{line}</li>
-          ))}
-        </ol>
-      ) : (
-        <button className="blueprint-btn" onClick={() => setShown(true)}>
-          Create AI Action Plan
-        </button>
+      </h3>
+      {failed && <p className="muted small">Couldn't reach NEA's live weather. Try again later.</p>}
+      {!data && !failed && <p className="muted small">Loading live weather…</p>}
+      {data && (
+        <>
+          <div className="live-grid">
+            <LiveTile label="Air temperature" value={data.temperature && `${data.temperature.value.toFixed(1)}°C`} reading={data.temperature} />
+            <LiveTile label="Humidity" value={data.humidity && `${Math.round(data.humidity.value)}%`} reading={data.humidity} />
+            <LiveTile
+              label="Feels-like heat"
+              value={data.heatStress && (data.heatStress.level || `${data.heatStress.value.toFixed(1)}°C`)}
+              sub={data.heatStress?.level ? `${data.heatStress.value.toFixed(1)}°C` : undefined}
+              reading={data.heatStress}
+            />
+          </div>
+          {data.errors.length > 0 && <p className="muted small">Some readings unavailable.</p>}
+        </>
       )}
     </section>
   );
 }
 
-/** Every dataset behind the drawer, in one tip. */
-function Sources({ s, meta }: { s: Square; meta: Meta }) {
-  const d = meta.data_dates;
+function LiveTile({
+  label,
+  value,
+  sub,
+  reading,
+}: {
+  label: string;
+  value?: string;
+  sub?: string;
+  reading?: { stationName: string; distanceKm: number; timestamp: string };
+}) {
   return (
-    <div className="sources-line muted tiny">
-      Data sources
-      <InfoTip label="Data sources">
-        Green cover: {meta.sources.greenery}. Tree shade: {meta.sources.tree_canopy}. Afternoon peak:{" "}
-        {meta.sources.temperature}. Foot traffic: LTA DataMall bus and MRT taps, {d.passenger_month}. Road congestion:
-        LTA traffic speed bands, snapshot {d.traffic_snapshot.slice(0, 16)}. Roads and buildings: Overture Maps, with
-        HDB building heights{s.height_measured != null ? ` (${Math.round(s.height_measured * 100)}% of this zone's footprint measured)` : ""}.
-        Live weather: NEA via data.gov.sg. Coastline: URA Master Plan 2019. Carbon: Nowak et al. 2013; car comparison: US EPA.
-      </InfoTip>
+    <div className="live-tile">
+      <div className="muted small">{label}</div>
+      <div className="live-value">
+        {value ?? "–"}
+        {sub && <span className="muted tiny"> {sub}</span>}
+      </div>
+      {reading && (
+        <div className="muted tiny">
+          {reading.stationName}, {reading.distanceKm.toFixed(1)} km · {timeAgo(reading.timestamp)}
+        </div>
+      )}
     </div>
+  );
+}
+
+/** Share of main-road length moving under 30 km/h in LTA's snapshot, as a plain level. */
+function congestion(s: Square): string {
+  if (s.speed_band == null || s.congested == null) return "No monitored main road";
+  const share = s.congested;
+  const level = share < 0.1 ? "Low" : share < 0.25 ? "Moderate" : "High";
+  return `${level} · ${Math.round(share * 100)}% of main roads slow`;
+}
+
+function Conditions({ s, meta }: { s: Square; meta: Meta }) {
+  const d = meta.data_dates;
+  const rows: [string, string, string][] = [
+    ["Tree shade", pct(s.canopy), meta.sources.tree_canopy],
+    ["Water", pct(s.water), "Satellite land cover; counts against green cover"],
+    ["Building cover", `${pct(s.buildings)} of the land`, "Overture Maps building footprints"],
+    [
+      "Building height",
+      s.building_height == null ? "No buildings" : `${s.building_height.toFixed(0)} m on average, ${s.building_max_height?.toFixed(0)} m tallest`,
+      s.height_measured == null ? "Overture Maps + HDB" : `Overture Maps + HDB; ${Math.round(s.height_measured * 100)}% measured, the rest assumed 10 m`,
+    ],
+    ["Roads", `${(s.road_expressway + s.road_major).toFixed(1)} km main, ${s.road_minor.toFixed(1)} km minor`, "Overture Maps"],
+    ["Road congestion", congestion(s), `LTA traffic speed bands, snapshot ${d.traffic_snapshot.slice(0, 16)}`],
+    ["Busiest hour", `~${Math.round(s.foot_peak).toLocaleString("en-SG")} commuters`, `LTA bus and MRT taps, weekday average, ${d.passenger_month}`],
+  ];
+  return (
+    <section className="details-section">
+      <h3>Conditions</h3>
+      <table className="facts">
+        <tbody>
+          {rows.map(([k, v, src]) => (
+            <tr key={k}>
+              <th>{k}</th>
+              <td>
+                {v}
+                <div className="muted tiny">{src}</div>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="muted tiny sources-note">
+        Green cover: {meta.sources.greenery}. Afternoon heat: {meta.sources.temperature}. Coastline: URA Master Plan
+        2019. Carbon: Nowak et al. 2013; car comparison: US EPA. Live weather: NEA via data.gov.sg.
+      </p>
+    </section>
   );
 }

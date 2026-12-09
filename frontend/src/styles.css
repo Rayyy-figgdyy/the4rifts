@@ -418,13 +418,6 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
   padding: 6px 9px; border-radius: 4px; background: var(--chip-on); font-size: 12px;
 }
 .now-line .now-text { color: #4b5563; }
-.health-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-.health-tile { border: 1px solid var(--border); border-radius: 4px; padding: 8px 9px; display: grid; gap: 3px; align-content: start; }
-.health-value { font-variant-numeric: tabular-nums; }
-.health-value b { font-size: 17px; }
-.health-value b.bad { color: #b91c1c; }
-.health-value b.ok { color: #15803d; }
-.health-tile .gauge { margin: 2px 0; }
 .level-moderate { color: #c77c0e; }
 .level-none { color: #7b8088; }
 .effort {
@@ -452,3 +445,44 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
   margin: 8px 0 0; padding: 8px 10px; border-radius: 4px; border-left: 4px solid #2f6b3a;
   background: #f0f7f1; color: #1e293b; font-size: 13px; line-height: 1.45; font-weight: 500;
 }
+
+/* Zone drawer tabs: header and tab bar pinned at the top, plan total and button pinned at the bottom. */
+.details-top {
+  position: sticky; top: -16px; z-index: 5;
+  margin: -16px -16px 0; padding: 16px 16px 0; background: #ffffff;
+  box-shadow: 0 1px 0 var(--border);
+}
+.status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
+.drawer-tabs { display: flex; gap: 0; margin-top: 10px; }
+.drawer-tabs button {
+  flex: 1; border: 0; border-bottom: 3px solid transparent; background: none; color: #7b8088;
+  padding: 8px 4px 7px; font-size: 13px; font-weight: 700;
+}
+.drawer-tabs button:hover { color: #111; }
+.drawer-tabs button.active { color: #111; border-bottom-color: #2f6b3a; }
+.drawer-tabs button:focus-visible { outline: 2px solid #2f6b3a; outline-offset: -2px; }
+.plan-footer {
+  position: sticky; bottom: -24px; z-index: 4;
+  margin: 12px -16px -24px; padding: 10px 16px 16px; background: #ffffff;
+  box-shadow: 0 -1px 0 var(--border), 0 -8px 14px rgba(255, 255, 255, 0.9);
+  display: grid; gap: 8px;
+}
+.plan-footer .rec-total { position: static; margin-top: 0; box-shadow: none; }
+.progress-row { margin-bottom: 10px; font-size: 13px; }
+.progress-label { margin-bottom: 4px; line-height: 1.4; }
+.progress-label b.bad { color: #b91c1c; }
+.progress-label b.ok { color: #15803d; }
+.impact-value.level-low, .impact-value.level-medium, .impact-value.level-high { font-size: 16px; }
+.slider { display: grid; gap: 6px; font-size: 13px; }
+.slider input { width: 100%; accent-color: var(--accent); }
+.sim { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
+.sim th, .sim td { text-align: left; padding: 5px 6px 5px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+.sim thead th { font-weight: 500; color: #7b8088; font-size: 12px; }
+.sim tbody th { font-weight: 500; width: 40%; }
+.sim td.ok { color: #1b7a2a; font-weight: 600; }
+.live-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.live-tile { border: 1px solid var(--border); border-radius: 4px; padding: 7px; }
+.live-value { font-size: 16px; font-weight: 700; margin: 2px 0; }
+.facts { width: 100%; border-collapse: collapse; font-size: 13px; }
+.facts th { text-align: left; font-weight: 500; color: #7b8088; padding: 5px 8px 5px 0; vertical-align: top; width: 38%; }
+.facts td { padding: 5px 0; border-bottom: 1px solid var(--border); font-weight: 600; }
