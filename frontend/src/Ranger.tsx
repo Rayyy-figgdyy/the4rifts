@@ -1,6 +1,5 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import type { DeepDive, Meta, Square } from "./types";
-import { EYES, IDLE, PALETTE, WAVE } from "./rangerSprite";
 import { createPortal } from "react-dom";
 import { degC, pct } from "./format";
 import { actionLabel, cooling } from "./impact";
@@ -10,7 +9,7 @@ import { STARTER_CHIPS, answer, type Answer } from "./qa";
 const DONE_KEY = "urbanlens.tourDone";
 const POS_KEY = "urbanlens.rangerPos";
 /** Mascot size, gap kept from every viewport edge, and how far the pointer must move to count as a drag. */
-const SIZE = 64;
+const SIZE = 72;
 /** Size of the badge he shrinks to while the zone drawer is open. */
 const BADGE = 40;
 /** Fallback gap from the window's edges, used only if the map area is too small to hold him. */
@@ -126,37 +125,6 @@ function placeBubble(m: DOMRect, bw: number, bh: number, area: Area, size: numbe
   return vertical("above");
 }
 
-/** One SVG rect per horizontal run of same-coloured pixels, drawn with crisp edges. */
-function Sprite({ rows }: { rows: string[] }) {
-  const rects = useMemo(() => {
-    const out: { x: number; y: number; w: number; fill: string }[] = [];
-    rows.forEach((row, y) => {
-      let x = 0;
-      while (x < row.length) {
-        const ch = row[x];
-        let end = x + 1;
-        while (end < row.length && row[end] === ch) end++;
-        if (ch !== ".") out.push({ x, y, w: end - x, fill: PALETTE[ch] });
-        x = end;
-      }
-    });
-    return out;
-  }, [rows]);
-  return (
-    <g>
-      {rects.map((r) => (
-        <rect key={`${r.x}-${r.y}`} x={r.x} y={r.y} width={r.w} height={1} fill={r.fill} />
-      ))}
-    </g>
-  );
-}
-
-/** Open-mouth pixels for the talking frame; the closed frame is the sprite's own smile. */
-const MOUTH_OPEN: [number, number, string][] = [
-  [14, 15, "#3b1a1a"], [15, 15, "#3b1a1a"], [16, 15, "#3b1a1a"], [17, 15, "#3b1a1a"],
-  [15, 16, "#c0605a"], [16, 16, "#c0605a"],
-];
-
 /**
  * Stepped pixel speech tail (2 px pixels, #1e293b outline, white fill), 14 × 8 px pointing down. Its top row
  * is white with outline ends, so it covers the balloon's border where they join and the two read as one shape.
@@ -191,34 +159,46 @@ export function PixelTail({ dir, className = "" }: { dir: TailDir; className?: s
   );
 }
 
-/** Idle: gentle bob and blink. Speaking: alternates idle and waving frames, and his mouth moves. */
-function RangerSprite({ speaking, size }: { speaking: boolean; size: number }) {
+/**
+ * Ranger Ah Boy's sprite sheet: 8 columns × 5 rows of 135 × 134 px frames on a transparent background.
+ * Made from frontend/public/ranger-ah-boy-sheet.jpg: the grey background was keyed out and every pose was
+ * re-centred on its hat and feet, so frames line up when they change.
+ */
+const SHEET_URL = "ranger-ah-boy-sprites.webp";
+const SHEET = { cols: 8, rows: 5, frameW: 135, frameH: 134 };
+type Frame = readonly [row: number, col: number];
+const POSE = {
+  /** Standing, front, hands at his sides (Row 1, Col 2). */
+  idle: [0, 1],
+  /** Waving with a thumbs-up (Row 5, Col 8): shown with the "Psst!" balloon. */
+  wave: [4, 7],
+} as const satisfies Record<string, Frame>;
+/** Running cycle: Row 3, all 8 columns. */
+const RUN_ROW = 2;
+const RUN_FRAME_MS = 75;
+/** One pose per walkthrough step: open map, pointing, binoculars, thumbs-up wave. */
+const TOUR_POSES: Frame[] = [[4, 0], [3, 2], [3, 3], [4, 7]];
+// Start loading the sheet straight away, so the first pose doesn't flash in.
+if (typeof Image !== "undefined") new Image().src = SHEET_URL;
+
+/** One frame of the sheet, scaled to `size` px tall; `flip` mirrors him to face left. */
+function RangerSprite({ frame, flip, size }: { frame: Frame; flip: boolean; size: number }) {
+  const scale = size / SHEET.frameH;
+  const w = Math.round(SHEET.frameW * scale);
+  const [row, col] = frame;
   return (
-    <svg
-      className={`ranger-sprite${speaking ? " speaking" : ""}`}
-      viewBox="0 0 32 32"
-      width={size}
-      height={size}
-      shapeRendering="crispEdges"
-      aria-hidden="true"
-    >
-      <g className="ranger-frame-idle">
-        <Sprite rows={IDLE} />
-      </g>
-      <g className="ranger-frame-wave">
-        <Sprite rows={WAVE} />
-      </g>
-      <g className="ranger-lids">
-        {EYES.map(([x, y]) => (
-          <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={PALETTE.S} />
-        ))}
-      </g>
-      <g className="ranger-mouth">
-        {MOUTH_OPEN.map(([x, y, fill]) => (
-          <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={fill} />
-        ))}
-      </g>
-    </svg>
+    <span className="ranger-figure" style={{ width: w, height: size }} aria-hidden="true">
+      <span
+        className={`ranger-sheet${flip ? " flip" : ""}`}
+        style={{
+          width: w,
+          height: size,
+          backgroundImage: `url(${SHEET_URL})`,
+          backgroundSize: `${SHEET.cols * SHEET.frameW * scale}px ${SHEET.rows * SHEET.frameH * scale}px`,
+          backgroundPosition: `${-col * SHEET.frameW * scale}px ${-row * SHEET.frameH * scale}px`,
+        }}
+      />
+    </span>
   );
 }
 
@@ -376,12 +356,32 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
   // Pointer dragging (mouse, trackpad, touch). Under DRAG_THRESHOLD px of movement it's a click.
   const drag = useRef<{ id: number; sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
   const [dragging, setDragging] = useState(false);
+  // Running while dragged: Row 3 cycles every RUN_FRAME_MS while the pointer keeps moving, and he faces the
+  // way he's being dragged (deltaX beyond ±0.5 px per move).
+  const prevX = useRef(0);
+  const lastMoveAt = useRef(0);
+  const [running, setRunning] = useState(false);
+  const [runFrame, setRunFrame] = useState(0);
+  const [facing, setFacing] = useState<"left" | "right">("right");
+  useEffect(() => {
+    if (!dragging) {
+      setRunning(false);
+      return;
+    }
+    const t = window.setInterval(() => {
+      const moving = performance.now() - lastMoveAt.current < 140;
+      setRunning(moving);
+      if (moving) setRunFrame((f) => (f + 1) % SHEET.cols);
+    }, RUN_FRAME_MS);
+    return () => window.clearInterval(t);
+  }, [dragging]);
   const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     e.preventDefault();
     // Capture the pointer so fast drags across the sidebar edge or map controls never drop.
     e.currentTarget.setPointerCapture(e.pointerId);
     drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: at.x, oy: at.y, moved: false };
+    prevX.current = e.clientX;
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
     const d = drag.current;
@@ -392,7 +392,13 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
     if (!d.moved) {
       d.moved = true;
       setDragging(true);
+      setRunning(true);
     }
+    const deltaX = e.clientX - prevX.current;
+    prevX.current = e.clientX;
+    if (deltaX < -0.5) setFacing("left");
+    else if (deltaX > 0.5) setFacing("right");
+    lastMoveAt.current = performance.now();
     setPos(clampTo({ x: d.ox + dx, y: d.oy + dy }, mapArea(size)));
   };
   const endDrag = (e: ReactPointerEvent<HTMLButtonElement>, cancelled: boolean) => {
@@ -431,6 +437,21 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
     ro.observe(b);
     return () => ro.disconnect();
   }, [showBubble, at.x, at.y, mode, step, area, size]);
+
+  // Pose: running while dragged; one pose per tour step; waving with the "Psst!" balloon; otherwise standing.
+  const tourStep = mode === "tour" && showBubble;
+  const frame: Frame = running
+    ? [RUN_ROW, runFrame]
+    : drawerOpen || dragging
+      ? POSE.idle
+      : tourStep
+        ? TOUR_POSES[Math.min(step, TOUR_POSES.length - 1)]
+        : !open
+          ? POSE.wave
+          : POSE.idle;
+  // Pointing and binocular steps face the part of the page they're about (the sidebar is usually to his left).
+  const looksAtTarget = tourStep && !running && (step === 1 || step === 2) && rect;
+  const flip = looksAtTarget ? rect.left + rect.width / 2 < at.x + size / 2 : facing === "left";
 
   // Portal to <body>, outside the map and the app layout, so nothing can clip him or sit above him.
   return createPortal(
@@ -639,7 +660,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
           aria-label={drawerOpen ? "Ranger Ah Boy (close the zone details to use the guide; drag to move him)" : "Ranger Ah Boy: open the guide. Drag to move him."}
           title={drawerOpen ? "Close the zone details to use the guide (drag to move)" : "Ranger Ah Boy (drag to move)"}
         >
-          <RangerSprite speaking={showBubble} size={drawerOpen ? 32 : SIZE} />
+          <RangerSprite frame={frame} flip={flip} size={drawerOpen ? 34 : SIZE} />
         </button>
       </div>
     </>,
