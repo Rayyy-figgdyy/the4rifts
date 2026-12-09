@@ -1,8 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react";
 import type { DeepDive, Meta, Square } from "./types";
 import { createPortal } from "react-dom";
-import { degC, pct } from "./format";
-import { actionLabel, cooling, footfallScale, optionName } from "./impact";
+import { footfallScale, optionName } from "./impact";
 import { STARTER_CHIPS, answer, type Answer } from "./qa";
 
 // Renamed with the UrbanLens rebrand, so everyone sees the new tour once.
@@ -221,7 +220,7 @@ interface Step {
 }
 
 /**
- * Singapore eco fun facts, shown when asked for (Fun fact in the tour). Each has its source, per the team rule
+ * Singapore eco fun facts, rotating in his idle balloon. Each has its source, per the team rule
  * that every number shown keeps a record of where it came from.
  */
 const FACTS: { text: string; source: string }[] = [
@@ -250,8 +249,13 @@ const FACTS: { text: string; source: string }[] = [
     source: "European Environment Agency (~22 kg CO₂ per mature tree per year); US EPA (4.6 t CO₂ per typical car per year).",
   },
 ];
-/** His idle line. It never changes on its own: facts only appear when asked for, reactions only on a zone click. */
 const PSST = "Psst! Click me for a tour!";
+/**
+ * What he says while idle: the tour invitation alternating with the facts (Psst, fact, Psst, fact, …), one line
+ * every IDLE_MS. Time-based only; it pauses while he's dragged, during the tour and during a zone reaction.
+ */
+const IDLE_LINES: { text: string; source?: string }[] = FACTS.flatMap((f) => [{ text: PSST }, f]);
+const IDLE_MS = 13000;
 
 /** One-sentence reaction to a clicked zone, from its own numbers. */
 function reactionFor(s: Square, busy: boolean): string {
@@ -281,14 +285,13 @@ interface Props {
   onSelect: (id: string) => void;
 }
 
-type Mode = "closed" | "tour" | "tip" | "chat" | "fact";
+type Mode = "closed" | "tour" | "chat";
 
 type Message = ({ from: "user" } & Pick<Answer, "text">) | ({ from: "ranger" } & Answer);
 
 export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelect }: Props) {
   const [mode, setMode] = useState<Mode>("closed");
   const [step, setStep] = useState(0);
-  const [tip, setTip] = useState<Square | null>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [draft, setDraft] = useState("");
   const logRef = useRef<HTMLDivElement>(null);
@@ -392,7 +395,8 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
 
   // Talk bubble while idle: a reaction to the zone just clicked, otherwise rotating fun facts.
   const footfallOf = useMemo(() => footfallScale(squares), [squares]);
-  const [factIndex, setFactIndex] = useState(() => Math.floor(Math.random() * FACTS.length));
+  // Index into IDLE_LINES; 0 is the Psst line, shown on load.
+  const [idleIndex, setIdleIndex] = useState(0);
   const [reaction, setReaction] = useState<string | null>(null);
   useEffect(() => {
     if (!selected) {
@@ -415,12 +419,6 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
 
   const target = mode === "tour" && showBubble ? steps[step]?.target : undefined;
   const rect = useTargetRect(target);
-
-  const randomTip = () => {
-    if (!hotspots.length) return;
-    setTip(hotspots[Math.floor(Math.random() * hotspots.length)]);
-    setMode("tip");
-  };
 
   const onMascot = () => {
     if (mode === "tour") nextStep();
@@ -515,10 +513,17 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
 
   const talking = !open;
   const bubbleVisible = showBubble || talking;
-  const showFact = (next = false) => {
-    if (next) setFactIndex((i) => (i + 1) % FACTS.length);
-    setMode("fact");
-  };
+  // Idle rotation: only while idle (not dragged, no tour or panel, no zone reaction), on a timer only.
+  const idle = talking && !dragging && !reaction;
+  useEffect(() => {
+    if (!idle) return;
+    const t = window.setTimeout(() => setIdleIndex((i) => (i + 1) % IDLE_LINES.length), IDLE_MS);
+    return () => window.clearTimeout(t);
+  }, [idle, idleIndex]);
+  // Back from the tour, a panel or a reaction: start again on "Psst!".
+  useEffect(() => {
+    if (open || reaction) setIdleIndex(0);
+  }, [open, reaction]);
 
   // Pose: running while dragged; one pose per tour step; waving with the Psst balloon or a reaction; pointing at
   // his map while telling a fact; otherwise standing.
@@ -530,10 +535,10 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
       : tourStep
         ? TOUR_POSES[Math.min(step, TOUR_POSES.length - 1)]
         : talking
-          ? POSE.wave
-          : mode === "fact"
-            ? POSE.explain
-            : POSE.idle;
+          ? reaction || IDLE_LINES[idleIndex].text === PSST
+            ? POSE.wave
+            : POSE.explain
+          : POSE.idle;
   // During the tour he faces the part of the page each step is about.
   const looksAtTarget = tourStep && !running && rect;
   const flip = looksAtTarget ? rect.left + rect.width / 2 < at.x + size / 2 : facing === "left";
@@ -560,7 +565,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
     const ro = new ResizeObserver(update);
     ro.observe(b);
     return () => ro.disconnect();
-  }, [bubbleVisible, showBubble, at.x, at.y, mode, step, area, size, reaction, factIndex, flip, drawerOpen]);
+  }, [bubbleVisible, showBubble, at.x, at.y, mode, step, area, size, reaction, idleIndex, flip, drawerOpen]);
 
   // Portal to <body>, outside the map and the app layout, so nothing can clip him or sit above him.
   return createPortal(
@@ -587,9 +592,9 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
             }
             role="button"
             tabIndex={0}
-            aria-label={`${reaction ?? PSST} Click for the tour.`}
+            aria-label={`${reaction ?? IDLE_LINES[idleIndex].text} Click for the tour.`}
             aria-live={reaction ? "polite" : "off"}
-            title="Click for the tour"
+            title={!reaction && IDLE_LINES[idleIndex].source ? `Source: ${IDLE_LINES[idleIndex].source}` : "Click for the tour"}
             onClick={startTour}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
@@ -599,7 +604,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
             }}
           >
             <PixelTail dir={({ above: "down", below: "up", right: "left", left: "right" } as const)[place?.side ?? "above"]} />
-            <p>{reaction ?? PSST}</p>
+            <p>{reaction ?? IDLE_LINES[idleIndex].text}</p>
           </div>
         )}
         {showBubble && (
@@ -617,7 +622,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
           >
             <PixelTail dir={({ above: "down", below: "up", right: "left", left: "right" } as const)[place?.side ?? "above"]} />
             <div className="ranger-bubble-head">
-              <span className="ranger-name">{mode === "tour" ? steps[step].title : mode === "fact" ? "Fun fact" : "Ranger Ah Boy"}</span>
+              <span className="ranger-name">{mode === "tour" ? steps[step].title : "Ranger Ah Boy"}</span>
               {mode === "tour" && (
                 <span className="ranger-steps" aria-label={`Step ${step + 1} of ${steps.length}`}>
                   {steps.map((_, i) => (
@@ -653,18 +658,9 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
                       >
                         Ask me
                       </button>
-                      <button
-                        className="ranger-btn ghost"
-                        onClick={() => {
-                          finishTour();
-                          showFact();
-                        }}
-                      >
-                        Fun fact
-                      </button>
                     </>
                   )}
-                  <button className="ranger-btn" autoFocus onClick={nextStep}>
+                  <button className="ranger-btn" onClick={nextStep}>
                     {step < steps.length - 1 ? "Next" : "Done"}
                   </button>
                 </div>
@@ -723,54 +719,6 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
                     Ask
                   </button>
                 </form>
-              </>
-            )}
-
-            {mode === "fact" && (
-              <>
-                <p>{FACTS[factIndex].text}</p>
-                <p className="fact-source">Source: {FACTS[factIndex].source}</p>
-                <div className="ranger-actions">
-                  {hotspots.length > 0 && (
-                    <button className="ranger-btn ghost" onClick={randomTip}>
-                      Hotspot tip
-                    </button>
-                  )}
-                  <button className="ranger-btn" onClick={() => showFact(true)}>
-                    Another fact
-                  </button>
-                </div>
-              </>
-            )}
-
-            {mode === "tip" && tip && (
-              <>
-                <p>
-                  <b>
-                    {tip.area} · {tip.id}
-                  </b>{" "}
-                  runs at an estimated {degC(tip.tmax)} with {pct(tip.green)} greenery.
-                  {tip.recs[0] && (
-                    <>
-                      {" "}
-                      Best fix: {actionLabel(tip, tip.recs[0].option).toLowerCase()} ({cooling(tip.recs[0].air)}).
-                    </>
-                  )}
-                </p>
-                <div className="ranger-actions">
-                  <button className="ranger-btn ghost" onClick={randomTip}>
-                    Another
-                  </button>
-                  <button
-                    className="ranger-btn"
-                    onClick={() => {
-                      onSelect(tip.id);
-                      setMode("closed");
-                    }}
-                  >
-                    Show me
-                  </button>
-                </div>
               </>
             )}
           </div>
