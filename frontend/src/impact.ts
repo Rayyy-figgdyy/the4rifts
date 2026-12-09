@@ -1,5 +1,4 @@
 import type { Recommendation, Square } from "./types";
-import { busyWord, commuters, degC, pct, statusText } from "./format";
 
 export type Option = Recommendation["option"];
 
@@ -173,34 +172,6 @@ export function blueprint(s: Square, footfall: Footfall): string[] {
 }
 
 /* ------------------------------------------------------------------ Plan summary and island plan */
-
-/** Plain-text summary of one zone's plan, for pasting into an email or a doc. */
-export function planSummary(s: Square, name: string, on: Set<Option>, combined: Combined, footfall: Footfall, plan: string[]): string {
-  const picked = s.recs.filter((r) => on.has(r.option));
-  const co2 = co2PerYear(s, combined.canopyAdded);
-  const lines = [
-    `UrbanLens plan: ${name}`,
-    `Status: ${statusText(s)}`,
-    `Today: ${degC(s.tmax)} afternoon heat (goal 32°C or cooler), ${pct(s.green)} green cover (goal 50%)`,
-    `Actions: ${picked.length ? picked.map((r) => actionLabel(s, r.option)).join("; ") : "none selected"}`,
-  ];
-  if (picked.length) {
-    lines.push(
-      `After these: about ${degC(combined.tmaxAfter)} (${cooling(Math.abs(combined.air))} cooler), ${pct(combined.greenAfter)} green cover`,
-      `Carbon: +${co2.toFixed(0)} tonnes of CO₂ captured a year (${carsText(co2).replace("Like taking", "like taking")})`,
-    );
-  }
-  lines.push(
-    `Foot traffic: ${footfall.level === "None" ? "no bus stop or MRT station nearby" : `${busyWord(footfall.level)}, about ${commuters(s.foot_traffic)} commuters a weekday`}`,
-    "",
-    "Action plan:",
-    ...plan.map((p, i) => `${i + 1}. ${p}`),
-    "",
-    `Zone ID: ${s.id}. Heat and cooling figures are estimates from UrbanLens's cooling model, not site surveys.`,
-    `${CO2_SOURCE} ${CAR_SOURCE}`,
-  );
-  return lines.join("\n");
-}
 
 /** Chosen actions per zone ID: the island plan. */
 export type IslandPlan = Record<string, Option[]>;

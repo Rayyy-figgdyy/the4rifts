@@ -518,8 +518,15 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .priority-head .area-select:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 1px; }
 .priority .name .muted { font-size: 11px; }
 
-/* Drawer footer: secondary actions (copy summary, island plan, compare) */
-.mini-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+/* Drawer footer: the island plan button; small buttons also used in the left panel */
+.island-btn {
+  width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 4px; background: #fff; color: #111;
+  font-size: 13px; font-weight: 600;
+}
+.island-btn:hover:not(:disabled) { border-color: #111; }
+.island-btn.active { background: #e8f3ea; border-color: #2f6b3a; color: #1b5e2a; }
+.island-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.island-btn:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 1px; }
 .mini-btn {
   min-width: 0; padding: 7px 6px; border: 1px solid var(--border); border-radius: 4px; background: #fff; color: #111;
   font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -537,20 +544,6 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .plan-actions { display: flex; gap: 6px; margin-top: 8px; }
 .plan-actions .mini-btn:first-child { flex: 1; }
 
-/* Side-by-side zone comparison, over the map */
-.compare-backdrop { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(15, 23, 42, 0.35); padding: 16px; }
-.compare {
-  width: min(640px, 100%); max-height: 100%; overflow-y: auto; background: #fff; border-radius: 8px;
-  box-shadow: 0 8px 28px rgba(20, 30, 50, 0.3); padding: 16px;
-}
-.compare-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
-.compare-head h2 { font-family: var(--display); font-weight: 900; font-stretch: 70%; font-size: 24px; color: #111; margin: 0; }
-.compare-table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
-.compare-table th, .compare-table td { text-align: left; padding: 7px 8px 7px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
-.compare-table thead th { font-size: 14px; font-weight: 700; }
-.compare-table tbody th { font-weight: 500; color: #7b8088; width: 30%; }
-.compare-table td.win { color: #1b7a2a; font-weight: 700; }
-@media (max-width: 760px) { .compare-table { font-size: 12px; } }
 
 /* Logo in the left panel header. The source image (1280 x 720) has wide white margins; the crop box shows only
    the artwork (x 100-1175, y 195-525 of the image) so the header stays short. */
