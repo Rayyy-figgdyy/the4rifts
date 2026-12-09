@@ -261,11 +261,11 @@ const IDLE_MS = 13000;
 /** One-sentence reaction to a clicked zone, from its own numbers. */
 function reactionFor(s: Square, busy: boolean): string {
   const streetTrees = s.recs.some((r) => r.option === "street_trees");
-  const tryAction = streetTrees ? "Street trees" : s.recs[0] ? optionName(s.recs[0].option) : null;
+  const tryAction = streetTrees ? "street trees" : s.recs[0] ? optionName(s.recs[0].option).toLowerCase() : null;
   if (s.flagged && busy)
     return "Busy commuter hub! Thousands walk through here daily—adding shade near bus stops and MRT exits gives the biggest comfort boost!";
   if (s.reason === "greenery and temperature")
-    return `Hot spot alert! Concrete and wide roads trap heat here—${tryAction ? `try ticking ${tryAction} in the Action Plan to see how fast it cools!` : "there's little room left to plant, so every tree here counts!"}`;
+    return `Hotspot alert! Concrete and wide roads trap heat here—${tryAction ? `try ticking ${tryAction} in the Action Plan to see how fast it cools!` : "there's little room left to plant, so every tree here counts!"}`;
   if (s.reason === "temperature")
     return "Leafy already, but afternoons still run hot here—more tree shade over roads and pavements would help most!";
   if (s.reason === "greenery")
@@ -338,26 +338,26 @@ export function Ranger({ meta, squares, deepDives, subzones, drawerOpen, selecte
     const t = meta.targets;
     return [
       {
-        title: "Map legend",
+        title: "Map Legend",
         target: '[data-tour="modes"]',
         text: `Hello! I'm Ranger Ah Boy, your UrbanLens guide. We split Singapore into ${meta.mainland.squares} mainland 1 km² zones. Each is coloured by how it's doing: Healthy & cool, Needs more greenery (under ${t.greenery_pct_min}%), Too hot in afternoons (over ${t.tmax_mean_c_max}°C), or Needs urgent action.`,
       },
       {
-        title: "Priority squares",
+        title: "Priority Squares",
         target: '[data-tour="priority"]',
-        text: "These are the zones that need help most. Sort them by hottest, least green or most cooling from trees, and click one to zoom in.",
+        text: "These are the zones that need help most. Sort them by hottest, least green, most cooling from trees or most commuters, and click one to zoom in.",
       },
       {
-        title: "Zone action plan",
+        title: "Zone Action Plan",
         target: ".details",
         needsZone: true,
-        text: `${tourZone ? `I've opened ${tourZone.area} for you. ` : ""}Its Action Plan shows how hot and green the zone is. Tick street trees, trees on open ground or rooftop gardens, or tap AI Auto-Optimize, to test how much cooler it gets.`,
+        text: `${tourZone ? `I've opened ${tourZone.area} for you. ` : ""}Its Action Plan shows how hot and green the zone is. Tick street trees, trees on open ground or rooftop gardens, or let AI Auto-Optimize choose for you, to see how much cooler it gets.`,
       },
       {
-        title: "AI action plan",
+        title: "AI Action Plan",
         target: ".plan-footer .blueprint-btn",
         needsZone: true,
-        text: "Happy with your plan? Tap Create AI Action Plan for a 3-point plan for this zone. Click me anytime for another tour!",
+        text: "Happy with your plan? Tap Create AI Action Plan for a 3-point plan for this zone. Click me any time for another tour!",
       },
     ];
   }, [meta, tourZone]);
@@ -677,7 +677,7 @@ export function Ranger({ meta, squares, deepDives, subzones, drawerOpen, selecte
                           openChat();
                         }}
                       >
-                        Ask me
+                        Ask Me
                       </button>
                     </>
                   )}

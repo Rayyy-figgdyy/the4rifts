@@ -38,7 +38,7 @@ export function Tooltip({ square: s, x, y, rightInset = 0, subzone }: Props) {
       <table>
         <tbody>
           <tr>
-            <th>Greenery</th>
+            <th>Green cover</th>
             <td>
               {pct(s.green)}
               {greeneryNeed(s) && <div className="muted">{greeneryNeed(s)}</div>}

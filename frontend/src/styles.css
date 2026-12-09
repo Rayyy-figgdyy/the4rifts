@@ -39,9 +39,10 @@ h1 {
   font-family: var(--display); font-weight: 900; font-stretch: 70%;
   font-size: 38px; line-height: 1; letter-spacing: -0.01em; margin: 0 0 10px;
 }
-h2 { font-size: 12px; font-weight: 500; color: #7b8088; margin: 0 0 8px; }
+/* Typographic hierarchy: headings bold and dark, names semibold, key values bold, captions and notes muted regular. */
+h2 { font-size: 12px; font-weight: 700; color: #111; margin: 0 0 8px; }
 p { margin: 6px 0 0; line-height: 1.4; }
-.muted { color: #7b8088; }
+.muted { color: #7b8088; font-weight: 400; }
 .small { font-size: 12px; }
 
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -79,7 +80,7 @@ p { margin: 6px 0 0; line-height: 1.4; }
 .priority .dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
 .priority .name { flex: 1; font-weight: 600; }
 .priority .name .muted { font-weight: 400; font-size: 11px; }
-.priority .value { font-variant-numeric: tabular-nums; font-weight: 600; }
+.priority .value { font-variant-numeric: tabular-nums; font-weight: 700; }
 
 a { color: #111; }
 
@@ -121,7 +122,7 @@ a { color: #111; }
 }
 .details-status { border-left: 4px solid; padding: 4px 0 4px 9px; margin: 10px 0 4px; font-weight: 600; font-size: 14px; }
 .details-section { border-top: 1px solid var(--border); padding-top: 12px; margin-top: 12px; }
-.details-section h3 { font-size: 12px; font-weight: 500; color: #7b8088; margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
+.details-section h3 { font-size: 12px; font-weight: 700; color: #111; margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
 .target-row { margin-bottom: 10px; font-size: 13px; }
 .target-label { margin-bottom: 4px; }
 .gauge { position: relative; height: 8px; background: #f1f1ec; border-radius: 4px; margin-bottom: 4px; }
@@ -147,7 +148,7 @@ a { color: #111; }
 /* Name on the first line, greenery and temperature on the second, so both fit in a half-width pill. */
 .deep-dives li { min-width: 0; }
 .deep-dives li button { flex-direction: column; align-items: flex-start; gap: 1px; padding: 6px 9px; min-width: 0; }
-.deep-dives .name { font-weight: 700; font-size: 12px; line-height: 1.25; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.deep-dives .name { font-weight: 600; font-size: 12px; line-height: 1.25; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .deep-dives .muted { white-space: nowrap; font-size: 10.5px; line-height: 1.25; font-variant-numeric: tabular-nums; }
 .deep-dive-note { background: var(--chip-on); border-radius: 4px; padding: 8px 10px; margin-top: 8px; display: grid; gap: 4px; line-height: 1.4; }
 
@@ -518,7 +519,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .priority-head .area-select:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 1px; }
 .priority .name .muted { font-size: 11px; }
 
-/* Drawer footer: the island plan button; small buttons also used in the left panel */
+/* Drawer footer: the Island Plan button; small buttons also used in the left panel */
 .island-btn {
   width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 4px; background: #fff; color: #111;
   font-size: 13px; font-weight: 600;
@@ -536,7 +537,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .mini-btn:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 1px; }
 
-/* Island plan card in the left panel */
+/* Island Plan totals card (Your Simulated Impact) in the left panel */
 .plan-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .plan-stats > div { border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; display: flex; flex-direction: column; gap: 1px; }
 .plan-stats b { font-size: 17px; font-variant-numeric: tabular-nums; }

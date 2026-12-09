@@ -6,7 +6,7 @@ import { Sidebar, type AreaFilter } from "./Sidebar";
 import { Tooltip } from "./Tooltip";
 import { DetailsPanel } from "./DetailsPanel";
 import { footfallScale, islandImpact, type IslandPlan, type Option } from "./impact";
-import { zoneName } from "./format";
+import { tidyName, zoneName } from "./format";
 import { MapLegend } from "./MapLegend";
 import { SimBar } from "./SimBar";
 import { Ranger } from "./Ranger";
@@ -34,7 +34,7 @@ export function App() {
   const [resetViewToken, setResetViewToken] = useState(0);
   // The area chosen in the Priority squares filter, for the map to frame.
   const [focus, setFocus] = useState<{ bounds: Bounds; token: number } | null>(null);
-  // Island plan: the actions chosen per zone, summed in the left panel.
+  // Island Plan: the actions chosen per zone, summed in Your Simulated Impact (left panel).
   // Before / After: whether the map shows the simulated plan or the real data.
   const [showAfter, setShowAfter] = useState(true);
   const [islandPlan, setIslandPlan] = useState<IslandPlan>({});
@@ -48,7 +48,9 @@ export function App() {
       // Optional: without it, rows inside a town show the town name.
       fetch("data/square_subzones.json")
         .then((r) => (r.ok ? r.json() : {}))
-        .then((d: { subzones?: Record<string, string> }) => d.subzones ?? {})
+        .then((d: { subzones?: Record<string, string> }) =>
+          Object.fromEntries(Object.entries(d.subzones ?? {}).map(([id, n]) => [id, tidyName(n)])),
+        )
         .catch(() => ({})),
     ])
       .then(([squares, meta, deepDives, subzones]) => setData({ squares, meta, deepDives, subzones }))

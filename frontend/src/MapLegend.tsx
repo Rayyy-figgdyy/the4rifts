@@ -15,7 +15,7 @@ export function MapLegend({ mode }: { mode: Mode }) {
         </span>
         <span
           className="map-legend-item"
-          title="Orange: needs more greenery. Purple: too hot in afternoons. Either one goal is missed."
+          title="Orange: needs more greenery. Purple: too hot in afternoons. Each misses one of the two goals."
         >
           <i style={{ background: STATUS_COLOURS.greenery }} />
           <i style={{ background: STATUS_COLOURS.temperature }} />

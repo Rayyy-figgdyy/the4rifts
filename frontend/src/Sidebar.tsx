@@ -38,23 +38,23 @@ function parseFilter(v: string): AreaFilter {
 }
 
 const MODES: { id: Mode; label: string }[] = [
-  { id: "status", label: "Needs action" },
-  { id: "greenery", label: "Green cover" },
-  { id: "temperature", label: "Afternoon heat" },
-  { id: "canopy", label: "Tree shade" },
+  { id: "status", label: "Needs Action" },
+  { id: "greenery", label: "Green Cover" },
+  { id: "temperature", label: "Afternoon Heat" },
+  { id: "canopy", label: "Tree Shade" },
 ];
 
 type SortKey = "hottest" | "least_green" | "most_cooling" | "most_commuters";
 const SORTS: Record<SortKey, { label: string; value: (s: Square) => number; show: (s: Square) => string }> = {
   hottest: { label: "Hottest", value: (s) => -s.tmax, show: (s) => degC(s.tmax) },
-  least_green: { label: "Least green", value: (s) => s.green, show: (s) => pct(s.green) },
+  least_green: { label: "Least Green", value: (s) => s.green, show: (s) => pct(s.green) },
   most_cooling: {
-    label: "Most cooling from trees",
+    label: "Most Cooling from Trees",
     value: (s) => s.cool_to_target,
     show: (s) => `${s.cool_to_target.toFixed(1)}°C`,
   },
   // Bus and MRT taps per weekday (LTA): a stand-in for how many people on foot a cooler street would help.
-  most_commuters: { label: "Most commuters", value: (s) => -s.foot_traffic, show: (s) => `${commuters(s.foot_traffic)} a day` },
+  most_commuters: { label: "Most Commuters", value: (s) => -s.foot_traffic, show: (s) => `${commuters(s.foot_traffic)} a day` },
 };
 const LIST_LENGTH = 10;
 // Priority list: flagged mainland squares that are mostly land.
@@ -121,7 +121,7 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
           <h1>UrbanLens</h1>
         )}
         <p className="muted">
-          AI-driven greenery, heat, and carbon intelligence for a cooler, greener Singapore.
+          AI-driven greenery, heat and carbon intelligence for a cooler, greener Singapore.
         </p>
       </header>
 
@@ -138,26 +138,26 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
 
       <section className="island-plan" data-tour="island-plan">
         <h2>
-          Your simulated impact
+          Your Simulated Impact
           <InfoTip label="About your simulated impact">
-            Adds up every zone you've edited by ticking actions or using AI Auto-Optimize. Zones cooled counts edited
-            zones; the green ones on the map now meet both goals. Commuters are bus and MRT taps per weekday (LTA) in
-            those zones, a stand-in for people on foot. Estimates from our cooling model. {CO2_SOURCE} {CAR_SOURCE}
+            Totals for every zone you've edited by ticking actions or using AI Auto-Optimize. Zones "now healthy" meet both
+            goals and turn green on the map. Commuters are weekday bus and MRT taps (LTA) in those zones, a stand-in for
+            people on foot. Estimates come from our cooling model. {CO2_SOURCE} {CAR_SOURCE}
           </InfoTip>
           {impact.zones > 0 && (
             <button className="link-btn" onClick={onClearPlan}>
-              Reset simulations
+              Reset Simulations
             </button>
           )}
         </h2>
         {impact.zones === 0 ? (
-          <p className="muted small">Tick actions in a zone, or tap AI Auto-Optimize, and the totals appear here.</p>
+          <p className="muted small">Tick actions in a zone, or use AI Auto-Optimize, and the totals appear here.</p>
         ) : (
           <>
             <div className="plan-stats" aria-live="polite">
               <div>
                 <b>{impact.zones}</b>
-                <span>zones cooled</span>
+                <span>zones improved</span>
               </div>
               <div>
                 <b>{impact.carbonT.toFixed(0)} t</b>
@@ -169,19 +169,19 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
               </div>
             </div>
             <p className="muted small">
-              {impact.reachTargets} now meet both goals (green on the map). {carsText(impact.carbonT)}.
+              {impact.reachTargets} now healthy (green on the map). {carsText(impact.carbonT)}.
             </p>
           </>
         )}
         <div className="plan-actions">
           <button className="mini-btn" disabled={eligible.length === 0} onClick={() => onPlanAll(eligible.map((s) => s.id))}>
-            Simulate all {eligible.length} flagged zones
+            Simulate All {eligible.length} Flagged Zones
           </button>
         </div>
       </section>
 
       <section data-tour="modes">
-        <h2>Map view</h2>
+        <h2>Map View</h2>
         <div className="segmented" role="radiogroup">
           {MODES.map((x) => (
             <button key={x.id} role="radio" aria-checked={mode === x.id} className={mode === x.id ? "active" : ""} onClick={() => onMode(x.id)}>
@@ -195,9 +195,9 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
       {deepDives.length > 0 && (
         <section data-tour="deep-dives">
           <h2>
-            Deep dives{" "}
+            Deep Dives{" "}
             <a className="tiny" href={DOC_URL} target="_blank" rel="noopener">
-              Full write-up
+              Full Write-Up
             </a>
           </h2>
           <ul className="deep-dives">
@@ -231,16 +231,16 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
 
       <section data-tour="priority">
         <h2 className="priority-head">
-          Priority squares
+          Priority Squares
           <InfoTip>
             All Singapore: the most urgent zone in each town. A region or town: its own most urgent zones, named by
-            neighbourhood. Flagged mainland zones that are mostly land; offshore islands are flagged but not listed.
-            {sort === "most_cooling" && " Cooling: estimated change in daily high if the square reached 50% greenery with trees."}
-            {sort === "most_commuters" && " Commuters: bus and MRT taps per weekday (LTA), a stand-in for people on foot."}
+            neighbourhood. The list covers flagged mainland zones that are mostly land; offshore islands are flagged but not listed.
+            {sort === "most_cooling" && " Most Cooling from Trees: estimated drop in afternoon heat if the zone reached 50% green cover with trees."}
+            {sort === "most_commuters" && " Most Commuters: weekday bus and MRT taps (LTA), a stand-in for people on foot."}
           </InfoTip>
           <select
             className="area-select"
-            aria-label="Show priority squares for"
+            aria-label="Show Priority Squares for"
             value={filterValue(area)}
             onChange={(e) => chooseArea(parseFilter(e.target.value))}
           >

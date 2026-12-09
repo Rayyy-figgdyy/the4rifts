@@ -4,6 +4,12 @@ export const pct = (v: number) => `${v.toFixed(1)}%`;
 /** One decimal, or two within 0.1°C of the 32°C target so a miss never reads as "32.0°C". */
 export const degC = (v: number) => `${v.toFixed(Math.abs(v - 32) < 0.1 ? 2 : 1)}°C`;
 
+/** Lower-cases small joining words in a place name ("National University Of S'pore" → "National University of S'pore"). */
+export function tidyName(name: string): string {
+  const small = new Set(["of", "the", "and", "at", "on"]);
+  return name.split(" ").map((w, i) => (i > 0 && small.has(w.toLowerCase()) ? w.toLowerCase() : w)).join(" ");
+}
+
 /** Zone ID → neighbourhood (URA subzone) name, from square_subzones.json. */
 export type Subzones = Record<string, string>;
 
@@ -30,8 +36,8 @@ export function statusText(s: Square): string {
   }
 }
 
-/** "Needs +25% more greenery" (percentage points short of the 50% goal), or null if it's green enough. */
-export const greeneryNeed = (s: Square) => (s.green_gap > 0 ? `Needs +${s.green_gap.toFixed(0)}% more greenery` : null);
+/** "Needs 25% more green cover" (percentage points short of the 50% goal), or null if it's green enough. */
+export const greeneryNeed = (s: Square) => (s.green_gap > 0 ? `Needs ${s.green_gap.toFixed(0)}% more green cover` : null);
 
 /** "1.8°C hotter than our 32°C healthy goal", or null if it's cool enough. */
 export const heatOver = (s: Square) => (s.temp_gap > 0 ? `${s.temp_gap.toFixed(1)}°C hotter than our 32°C healthy goal` : null);
@@ -51,6 +57,6 @@ export function zoneSummary(s: Square): string {
   if (s.temp_gap > 0)
     return `This neighbourhood is green enough, but still ${s.temp_gap.toFixed(1)}°C hotter than our healthy goal: more tree shade would cool it for ${who}.`;
   if (s.green_gap > 0)
-    return `This neighbourhood stays cool enough, but needs +${s.green_gap.toFixed(0)}% more greenery to reach our 50% goal.`;
+    return `This neighbourhood stays cool enough, but needs ${s.green_gap.toFixed(0)}% more green cover to reach our 50% goal.`;
   return "This neighbourhood is healthy and cool: it meets both our heat and greenery goals, so the job is to protect its trees.";
 }

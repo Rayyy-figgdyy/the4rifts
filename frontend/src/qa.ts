@@ -112,7 +112,7 @@ function rankSquares(metric: Metric, n: number, squares: Square[], names: Subzon
   if (!top.length) return { text: within ? `I couldn't find mainland squares in ${within} to rank.` : "I couldn't find squares to rank." };
   const where = within ? ` in ${within}` : "";
   const lines = top.map((s, i) => `${i + 1}. ${zoneName(s, names)}: ${show(s)}`).join("\n");
-  const note = metric === "cooling" ? "\nCooling: how much cooler the afternoons would get if the zone reached 50% greenery with trees." : "";
+  const note = metric === "cooling" ? "\nCooling: how much cooler afternoons would get if the zone reached 50% green cover with trees." : "";
   const count = top.length === 1 ? "" : `${top.length} `;
   return { text: `The ${title(count, top.length === 1 ? "square" : "squares")}${where}:\n${lines}${note}`, picks: top.slice(0, 5) };
 }
@@ -144,7 +144,7 @@ function aboutSquare(s: Square, meta: Meta, names?: Subzones): Answer {
   const t = meta.targets;
   return {
     text:
-      `${zoneName(s, names)}: ${statusText(s).toLowerCase()}. ${pct(s.green)} greenery (goal ${t.greenery_pct_min}%), afternoon heat ${degC(s.tmax)}${heatOver(s) ? `, ${heatOver(s)}` : ` (goal ${t.tmax_mean_c_max}°C or cooler)`}, tree shade ${pct(s.canopy)}. ` +
+      `${zoneName(s, names)}: ${statusText(s).toLowerCase()}. ${pct(s.green)} green cover (goal ${t.greenery_pct_min}%), afternoon heat ${degC(s.tmax)}${heatOver(s) ? `, ${heatOver(s)}` : ` (goal ${t.tmax_mean_c_max}°C or cooler)`}, tree shade ${pct(s.canopy)}. ` +
       `Its trees capture about ${co2PerYear(s, s.canopy).toFixed(0)} tonnes of carbon a year.` +
       (top && s.flagged ? ` Best fix: ${actionLabel(s, top.option).toLowerCase()} (${cooling(top.air)}).` : ""),
     picks: [s],
@@ -166,11 +166,11 @@ function aboutAreaInner(a: AreaStats, metric: Metric | null, q: string, data: Qa
   const hottest = [...a.squares].sort((x, y) => y.tmax - x.tmax)[0];
   const flaggedText = a.flagged === n && n > 1 ? `all ${n} are flagged` : a.flagged === 0 ? "none is flagged" : `${a.flagged} ${a.flagged === 1 ? "is" : "are"} flagged`;
   const line = `${a.area} has ${n} square${n === 1 ? "" : "s"} (by main planning area); ${flaggedText}.`;
-  if (metric === "green" || metric === "leastGreen") return { text: `${a.area} averages ${pct(a.green)} greenery and ${pct(a.canopy)} tree shade across its zones (goal: 50% greenery). ${line}`, picks: [...a.squares].sort((x, y) => x.green - y.green).slice(0, 2), chips: [`Least green squares in ${a.area}`] };
-  if (metric === "canopy") return { text: `${a.area} averages ${pct(a.canopy)} tree shade and ${pct(a.green)} greenery. ${line}`, picks: [...a.squares].sort((x, y) => x.canopy - y.canopy).slice(0, 2) };
+  if (metric === "green" || metric === "leastGreen") return { text: `${a.area} averages ${pct(a.green)} green cover and ${pct(a.canopy)} tree shade across its zones (goal: 50% green cover). ${line}`, picks: [...a.squares].sort((x, y) => x.green - y.green).slice(0, 2), chips: [`Least green squares in ${a.area}`] };
+  if (metric === "canopy") return { text: `${a.area} averages ${pct(a.canopy)} tree shade and ${pct(a.green)} green cover. ${line}`, picks: [...a.squares].sort((x, y) => x.canopy - y.canopy).slice(0, 2) };
   if (metric === "hot" || metric === "cool") return { text: `${a.area}'s zones average ${degC(a.tmax)} afternoon heat; the hottest is ${squareLine(hottest, data.subzones)}. ${line}`, picks: [hottest], chips: [`Hottest squares in ${a.area}`] };
   return {
-    text: `${line} Averages: ${pct(a.green)} greenery, ${pct(a.canopy)} tree shade, ${degC(a.tmax)} afternoon heat. Hottest: ${squareLine(hottest, data.subzones)}.`,
+    text: `${line} Averages: ${pct(a.green)} green cover, ${pct(a.canopy)} tree shade, ${degC(a.tmax)} afternoon heat. Hottest: ${squareLine(hottest, data.subzones)}.`,
     picks: [hottest],
     chips: [`Hottest squares in ${a.area}`, `How green is ${a.area}?`],
   };
@@ -187,7 +187,7 @@ const TOPICS: Topic[] = [
     answer: ({ meta }) => {
       const m = meta.mainland;
       return {
-        text: `A square is flagged if it misses either target: greenery under ${meta.targets.greenery_pct_min}% or an estimated daily high above ${meta.targets.tmax_mean_c_max}°C. ${m.flagged_squares} of ${m.squares} mainland squares are flagged: ${m.flagged_greenery_only} for greenery only, ${m.flagged_temperature_only} for temperature only, ${m.flagged_both} for both.`,
+        text: `A square is flagged if it misses either target: green cover under ${meta.targets.greenery_pct_min}% or estimated afternoon heat above ${meta.targets.tmax_mean_c_max}°C. ${m.flagged_squares} of ${m.squares} mainland squares are flagged: ${m.flagged_greenery_only} for greenery only, ${m.flagged_temperature_only} for temperature only, ${m.flagged_both} for both.`,
         chips: ["Hottest squares", "Which area is least green?"],
       };
     },
@@ -195,7 +195,7 @@ const TOPICS: Topic[] = [
   {
     match: (q) => (has(q, "temperature", "temp", "hot", "heat", "daily high") && has(q, "how", "estimated", "estimate", "measured", "calculated", "accurate", "where")) || has(q, "landsat", "nea"),
     answer: () => ({
-      text: "The daily high is an estimate, not a measurement. It starts from NEA stations' 2023 mean daily maximum, spread across the island, then adds a local adjustment from satellite surface temperature: 0.35°C of air per 1°C of surface, calibrated on a One-North study, capped at ±3°C.",
+      text: "Afternoon heat is an estimate, not a measurement. It starts from NEA stations' 2023 mean daily maximum, spread across the island, then adds a local adjustment from satellite surface temperature: 0.35°C of air per 1°C of surface, calibrated on a One-North study, capped at ±3°C.",
       chips: ["How accurate is the cooling model?"],
     }),
   },
@@ -207,11 +207,11 @@ const TOPICS: Topic[] = [
   },
   {
     match: (q) => has(q, "canopy") && has(q, "how", "measured", "calculated", "what"),
-    answer: ({ meta }) => ({ text: `Tree canopy % comes from our Phase 4 model: ${meta.sources.tree_canopy}. It counts tree cover only, not grass.` }),
+    answer: ({ meta }) => ({ text: `Tree shade % comes from our tree shade model: ${meta.sources.tree_canopy}. It counts tree cover only, not grass.` }),
   },
   {
     match: (q) => has(q, "greenery", "green") && has(q, "how", "measured", "calculated", "counted", "what counts"),
-    answer: ({ meta }) => ({ text: `Greenery % is the share of each square's land that's green in satellite imagery: ${meta.sources.greenery}. Water stays in the land area, so reservoirs lower a square's greenery %. Green walls can't be seen from above.` }),
+    answer: ({ meta }) => ({ text: `Green cover is the share of each square's land that's green in satellite images: ${meta.sources.greenery}. Water stays in the land area, so reservoirs lower a square's green cover %. Green walls can't be seen from above.` }),
   },
   {
     match: (q) => has(q, "co2", "carbon", "sequestration", "sequestered", "emissions"),
@@ -219,11 +219,11 @@ const TOPICS: Topic[] = [
   },
   {
     match: (q) => has(q, "footfall", "foot traffic", "exposure", "crowd exposure"),
-    answer: () => ({ text: "Crowd exposure is how many people pass through a zone, from bus and MRT taps per weekday (LTA). No public pedestrian counts exist, so it stands in for people on foot. Zones with a stop or station are split into thirds: Low, Medium, High; zones with none count as Low." }),
+    answer: () => ({ text: "Crowd exposure is how many people pass through a zone, from bus and MRT taps per weekday (LTA). No public pedestrian counts exist, so it stands in for people on foot. Zones with a stop or station are split into thirds: Quiet, Busy and Very busy; zones with none count as Quiet." }),
   },
   {
     match: (q) => has(q, "recommendation", "recommendations", "intervention", "interventions", "simulate", "simulation", "rooftop", "street trees", "what can", "fix", "options"),
-    answer: () => ({ text: "For each square we rank street trees, trees on open ground and rooftop gardens by estimated cooling from the cooling model. Open a zone and tick actions in the checklist to see green cover, afternoon peak and carbon absorbed update together; the plan turns green once it meets a target. Green walls count towards greenery but can't be estimated from satellites." }),
+    answer: () => ({ text: "For each square we rank street trees, trees on open ground and rooftop gardens by estimated cooling from the cooling model. Open a zone and tick actions in the checklist to see green cover, afternoon heat and carbon captured update together; the plan card turns green once it meets a target. AI Auto-Optimize ticks the least-effort combination for you. Green walls count towards greenery but can't be estimated from satellites." }),
   },
   {
     match: (q) => has(q, "offshore", "island", "islands"),
@@ -231,15 +231,15 @@ const TOPICS: Topic[] = [
   },
   {
     match: (q) => has(q, "water", "reservoir", "reservoirs"),
-    answer: () => ({ text: "Water stays in each square's land area, so reservoirs and rivers lower greenery %. The details panel shows water % so a low score caused by a reservoir is explained." }),
+    answer: () => ({ text: "Water stays in each square's land area, so reservoirs and rivers lower green cover %. The Zone Data & Simulator tab shows water % so a low score caused by a reservoir is explained." }),
   },
   {
     match: (q) => has(q, "live", "right now", "now", "today", "wbgt"),
     answer: () => ({ text: "Open any zone and its Zone Data & Simulator tab shows live air temperature, feels-like heat (NEA's heat stress reading) and humidity from the nearest NEA station. Flags use the long-term baseline, not live readings." }),
   },
   {
-    match: (q) => has(q, "blueprint"),
-    answer: () => ({ text: "The cooling blueprint in each square's panel is a 3-point plan built with fixed rules from the square's roads, roof area, building heights and footfall, ranked with the cooling model's estimates." }),
+    match: (q) => has(q, "blueprint", "ai action plan", "action plan"),
+    answer: () => ({ text: "The AI Action Plan in each zone's Action Plan tab is a 3-point plan built with fixed rules from the zone's roads, roof area, building heights and foot traffic, ranked with the cooling model's estimates. No chatbot is involved." }),
   },
   {
     match: (q) => has(q, "data", "source", "sources", "date", "dates", "when", "updated"),
@@ -251,7 +251,7 @@ const TOPICS: Topic[] = [
   {
     match: (q) => has(q, "this app", "this map", "what is this", "urbanlens", "who", "about", "purpose", "why"),
     answer: ({ meta }) => ({
-      text: `UrbanLens splits Singapore into 1 km² zones and flags the ones that miss our targets (at least ${meta.targets.greenery_pct_min}% greenery, daily high at most ${meta.targets.tmax_mean_c_max}°C), to show where greening would cool the city most. Built for HackRift.`,
+      text: `UrbanLens splits Singapore into 1 km² zones and flags the ones that miss our targets (at least ${meta.targets.greenery_pct_min}% green cover, afternoon heat of ${meta.targets.tmax_mean_c_max}°C or cooler), to show where greening would cool the city most. Built for HackRift.`,
       chips: STARTER_CHIPS.slice(0, 3),
     }),
   },
@@ -315,7 +315,7 @@ export function answer(question: string, data: QaData): Answer {
 
   // 6. Island-wide numbers.
   if (has(q, "island", "singapore", "overall", "average", "total")) {
-    return { text: `Island-wide greenery is ${meta.island.greenery_pct}% (all ${squares.length} squares, water included) and the estimated mean daily high is ${degC(meta.island.tmax_est_c)}. ${meta.mainland.flagged_squares} of ${meta.mainland.squares} mainland squares are flagged.` };
+    return { text: `Island-wide green cover is ${meta.island.greenery_pct}% (all ${squares.length} squares, water included) and the estimated mean daily high is ${degC(meta.island.tmax_est_c)}. ${meta.mainland.flagged_squares} of ${meta.mainland.squares} mainland squares are flagged.` };
   }
 
   const topic = TOPICS.find((t) => t.match(q));

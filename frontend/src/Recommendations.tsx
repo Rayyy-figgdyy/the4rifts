@@ -6,7 +6,7 @@ import { actionLabel, carsText, co2PerYear, cooling, optionName, type Combined, 
 
 const HOW: Record<Recommendation["option"], string> = {
   street_trees:
-    "Shade along both sides of main roads and one side of minor roads (12 m / 6 m of canopy per km), less where roads are already shaded.",
+    "Shade along both sides of main roads and one side of minor roads (12 m / 6 m of tree shade per km), less where roads are already shaded.",
   open_ground_trees:
     "Plant trees on half the square's open grass and bare ground, leaving the rest for fields and paths. Trees on existing grass don't raise greenery %, but they cool.",
   rooftop_gardens:
@@ -19,9 +19,9 @@ const HOW: Record<Recommendation["option"], string> = {
  * Rooftop gardens: many building owners, structural load checks and waterproofing.
  */
 const EFFORT: Record<Recommendation["option"], { tag: string; tone: "easy" | "mid" | "hard"; why: string }> = {
-  open_ground_trees: { tag: "Quick win", tone: "easy", why: "Public open land, no utilities or owners to work around." },
+  open_ground_trees: { tag: "Quick Win", tone: "easy", why: "Public open land, no utilities or owners to work around." },
   street_trees: { tag: "Moderate", tone: "mid", why: "Needs roadside planting space clear of underground services, and traffic management while planting." },
-  rooftop_gardens: { tag: "High effort", tone: "hard", why: "Involves many building owners, structural load checks and waterproofing." },
+  rooftop_gardens: { tag: "High Effort", tone: "hard", why: "Involves many building owners, structural load checks and waterproofing." },
 };
 
 /** "Adds +6.4% shade & greenery", "Adds +2.7% shade, +0.2% greenery" or "Adds +8.9% greenery". */
@@ -43,7 +43,7 @@ export function ActionChecklist({ s, on, onToggle }: Omit<Props, "combined">) {
   if (!s.recs.length) {
     return (
       <section className="details-section">
-        <StepHeading n={2}>Action checklist</StepHeading>
+        <StepHeading n={2}>Action Checklist</StepHeading>
         <p className="small">{s.rec_summary}</p>
       </section>
     );
@@ -55,10 +55,10 @@ export function ActionChecklist({ s, on, onToggle }: Omit<Props, "combined">) {
         n={2}
         tip="Tick the actions to include in your plan. Cooling estimates come from the cooling model, averaged over the whole 1 km² zone; the amounts that fit are rough assumptions, not a site survey. Ranked by estimated cooling. Green walls also add greenery, but satellites can't see them, so they aren't estimated."
       >
-        Action checklist
+        Action Checklist
       </StepHeading>
       <div className="top-action">
-        <span className="top-action-label">Top action</span>
+        <span className="top-action-label">Top Action</span>
         {actionLabel(s, top.option)} <b>({cooling(top.air)})</b>
       </div>
 
@@ -97,11 +97,11 @@ export function PlanCard({ s, on, combined }: Omit<Props, "onToggle">) {
   const co2Added = co2PerYear(s, combined.canopyAdded);
   const heatMet = combined.tmaxAfter <= 32;
   const greenMet = combined.greenAfter >= 50;
-  const met = heatMet && greenMet ? "Both targets met" : heatMet ? "Target met: ≤32°C" : greenMet ? "Target met: 50% green" : "";
+  const met = heatMet && greenMet ? "Both Targets Met" : heatMet ? "Target Met: ≤32°C" : greenMet ? "Target Met: 50% Green" : "";
   return (
     <div className={`rec-total${met ? " met" : ""}`} aria-live="polite">
       <div className="rec-total-head">
-        Your selected plan
+        Your Selected Plan
         <span className="rec-total-count">
           {on.size === 0 ? "nothing ticked" : `${on.size} of ${s.recs.length} actions`}
         </span>
@@ -126,7 +126,7 @@ export function PlanCard({ s, on, combined }: Omit<Props, "onToggle">) {
         </div>
         <div>
           <span>Carbon captured</span>
-          <b>+{co2Added.toFixed(0)} tonnes/yr</b>
+          <b>+{co2Added.toFixed(0)} t CO₂/yr</b>
           <small>{co2Added > 0 ? carsText(co2Added) : "from new trees"}</small>
         </div>
       </div>
