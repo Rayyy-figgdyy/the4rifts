@@ -8,6 +8,7 @@ import { InfoTip } from "./InfoTip";
 import { StepHeading } from "./StepHeading";
 import { GreenHeatScatter, ImpactBreakdown } from "./Charts";
 import { CitizenImpact, comfortOf } from "./CitizenImpact";
+import { AIRFLOW_LABEL, type Airflow } from "./airflow";
 import { heatLabel, squareAtTime, timeOffset, type TimeOfDay } from "./timeOfDay";
 import { CAR_SOURCE, CO2_SOURCE, blueprint, carsText, co2PerYear, combine, optimizePlan, type Footfall, type Optimized, type Option } from "./impact";
 
@@ -25,6 +26,8 @@ interface Props {
   subzone?: string;
   /** Simulation: the actions recorded for this zone once the user edits them (undefined until then), and a setter (null removes it). */
   plan: { saved?: Option[]; set: (options: Option[] | null) => void };
+  /** Breeze and airflow for this zone (estimate from geography and building cover). */
+  airflow?: Airflow;
   /** Time of day for the temperatures shown (the data's own values are the 2 PM peak). */
   time: TimeOfDay;
   /** The ticked actions just made the zone Shaded & Comfortable (from High Heat Exposure or Moderate Warmth). */
@@ -40,7 +43,7 @@ type Tab = "plan" | "data";
  * holds the details: the greenery slider, live weather and the conditions table with sources.
  * The header and tab bar stay pinned at the top; the tab stays chosen while you click between zones.
  */
-export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footfall, name, subzone, plan, time, onCheer, onClose }: Props) {
+export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footfall, name, subzone, plan, time, airflow, onCheer, onClose }: Props) {
   const [tab, setTab] = useState<Tab>("plan");
   const scroller = useRef<HTMLElement>(null);
   // New zone: back to the top of the drawer.
@@ -150,7 +153,7 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
 
       {tab === "plan" ? (
         <div role="tabpanel" id="panel-plan" aria-labelledby="tab-plan">
-          <ActionPlanTab s={view} time={time} footfall={footfall} deepDive={deepDive} on={on} onToggle={toggle} onApply={apply} combined={combined} plan={plan} />
+          <ActionPlanTab s={view} time={time} airflow={airflow} footfall={footfall} deepDive={deepDive} on={on} onToggle={toggle} onApply={apply} combined={combined} plan={plan} />
         </div>
       ) : (
         <div role="tabpanel" id="panel-data" aria-labelledby="tab-data">
@@ -158,7 +161,7 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
           <ImpactBreakdown s={view} on={on} combined={combined} />
           <GreenHeatScatter squares={squares} s={view} combined={combined} time={time} />
           <Live centre={centre} />
-          <Conditions s={s} meta={meta} />
+          <Conditions s={view} meta={meta} airflow={airflow} heatLabel={heatLabel(time)} />
           <Methodology meta={meta} />
         </div>
       )}
@@ -178,9 +181,11 @@ function ActionPlanTab({
   combined,
   plan: simPlan,
   time,
+  airflow,
 }: {
   s: Square;
   time: TimeOfDay;
+  airflow?: Airflow;
   plan: Props["plan"];
   footfall: Footfall;
   deepDive?: DeepDive;
@@ -271,7 +276,7 @@ function ActionPlanTab({
 
       <ActionChecklist s={s} on={on} onToggle={onToggle} />
 
-      <CitizenImpact s={s} combined={combined} time={time} />
+      <CitizenImpact s={s} combined={combined} time={time} airflow={airflow} on={on} />
 
       {planShown && (
         <section className="details-section" ref={planRef}>
@@ -483,7 +488,7 @@ function Live({ centre }: { centre: [number, number] }) {
       <h3>
         Right Now <span className="live-dot" aria-hidden />
         <InfoTip>
-          Live readings from the nearest NEA weather station, via data.gov.sg. Feels-like heat is NEA's heat stress
+          Live readings from the nearest NEA weather station, via data.gov.sg. Heat stress is NEA's heat stress
           reading (called WBGT, wet-bulb globe temperature), which combines temperature, humidity, sun and wind. The zone's status uses long-term averages,
           not these readings.
         </InfoTip>
@@ -496,7 +501,7 @@ function Live({ centre }: { centre: [number, number] }) {
             <LiveTile label="Air temperature" value={data.temperature && `${data.temperature.value.toFixed(1)}°C`} reading={data.temperature} />
             <LiveTile label="Humidity" value={data.humidity && `${Math.round(data.humidity.value)}%`} reading={data.humidity} />
             <LiveTile
-              label="Feels-like heat"
+              label="Heat stress (NEA)"
               value={data.heatStress && (data.heatStress.level || `${data.heatStress.value.toFixed(1)}°C`)}
               sub={data.heatStress?.level ? `${data.heatStress.value.toFixed(1)}°C` : undefined}
               reading={data.heatStress}
@@ -544,9 +549,18 @@ function congestion(s: Square): string {
   return `${level} · ${Math.round(share * 100)}% of main roads slow`;
 }
 
-function Conditions({ s, meta }: { s: Square; meta: Meta }) {
+function Conditions({ s, meta, airflow, heatLabel: heatName }: { s: Square; meta: Meta; airflow?: Airflow; heatLabel: string }) {
   const d = meta.data_dates;
   const rows: [string, string, string][] = [
+    ...(airflow
+      ? ([
+          [
+            "Feels Like",
+            `${degC(s.tmax)} (Feels like ${degC(s.tmax + airflow.bonus)} · ${AIRFLOW_LABEL[airflow.level]})`,
+            `${heatName} with the breeze. ${airflow.why}. Estimate from geography and building cover, not a wind measurement.`,
+          ],
+        ] as [string, string, string][])
+      : []),
     ["Tree shade", pct(s.canopy), meta.sources.tree_canopy],
     ["Water", pct(s.water), "Satellite land cover; counts against green cover"],
     ["Building cover", `${pct(s.buildings)} of the land`, "Overture Maps building footprints"],

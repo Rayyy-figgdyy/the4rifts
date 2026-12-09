@@ -206,6 +206,12 @@ const TOPICS: Topic[] = [
     }),
   },
   {
+    match: (q) => has(q, "wind", "breeze", "airflow", "air flow", "feels like", "ventilation"),
+    answer: () => ({
+      text: "Each zone gets a breeze rating from geography and building cover: Good Sea Breeze near the coast or open water (feels 0.8 to 1.2°C cooler), Moderate Breeze inland with room between buildings (0.3 to 0.6°C), and Blocked Airflow in dense inland zones (no relief, heat lingers). Street Trees or Open Ground Trees in a blocked zone open green corridors that ease it slightly. It's an estimate, not a wind measurement; see Feels Like in a zone's Everyday Citizen Impact.",
+    }),
+  },
+  {
     match: (q) => has(q, "accurate", "accuracy", "error", "reliable", "model", "ai", "machine learning", "lightgbm"),
     answer: () => ({
       text: "The cooling model (LightGBM) predicts each square's surface temperature with a mean error of 0.98°C (R² 0.86) when tested on 4 × 4 km blocks it never saw. The tree canopy model explains 69% of the variation per 10 m pixel (R² 0.69).",
