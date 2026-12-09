@@ -809,9 +809,9 @@ h2, .details-section h3, .step-h, .optimize-title, .compare-head h2 {
 .tooltip { border-radius: 16px; background: var(--glass-strong); }
 .map-legend { border-radius: 999px; }
 .time-caption { border-radius: 999px; }
-/* Pinned headers and footers inside the panels: a little more opaque, so scrolled content stays readable under them. */
+/* Pinned headers and footers inside the panels: nearly opaque (95%), so text scrolling under them never shows through. */
 .sidebar > header, .details-top, .plan-footer {
-  background: var(--glass-strong);
+  background: rgba(255, 255, 255, 0.95);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
 }
