@@ -220,7 +220,7 @@ function ActionPlanTab({
   }, [s.id]);
   const modal = useMemo(() => {
     if (!modalOpen) return null;
-    const rec = optimizePlan(s, footfall);
+    const rec = optimizePlan(s, footfall, project);
     const picked = new Set(rec.options);
     const after = project(picked);
     const breezeBefore = airflow ? breezeWith(airflow, new Set()).bonus : 0;
@@ -312,7 +312,7 @@ function ActionPlanTab({
         </div>
       </section>
 
-      <AutoOptimize s={s} footfall={footfall} on={on} onApply={onApply} />
+      <AutoOptimize s={s} footfall={footfall} on={on} onApply={onApply} project={project} />
 
       <ActionChecklist s={s} on={on} onToggle={onToggle} />
 
@@ -382,12 +382,25 @@ function ActionPlanTab({
  * AI Auto-Optimize: picks the least-effort actions that reach both targets (see optimizePlan), ticks them, and says
  * why in a sentence or two. The explanation clears when the user changes the ticks by hand, since it no longer matches.
  */
-function AutoOptimize({ s, footfall, on, onApply }: { s: Square; footfall: Footfall; on: Set<Option>; onApply: (options: Option[]) => void }) {
+function AutoOptimize({
+  s,
+  footfall,
+  on,
+  onApply,
+  project,
+}: {
+  s: Square;
+  footfall: Footfall;
+  on: Set<Option>;
+  onApply: (options: Option[]) => void;
+  /** Scores actions at the hour chosen on the map, like the plan card. */
+  project: (options: Set<Option>) => Combined;
+}) {
   const [result, setResult] = useState<Optimized | null>(null);
   const stillMatches = result && result.options.length === on.size && result.options.every((o) => on.has(o));
   const cardRef = useRef<HTMLDivElement>(null);
   const run = () => {
-    const r = optimizePlan(s, footfall);
+    const r = optimizePlan(s, footfall, project);
     setResult(r);
     onApply(r.options);
   };

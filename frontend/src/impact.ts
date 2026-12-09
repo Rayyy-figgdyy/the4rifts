@@ -262,9 +262,10 @@ export interface Optimized {
  * feasible actions (at most three, so at most seven), scores each with the cooling model's estimates (`combine`),
  * keeps those that reach both targets, and takes the one with the lowest total effort (ties: more cooling).
  * If nothing reaches both, it takes every action and says so. Fixed rules over model outputs; no language model.
+ * `evaluate` scores a set of actions; the drawer passes its own, so plans are judged at the hour chosen on the map.
  */
-export function optimizePlan(s: Square, footfall: Footfall): Optimized {
-  if (meetsBoth(combine(s, new Set()))) {
+export function optimizePlan(s: Square, footfall: Footfall, evaluate: (options: Set<Option>) => Combined = (o) => combine(s, o)): Optimized {
+  if (meetsBoth(evaluate(new Set()))) {
     const summary = `Nothing needed here: this zone already has ${s.green.toFixed(0)}% green cover and ${degC(s.tmax)} heat. The best move is protecting its ${s.canopy.toFixed(0)}% tree shade.`;
     return { options: [], meetsBoth: true, reasons: [], summary, text: summary };
   }
@@ -276,7 +277,7 @@ export function optimizePlan(s: Square, footfall: Footfall): Optimized {
   let best: { options: Option[]; c: Combined; effort: number } | null = null;
   for (let mask = 1; mask < 1 << all.length; mask++) {
     const options = all.filter((_, i) => mask & (1 << i));
-    const c = combine(s, new Set(options));
+    const c = evaluate(new Set(options));
     if (!meetsBoth(c)) continue;
     const effort = options.reduce((t, o) => t + EFFORT_RANK[o], 0);
     if (!best || effort < best.effort || (effort === best.effort && Math.abs(c.air) > Math.abs(best.c.air))) best = { options, c, effort };
@@ -284,7 +285,7 @@ export function optimizePlan(s: Square, footfall: Footfall): Optimized {
   const reached = best !== null;
   // Easiest first, so the list reads in the order a planner would start.
   const options = [...(best ? best.options : all)].sort((a, b) => EFFORT_RANK[a] - EFFORT_RANK[b]);
-  const c = best ? best.c : combine(s, new Set(all));
+  const c = best ? best.c : evaluate(new Set(all));
 
   const busy = s.bus_stops + s.train_stations > 0 && (footfall.level === "High" || footfall.level === "Medium");
   const why = (o: Option): string => {

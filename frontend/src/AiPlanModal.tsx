@@ -69,9 +69,9 @@ export function AiPlanModal({ zone, readings, reasons, outcome, takeaway, canApp
               <span className="ai-reading-label">{r.label}</span>
               <span className="ai-reading-values">
                 <span className="ai-before">{r.before}</span>
-                <span aria-hidden="true" className="ai-arrow">
-                  →
-                </span>
+                <svg className="ai-arrow" width="14" height="10" viewBox="0 0 14 10" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M1 5h11M8.5 1.5 12 5l-3.5 3.5" />
+                </svg>
                 <span className="sr-only">to</span>
                 <b className={r.ok ? "ok" : ""}>{r.after}</b>
               </span>
