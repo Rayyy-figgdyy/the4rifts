@@ -47,7 +47,7 @@ export function CitizenImpact({ s, combined, time }: { s: Square; combined: Comb
         Everyday Citizen Impact
         <InfoTip label="About everyday citizen impact">
           Shade is the share of the zone's land under tree shade (satellite tree cover), a stand-in for shade along
-          walkways; street trees and trees on open ground add to it. Comfort uses the zone's estimated heat at the time chosen on the map: over
+          walkways; Street Trees and Open Ground Trees add to it. Comfort uses the zone's estimated heat at the time chosen on the map: over
           33°C is High Heat Exposure, 32–33°C Moderate Warmth, 32°C or cooler Shaded &amp; Comfortable. Commuters are weekday
           bus and MRT taps (LTA).
         </InfoTip>

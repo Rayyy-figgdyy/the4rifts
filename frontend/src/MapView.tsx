@@ -289,12 +289,34 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, resetV
         // the coastline (focusOnSingapore), so the lines follow the land like the fill.
         paint: { "line-color": "rgba(255, 255, 255, 0.55)", "line-width": 1 },
       }, beforeLabels);
+      // Hovered square: a light, thin outline, so the selected square (below) always stands out more.
+      m.addLayer({
+        id: "squares-hover",
+        type: "line",
+        source: "squares",
+        paint: {
+          "line-color": "rgba(15, 23, 42, 0.45)",
+          "line-width": 1.5,
+          "line-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 1, 0],
+        },
+      }, beforeLabels);
+      // Selected square: a 3 px deep charcoal border over a 5 px white line, which leaves a 1 px white halo on each
+      // side, so it reads clearly on green, orange, red and pale tiles alike.
+      m.addLayer({
+        id: "squares-selected-halo",
+        type: "line",
+        source: "squares",
+        filter: ["==", ["get", "id"], ""],
+        paint: { "line-color": "#ffffff", "line-width": 5, "line-opacity": 0.95 },
+        layout: { "line-join": "round" },
+      }, beforeLabels);
       m.addLayer({
         id: "squares-selected",
         type: "line",
         source: "squares",
         filter: ["==", ["get", "id"], ""],
-        paint: { "line-color": "#111", "line-width": 3 },
+        paint: { "line-color": "#0f172a", "line-width": 3 },
+        layout: { "line-join": "round" },
       }, beforeLabels);
 
       const focus: FocusOptions = {
@@ -422,7 +444,9 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, resetV
     const m = map.current;
     if (!m) return;
     const apply = () => {
-      m.setFilter("squares-selected", ["==", ["get", "id"], selectedId ?? ""]);
+      const only = ["==", ["get", "id"], selectedId ?? ""] as maplibregl.FilterSpecification;
+      m.setFilter("squares-selected", only);
+      m.setFilter("squares-selected-halo", only);
       if (!selectedId) return;
       const f = squares.features.find((x) => x.properties.id === selectedId);
       if (!f) return;

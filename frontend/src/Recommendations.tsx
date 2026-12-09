@@ -8,9 +8,9 @@ const HOW: Record<Recommendation["option"], string> = {
   street_trees:
     "Shade along both sides of main roads and one side of minor roads (12 m / 6 m of tree shade per km), less where roads are already shaded.",
   open_ground_trees:
-    "Plant trees on half the square's open grass and bare ground, leaving the rest for fields and paths. Trees on existing grass don't raise greenery %, but they cool.",
+    "Plant trees on half the zone's open grass and bare ground, leaving the rest for fields and paths. Trees on existing grass don't raise green cover %, but they cool.",
   rooftop_gardens:
-    "Green 30% of the roof area. Counts towards the 50% target; cooling seen from above is small, and the model misses the cooling inside the building.",
+    "Green 30% of the zone's roof space. Counts towards the 50% target; cooling seen from above is small, and the model misses the cooling inside the building.",
 };
 
 /**
@@ -79,7 +79,7 @@ export function ActionChecklist({ s, on, onToggle }: Omit<Props, "combined">) {
               </span>
               <span className="rec-cool">{cooling(r.air)}</span>
             </label>
-            <InfoTip label={`How ${optionName(r.option).toLowerCase()} is estimated`}>
+            <InfoTip label={`How ${optionName(r.option)} is estimated`}>
               {HOW[r.option]} Upper estimate: {r.air_upper.toFixed(2)}°C. Effort: {EFFORT[r.option].tag.toLowerCase()}, since{" "}
               {EFFORT[r.option].why.charAt(0).toLowerCase() + EFFORT[r.option].why.slice(1)}
             </InfoTip>

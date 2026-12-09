@@ -11,7 +11,7 @@ export type Option = Recommendation["option"];
  */
 export const CO2_T_PER_HA_CANOPY = (0.28 * 44) / 12 * 10;
 export const CO2_SOURCE =
-  "Trees only, at 0.28 kg carbon per m² of tree cover per year (Nowak et al. 2013, US urban average; no Singapore per-area rate found). Grass and rooftop gardens are left out.";
+  "Trees only, at 0.28 kg carbon per m² of tree cover per year (Nowak et al. 2013, US urban average; no Singapore per-area rate found). Grass and Rooftop Gardens are left out.";
 
 /** CO₂ from a typical passenger car, tonnes per year (US EPA, "Greenhouse Gas Emissions from a Typical Passenger Vehicle"). */
 export const CAR_T_CO2_PER_YEAR = 4.6;
@@ -38,6 +38,18 @@ export const cooling = (v: number) => (Math.abs(v) < 0.005 ? "<0.01°C" : `${v.t
 
 /** Roof area in hectares (building footprint % of the square's land). */
 export const roofHa = (s: Square) => pointsToHa(s, s.buildings);
+
+/** A standard football pitch (105 × 68 m) is about 0.71 hectares, so 1 hectare ≈ 1.4 football fields. */
+export const footballFields = (ha: number) => Math.round(ha * 1.4);
+
+/** Plain-English area: "23 hectares (~32 football fields)", "under 1 hectare (~1 football field)". */
+export function areaText(ha: number): string {
+  const fields = footballFields(ha);
+  const fieldText = fields < 1 ? "less than 1 football field" : `~${fields.toLocaleString("en-SG")} football field${fields === 1 ? "" : "s"}`;
+  if (ha < 1) return `under 1 hectare (${fieldText})`;
+  const n = Math.round(ha);
+  return `${n.toLocaleString("en-SG")} hectare${n === 1 ? "" : "s"} (${fieldText})`;
+}
 
 export interface Combined {
   air: number;
@@ -103,21 +115,24 @@ export function footfallScale(squares: Square[]): (s: Square) => Footfall {
 }
 
 const OPTION_NAMES: Record<Option, string> = {
-  street_trees: "Street trees",
-  open_ground_trees: "Trees on open ground",
-  rooftop_gardens: "Rooftop gardens",
+  street_trees: "Street Trees",
+  open_ground_trees: "Open Ground Trees",
+  rooftop_gardens: "Rooftop Gardens",
 };
 export const optionName = (o: Option) => OPTION_NAMES[o];
 
-/** The option with how much of it fits in the square, e.g. "Street trees along 9 km of roads". */
+/** Road length in plain words: "9 km", or "under 1 km" for short stretches. */
+const kmText = (km: number) => (km < 0.5 ? "under 1 km" : `${Math.round(km)} km`);
+
+/** The option with how much of it fits in the square, e.g. "Street Trees along 9 km of roads". */
 export function actionLabel(s: Square, o: Option): string {
   switch (o) {
     case "street_trees":
-      return `Street trees along ${streetRoadKm(s).toFixed(0)} km of roads`;
+      return `Street Trees along ${kmText(streetRoadKm(s))} of roads`;
     case "open_ground_trees":
-      return "Trees on half the open ground";
+      return "Open Ground Trees on half the open land";
     case "rooftop_gardens":
-      return `Rooftop gardens on 30% of ${roofHa(s).toFixed(0)} ha of roofs`;
+      return `Rooftop Gardens on 30% of ${areaText(roofHa(s))} of roof space`;
   }
 }
 
@@ -134,12 +149,12 @@ export function blueprint(s: Square, footfall: Footfall): string[] {
 
   if (!s.flagged) {
     out.push(
-      `Meets both targets. Protect the existing ${s.canopy.toFixed(0)}% tree shade${top ? `; optional extra: ${actionLabel(s, top.option).toLowerCase()} (${cooling(Math.abs(top.air))} cooler)` : ""}.`,
+      `Meets both targets. Protect the existing ${s.canopy.toFixed(0)}% tree shade${top ? `; optional extra: ${actionLabel(s, top.option)} (${cooling(Math.abs(top.air))} cooler)` : ""}.`,
     );
   } else if (!top) {
     out.push(`Little room for new greenery: protect the existing ${s.canopy.toFixed(0)}% tree shade and add green walls where buildings allow.`);
   } else {
-    out.push(`Start with ${actionLabel(s, top.option).toLowerCase()}: it cools afternoons by ${cooling(Math.abs(top.air))} and adds ${gain(top)}.`);
+    out.push(`Start with ${actionLabel(s, top.option)}: it cools afternoons by ${cooling(Math.abs(top.air))} and adds ${gain(top)}.`);
   }
 
   const shade =
@@ -153,11 +168,11 @@ export function blueprint(s: Square, footfall: Footfall): string[] {
   const roof = s.recs.find((r) => r.option === "rooftop_gardens");
   if (roof && s.green_gap > 0 && top?.option !== "rooftop_gardens") {
     out.push(
-      `Add ${actionLabel(s, "rooftop_gardens").toLowerCase()} for +${roof.green.toFixed(1)}% green cover towards the 50% target${s.building_height && s.building_height >= 20 ? `; with buildings averaging ${s.building_height.toFixed(0)} m, also consider green walls` : ""}.`,
+      `Add ${actionLabel(s, "rooftop_gardens")} for +${roof.green.toFixed(1)}% green cover towards the 50% target${s.building_height && s.building_height >= 20 ? `; with buildings averaging ${s.building_height.toFixed(0)} m, also consider green walls` : ""}.`,
     );
   } else if (s.flagged && rest.length) {
     const next = rest[0];
-    out.push(`Then ${actionLabel(s, next.option).toLowerCase()}: another ${cooling(Math.abs(next.air))} of cooling.`);
+    out.push(`Then ${actionLabel(s, next.option)}: another ${cooling(Math.abs(next.air))} of cooling.`);
   } else if (s.flagged && s.recs.length) {
     out.push(
       s.rec_tmax_after <= 32 && s.rec_green_after >= 50
@@ -221,11 +236,24 @@ export const EFFORT_RANK: Record<Option, number> = { open_ground_trees: 1, stree
 /** Both targets met: green cover at least 50% and afternoon heat 32°C or cooler. */
 export const meetsBoth = (c: Combined) => c.tmaxAfter <= 32 && c.greenAfter >= 50;
 
+/** One line of the Auto-Optimize rationale: a chosen action and why it fits this zone. */
+export interface OptimizedReason {
+  option: Option;
+  title: string;
+  text: string;
+}
+
 export interface Optimized {
   options: Option[];
   /** The chosen actions bring the zone to both targets. */
   meetsBoth: boolean;
-  /** One or two sentences on why these actions, from the zone's roads and buildings. */
+  /** One short line per chosen action, from the zone's roads and buildings. */
+  reasons: OptimizedReason[];
+  /** What the plan reaches when it meets both goals, or a note when there is nothing to choose. */
+  summary?: string;
+  /** When even every action falls short: the closest estimate. */
+  shortfall?: string;
+  /** Everything above as one plain sentence (screen readers, chat). */
   text: string;
 }
 
@@ -237,19 +265,13 @@ export interface Optimized {
  */
 export function optimizePlan(s: Square, footfall: Footfall): Optimized {
   if (meetsBoth(combine(s, new Set()))) {
-    return {
-      options: [],
-      meetsBoth: true,
-      text: `Nothing needed here: this zone already has ${s.green.toFixed(0)}% green cover and ${degC(s.tmax)} afternoons. The best move is protecting its ${s.canopy.toFixed(0)}% tree shade.`,
-    };
+    const summary = `Nothing needed here: this zone already has ${s.green.toFixed(0)}% green cover and ${degC(s.tmax)} heat. The best move is protecting its ${s.canopy.toFixed(0)}% tree shade.`;
+    return { options: [], meetsBoth: true, reasons: [], summary, text: summary };
   }
   const all = s.recs.map((r) => r.option);
   if (all.length === 0) {
-    return {
-      options: [],
-      meetsBoth: false,
-      text: "No new greenery fits in this zone, so there is nothing to optimise. Roofs and walls may still allow small gains.",
-    };
+    const summary = "No new greenery fits in this zone, so there is nothing to optimise. Roofs and walls may still allow small gains.";
+    return { options: [], meetsBoth: false, reasons: [], summary, text: summary };
   }
   let best: { options: Option[]; c: Combined; effort: number } | null = null;
   for (let mask = 1; mask < 1 << all.length; mask++) {
@@ -260,26 +282,31 @@ export function optimizePlan(s: Square, footfall: Footfall): Optimized {
     if (!best || effort < best.effort || (effort === best.effort && Math.abs(c.air) > Math.abs(best.c.air))) best = { options, c, effort };
   }
   const reached = best !== null;
-  const options = best ? best.options : all;
+  // Easiest first, so the list reads in the order a planner would start.
+  const options = [...(best ? best.options : all)].sort((a, b) => EFFORT_RANK[a] - EFFORT_RANK[b]);
   const c = best ? best.c : combine(s, new Set(all));
 
   const busy = s.bus_stops + s.train_stations > 0 && (footfall.level === "High" || footfall.level === "Medium");
-  const reason = (o: Option): string => {
+  const why = (o: Option): string => {
     switch (o) {
       case "open_ground_trees":
-        return "it needs no road works or building owners";
+        return "Quickest win: needs no roadworks or building permits.";
       case "street_trees":
-        return `${streetRoadKm(s).toFixed(0)} km of main and minor roads leave room for shade${busy ? " along the walks to its bus stops and stations" : ""}`;
+        return `Shades ${kmText(streetRoadKm(s))} of roads${busy ? ", including the walks to bus stops and MRT stations" : ""}.`;
       case "rooftop_gardens":
-        return `buildings cover ${s.buildings.toFixed(0)}% of the land${s.building_height ? ` (${s.building_height.toFixed(0)} m on average)` : ""}, about ${roofHa(s).toFixed(0)} ha of roofs`;
+        return `Greens 30% of ${areaText(roofHa(s))} of roof space; buildings cover ${s.buildings.toFixed(0)}% of the land.`;
     }
   };
-  const chosen = options.map((o) => `${optionName(o).toLowerCase()} because ${reason(o)}`);
-  const left = all.filter((o) => !options.includes(o)).map((o) => optionName(o).toLowerCase());
-  const first = `Chose ${chosen.join(", plus ")}.`;
-  const short = [c.greenAfter < 50 && "50% green", c.tmaxAfter > 32 && "32°C"].filter(Boolean).join(" and ");
-  const second = reached
-    ? `${options.length > 1 ? "Together they bring" : "This brings"} the zone to about ${degC(c.tmaxAfter)} and ${c.greenAfter.toFixed(0)}% green, the least effort that reaches both goals${left.length ? `, so ${left.join(" and ")} are left out` : ""}.`
-    : `Even with every action the zone reaches about ${degC(c.tmaxAfter)} and ${c.greenAfter.toFixed(0)}% green, still short of the ${short} goal, so this is the closest estimate; green walls could add a little more.`;
-  return { options, meetsBoth: reached, text: `${first} ${second}` };
+  const reasons = options.map((o) => ({ option: o, title: optionName(o), text: why(o) }));
+  const left = all.filter((o) => !options.includes(o)).map(optionName);
+  const summary = reached
+    ? `Reaches about ${degC(c.tmaxAfter)} and ${c.greenAfter.toFixed(0)}% green, the least effort that meets both goals${left.length ? ` (${left.join(" and ")} not needed)` : ""}.`
+    : undefined;
+  // Say which goal is still missed, so the green-walls hint fits the gap.
+  const tooHot = c.tmaxAfter > 32;
+  const tooBare = c.greenAfter < 50;
+  const hint = tooHot && tooBare ? "green walls can cool it and add green cover" : tooHot ? "green walls can cool it further" : "green walls can add more green cover";
+  const shortfall = reached ? undefined : `Reaches ${degC(c.tmaxAfter)} and ${c.greenAfter.toFixed(0)}% green (${hint}).`;
+  const text = [...reasons.map((r) => `${r.title}: ${r.text}`), summary ?? `Closest estimate: ${shortfall}`].join(" ");
+  return { options, meetsBoth: reached, reasons, summary, shortfall, text };
 }
