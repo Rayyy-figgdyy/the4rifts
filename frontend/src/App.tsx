@@ -7,6 +7,7 @@ import { Tooltip } from "./Tooltip";
 import { DetailsPanel } from "./DetailsPanel";
 import { footfallScale } from "./impact";
 import { Ranger } from "./Ranger";
+import { ErrorBoundary } from "./ErrorBoundary";
 
 /** Width the open details drawer covers on the right of the map (drawer + gap for the zoom buttons). */
 const DRAWER_INSET = 456;
@@ -81,24 +82,40 @@ export function App() {
           <Tooltip square={hover.square} x={hover.x} y={hover.y} rightInset={selected ? DRAWER_INSET : 0} />
         )}
         {selected && (
-          <DetailsPanel
-            square={selected.square}
-            centre={selected.centre}
-            meta={data.meta}
-            deepDive={data.deepDives.find((d) => d.focus === selected.square.id)}
-            footfall={footfallOf(selected.square)}
-            onClose={() => setSelectedId(null)}
-          />
+          // Keyed by zone, so a drawer error only affects that zone and opening another zone starts fresh.
+          <ErrorBoundary
+            key={selected.square.id}
+            name="the zone drawer"
+            fallback={() => (
+              <aside className="details details-error" role="alert">
+                <p>Sorry, something went wrong showing this zone.</p>
+                <button className="blueprint-btn" onClick={() => setSelectedId(null)}>
+                  Close
+                </button>
+              </aside>
+            )}
+          >
+            <DetailsPanel
+              square={selected.square}
+              centre={selected.centre}
+              meta={data.meta}
+              deepDive={data.deepDives.find((d) => d.focus === selected.square.id)}
+              footfall={footfallOf(selected.square)}
+              onClose={() => setSelectedId(null)}
+            />
+          </ErrorBoundary>
         )}
       </main>
-      <Ranger
-        meta={data.meta}
-        squares={squareList}
-        deepDives={data.deepDives}
-        drawerOpen={Boolean(selected)}
-        selected={selected?.square ?? null}
-        onSelect={setSelectedId}
-      />
+      <ErrorBoundary name="Ranger Ah Boy" fallback={() => null}>
+        <Ranger
+          meta={data.meta}
+          squares={squareList}
+          deepDives={data.deepDives}
+          drawerOpen={Boolean(selected)}
+          selected={selected?.square ?? null}
+          onSelect={setSelectedId}
+        />
+      </ErrorBoundary>
     </div>
   );
 }
