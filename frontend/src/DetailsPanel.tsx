@@ -65,7 +65,11 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
   // With actions ticked the zone counts as planned, so at night it cools the faster Island Plan way (see timeOfDay.ts).
   const shiftNow = view.tmax - s.tmax;
   const shiftAfter = on.size > 0 ? timeOffset(combinedBase.greenAfter, time, true) : shiftNow;
-  const combined = useMemo(() => ({ ...combinedBase, tmaxAfter: combinedBase.tmaxAfter + (shiftAfter - shiftNow) }), [combinedBase, shiftAfter, shiftNow]);
+  // The cooling shown ("air") is the full drop from this time's reading, so at night it includes the faster cool-down too.
+  const combined = useMemo(() => {
+    const tmaxAfter = combinedBase.tmaxAfter + (shiftAfter - shiftNow);
+    return { ...combinedBase, tmaxAfter, air: tmaxAfter - view.tmax };
+  }, [combinedBase, shiftAfter, shiftNow, view.tmax]);
   const toggle = (o: Option) => {
     quiet.current = false;
     const next = new Set(on);
