@@ -60,7 +60,7 @@ const MAX_WATER = 50;
 
 export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite, onSatellite, selectedId, onSelect, subzones, onArea, impact, onPlanAll, onClearPlan }: Props) {
   const [sort, setSort] = useState<SortKey>("hottest");
-  // The logo file (public/urbanlens-logo.png); the text title shows if it is missing.
+  // The logo file (public/urbanlens-logo.jpg); the text title shows if it is missing.
   const [logoOk, setLogoOk] = useState(true);
   const [area, setArea] = useState<AreaFilter>({ kind: "all" });
   const eligible = useMemo(
@@ -111,7 +111,7 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
         {logoOk ? (
           <h1 className="brand">
             <span className="brand-crop">
-              <img src="urbanlens-logo.png" alt="UrbanLens" onError={() => setLogoOk(false)} />
+              <img src="urbanlens-logo.jpg" alt="UrbanLens" onError={() => setLogoOk(false)} />
             </span>
           </h1>
         ) : (

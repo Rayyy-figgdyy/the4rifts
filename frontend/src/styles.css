@@ -552,8 +552,8 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .compare-table td.win { color: #1b7a2a; font-weight: 700; }
 @media (max-width: 760px) { .compare-table { font-size: 12px; } }
 
-/* Logo in the left panel header. The source image (1024 x 576) has wide white margins; the crop box shows only
-   the artwork (x 80-935, y 160-415 of the image) so the header stays short. */
+/* Logo in the left panel header. The source image (1280 x 720) has wide white margins; the crop box shows only
+   the artwork (x 100-1175, y 195-525 of the image) so the header stays short. */
 .sidebar h1.brand { margin: 0 0 8px; font-size: 0; line-height: 0; }
-.brand-crop { display: block; width: 100%; aspect-ratio: 855 / 255; overflow: hidden; }
-.brand-crop img { display: block; width: 119.8%; max-width: none; margin-left: -9.4%; margin-top: -18.7%; }
+.brand-crop { display: block; width: 100%; aspect-ratio: 1075 / 330; overflow: hidden; }
+.brand-crop img { display: block; width: 119.07%; max-width: none; margin-left: -9.3%; margin-top: -18.14%; }
