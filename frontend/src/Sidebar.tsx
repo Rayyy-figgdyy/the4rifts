@@ -121,7 +121,7 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
         <h2>
           Priority squares
           <InfoTip>
-            Flagged mainland squares that are mostly land. Offshore islands (dashed outline) are flagged but not listed.
+            Flagged mainland squares that are mostly land. Offshore islands are flagged but not listed.
             {sort === "most_cooling" && " Cooling: estimated change in daily high if the square reached 50% greenery with trees."}
           </InfoTip>
         </h2>
