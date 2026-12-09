@@ -282,14 +282,17 @@ interface Props {
   drawerOpen: boolean;
   /** The zone whose drawer is open, for his reaction. */
   selected: Square | null;
-  onSelect: (id: string) => void;
+  /** Open a zone's drawer, or close it with null. */
+  onSelect: (id: string | null) => void;
+  /** Fly the map back to the whole-island view. */
+  onResetView: () => void;
 }
 
 type Mode = "closed" | "tour" | "chat";
 
 type Message = ({ from: "user" } & Pick<Answer, "text">) | ({ from: "ranger" } & Answer);
 
-export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelect }: Props) {
+export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelect, onResetView }: Props) {
   const [mode, setMode] = useState<Mode>("closed");
   const [step, setStep] = useState(0);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -357,15 +360,30 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
   }, [meta, tourZone]);
 
   /** Go to a tour step, opening a zone first if the step is about the zone drawer. */
+  // The zone the tour opened itself, if any, so Done can close it without touching a zone the user chose.
+  const tourOpened = useRef<string | null>(null);
   const goToStep = (n: number) => {
-    if (steps[n]?.needsZone && !selected && tourZone) onSelect(tourZone.id);
+    if (steps[n]?.needsZone && !selected && tourZone) {
+      tourOpened.current = tourZone.id;
+      onSelect(tourZone.id);
+    }
     setStep(n);
   };
   const startTour = () => {
     goToStep(0);
     setMode("tour");
   };
-  const nextStep = () => (step < steps.length - 1 ? goToStep(step + 1) : finishTour());
+  /**
+   * Done on the last step: end the tour, close the zone the tour opened (a zone the user opened stays), and
+   * fly back to the whole island. Ranger Ah Boy then goes back to his idle "Psst!" and fun-fact rotation.
+   */
+  const completeTour = () => {
+    finishTour();
+    if (tourOpened.current && selected?.id === tourOpened.current) onSelect(null);
+    tourOpened.current = null;
+    onResetView();
+  };
+  const nextStep = () => (step < steps.length - 1 ? goToStep(step + 1) : completeTour());
 
   // First visit in this browser session: start the tour.
   useEffect(() => {

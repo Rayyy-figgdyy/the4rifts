@@ -26,6 +26,7 @@ export function App() {
   const [mode, setMode] = useState<Mode>("status");
   const [showSatellite, setShowSatellite] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [resetViewToken, setResetViewToken] = useState(0);
   const [hover, setHover] = useState<{ square: Square; x: number; y: number } | null>(null);
 
   useEffect(() => {
@@ -75,6 +76,7 @@ export function App() {
           mode={mode}
           showSatellite={showSatellite}
           selectedId={selectedId}
+          resetViewToken={resetViewToken}
           onHover={(square, x, y) => setHover(square ? { square, x, y } : null)}
           onSelect={setSelectedId}
         />
@@ -114,6 +116,7 @@ export function App() {
           drawerOpen={Boolean(selected)}
           selected={selected?.square ?? null}
           onSelect={setSelectedId}
+          onResetView={() => setResetViewToken((n) => n + 1)}
         />
       </ErrorBoundary>
     </div>

@@ -498,8 +498,8 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .ranger-bubble .ranger-btn:active { transform: translate(2px, 2px); box-shadow: none; }
 .ranger-bubble button, .ranger-bubble input, .ranger-mascot { -webkit-tap-highlight-color: transparent; }
 .ranger-bubble button:focus, .ranger-bubble [role="button"]:focus, .ranger-mascot:focus { outline: none; }
-.ranger-bubble .ranger-btn:focus-visible { box-shadow: 3px 3px 0 #2f6b3a, 0 0 0 0 transparent; transform: translate(-1px, -1px); }
-.ranger-bubble .ranger-btn.ghost:focus-visible { box-shadow: 3px 3px 0 #2f6b3a; }
+/* Keyboard focus: the same single dark pixel shadow, lifted 1 px and a little deeper (no coloured ring). */
+.ranger-bubble .ranger-btn:focus-visible, .ranger-bubble .ranger-btn.ghost:focus-visible { box-shadow: 3px 3px 0 #111827; transform: translate(-1px, -1px); }
 .ranger-bubble .ranger-x:focus-visible { color: #2f6b3a; }
 .ranger-mascot:focus-visible { filter: drop-shadow(0 0 0 #2f6b3a) drop-shadow(2px 2px 0 #2f6b3a); }
 .ranger-bubble.ranger-talk:focus-visible { outline: none; box-shadow:
