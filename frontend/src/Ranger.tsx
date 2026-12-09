@@ -792,6 +792,13 @@ function useTargetRect(selector?: string) {
         return;
       }
       const r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) {
+        // Hidden (e.g. the sidebar tucked away under a narrow window's open drawer): nothing to highlight.
+        last = "";
+        setRect(null);
+        frame = requestAnimationFrame(tick);
+        return;
+      }
       const key = `${r.left},${r.top},${r.width},${r.height}`;
       if (key !== last) {
         last = key;

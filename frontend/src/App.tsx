@@ -8,6 +8,8 @@ import { DetailsPanel } from "./DetailsPanel";
 import { footfallScale, islandImpact, type IslandPlan, type Option } from "./impact";
 import { zoneName } from "./format";
 import { CompareModal } from "./CompareModal";
+import { MapLegend } from "./MapLegend";
+import { SimBar } from "./SimBar";
 import { Ranger } from "./Ranger";
 import { ErrorBoundary } from "./ErrorBoundary";
 
@@ -21,6 +23,7 @@ function centreOf(ring: number[][]): [number, number] {
 }
 
 type Data = { squares: FeatureCollection<Polygon, Square>; meta: Meta; deepDives: DeepDive[]; subzones: Record<string, string> };
+const NO_IDS: string[] = [];
 type Bounds = [[number, number], [number, number]];
 
 export function App() {
@@ -33,6 +36,8 @@ export function App() {
   // The area chosen in the Priority squares filter, for the map to frame.
   const [focus, setFocus] = useState<{ bounds: Bounds; token: number } | null>(null);
   // Island plan: the actions chosen per zone, summed in the left panel.
+  // Before / After: whether the map shows the simulated plan or the real data.
+  const [showAfter, setShowAfter] = useState(true);
   const [islandPlan, setIslandPlan] = useState<IslandPlan>({});
   // Side-by-side comparison: the zone pinned first, and the open pair.
   const [pinnedId, setPinnedId] = useState<string | null>(null);
@@ -65,15 +70,18 @@ export function App() {
   }, [data, selectedId]);
 
   const impact = useMemo(() => islandImpact(squareList, islandPlan), [squareList, islandPlan]);
-  const setZonePlan = (id: string, options: Option[] | null) =>
+  const setZonePlan = (id: string, options: Option[] | null) => {
+    setShowAfter(true); // a new edit shows its effect
     setIslandPlan((cur) => {
       const next = { ...cur };
       if (options === null) delete next[id];
       else next[id] = options;
       return next;
     });
+  };
   /** Add every given zone with all of its recommended actions (zones with none are skipped). */
-  const planAll = (ids: string[]) =>
+  const planAll = (ids: string[]) => {
+    setShowAfter(true);
     setIslandPlan((cur) => {
       const next = { ...cur };
       const byId = new Map(squareList.map((s) => [s.id, s]));
@@ -83,6 +91,7 @@ export function App() {
       }
       return next;
     });
+  };
   const nameOf = (s: Square) => zoneName(s, data?.subzones);
 
   /** Frame a region or town (its mainland zones' bounding box), or go back to the whole island. */
@@ -116,7 +125,7 @@ export function App() {
   if (!data) return <div className="loading">Loading map data…</div>;
 
   return (
-    <div className="app">
+    <div className={`app${selected ? " drawer-open" : ""}`}>
       <Sidebar
         squares={data.squares.features.map((f) => f.properties)}
         meta={data.meta}
@@ -142,10 +151,12 @@ export function App() {
           selectedId={selectedId}
           resetViewToken={resetViewToken}
           focus={focus}
-          healthyIds={impact.healthyIds}
+          healthyIds={showAfter ? impact.healthyIds : NO_IDS}
           onHover={(square, x, y) => setHover(square ? { square, x, y } : null)}
           onSelect={setSelectedId}
         />
+        <MapLegend mode={mode} />
+        <SimBar impact={impact} after={showAfter} onAfter={setShowAfter} drawerOpen={Boolean(selected)} />
         {hover && hover.square.id !== selectedId && (
           <Tooltip square={hover.square} x={hover.x} y={hover.y} rightInset={selected ? DRAWER_INSET : 0} subzone={data.subzones[hover.square.id]} />
         )}

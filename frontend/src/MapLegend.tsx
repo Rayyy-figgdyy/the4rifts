@@ -1,0 +1,46 @@
+import type { Mode } from "./types";
+import { SCALES, STATUS_COLOURS, gradientCss } from "./colours";
+
+/**
+ * Compact legend pill over the bottom-left of the map. In the default view it shows the square colours in three
+ * plain groups; in the other views it shows that view's colour scale. The full legend stays in the left panel.
+ */
+export function MapLegend({ mode }: { mode: Mode }) {
+  if (mode === "status") {
+    return (
+      <div className="map-legend" role="group" aria-label="Map legend">
+        <span className="map-legend-item">
+          <i style={{ background: STATUS_COLOURS[""] }} />
+          Target met <span className="muted">(≤32°C &amp; ≥50% green)</span>
+        </span>
+        <span
+          className="map-legend-item"
+          title="Orange: needs more greenery. Purple: too hot in afternoons. Either one goal is missed."
+        >
+          <i style={{ background: STATUS_COLOURS.greenery }} />
+          <i style={{ background: STATUS_COLOURS.temperature }} />
+          One goal missed
+        </span>
+        <span className="map-legend-item">
+          <i style={{ background: STATUS_COLOURS["greenery and temperature"] }} />
+          Priority hotspot <span className="muted">(both missed)</span>
+        </span>
+      </div>
+    );
+  }
+  const scale = SCALES[mode];
+  const min = scale.stops[0][0];
+  const max = scale.stops[scale.stops.length - 1][0];
+  return (
+    <div className="map-legend" role="group" aria-label="Map legend">
+      <span className="map-legend-item">{scale.title}</span>
+      <span className="map-legend-item">
+        {min}
+        {scale.unit}
+        <b className="map-legend-bar" style={{ background: gradientCss(scale.stops) }} />
+        {max}
+        {scale.unit}
+      </span>
+    </div>
+  );
+}

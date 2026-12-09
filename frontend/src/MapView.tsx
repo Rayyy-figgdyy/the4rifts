@@ -157,11 +157,15 @@ async function focusOnSingapore(m: maplibregl.Map, o: FocusOptions) {
   }
 }
 
-/** Screen space covered by the floating sidebar (desktop only; on phones it sits below the map). */
+/**
+ * Screen space covered by the floating sidebar (desktop only; on phones it sits below the map) and the open drawer.
+ * Under 1024 px the sidebar hides while the drawer is open (styles.css), so its space is free for the map then.
+ */
 function insets(m: maplibregl.Map, drawerOpen = false) {
   const wide = m.getContainer().clientWidth > 760 && window.innerWidth > 760;
+  const sidebarShown = wide && !(window.innerWidth < 1024 && drawerOpen);
   return {
-    left: wide ? 352 + 24 : 24,
+    left: sidebarShown ? 352 + 24 : 24,
     right: wide && drawerOpen ? 456 + 24 : 56,
     top: 24,
     bottom: 32,
@@ -202,9 +206,10 @@ function lockToSingapore(m: maplibregl.Map, refit: boolean) {
 
 const fitIsland = (m: maplibregl.Map, duration = 0) => m.fitBounds(ISLAND, { padding: fitPadding(m), duration });
 
-/** Bottom-right button that re-centres Singapore, like lepak's fit-to-bounds button. */
+/** Button under the zoom buttons: flies back to the whole island and lets the app clear the open zone. */
 class ResetControl {
   private box?: HTMLDivElement;
+  constructor(private onReset: () => void) {}
   onAdd(m: maplibregl.Map) {
     const box = document.createElement("div");
     box.className = "maplibregl-ctrl maplibregl-ctrl-group";
@@ -216,7 +221,10 @@ class ResetControl {
     b.innerHTML =
       '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' +
       '<path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>';
-    b.onclick = () => fitIsland(m, 700);
+    b.onclick = () => {
+      fitIsland(m, 700);
+      this.onReset();
+    };
     box.appendChild(b);
     this.box = box;
     return box;
@@ -252,7 +260,7 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, resetV
     });
     map.current = m;
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-    m.addControl(new ResetControl(), "bottom-right");
+    m.addControl(new ResetControl(() => callbacks.current.onSelect(null)), "top-right");
     lockToSingapore(m, true);
     const onResize = () => lockToSingapore(m, false);
     m.on("resize", onResize);
