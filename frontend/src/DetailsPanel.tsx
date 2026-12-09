@@ -29,10 +29,17 @@ export function DetailsPanel({ square: s, centre, meta, deepDive, footfall, onCl
   const [tab, setTab] = useState<Tab>("plan");
   const scroller = useRef<HTMLElement>(null);
   // New zone: back to the top of the drawer.
-  useEffect(() => scroller.current?.scrollTo({ top: 0 }), [s.id]);
+  // Effects here use block bodies so they never return a value: React 19 calls any non-undefined return value
+  // as the clean-up when the drawer unmounts, and scrollTo() now returns a Promise in Chromium. Returning it
+  // crashed the whole app (blank screen) when the drawer was closed.
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: 0 });
+  }, [s.id]);
   // Ticked actions; all on by default, reset when another zone is opened.
   const [on, setOn] = useState<Set<Option>>(() => new Set(s.recs.map((r) => r.option)));
-  useEffect(() => setOn(new Set(s.recs.map((r) => r.option))), [s]);
+  useEffect(() => {
+    setOn(new Set(s.recs.map((r) => r.option)));
+  }, [s]);
   const combined = useMemo(() => combine(s, on), [s, on]);
   const toggle = (o: Option) =>
     setOn((cur) => {
@@ -111,7 +118,9 @@ function ActionPlanTab({
   combined: ReturnType<typeof combine>;
 }) {
   const [planShown, setPlanShown] = useState(false);
-  useEffect(() => setPlanShown(false), [s.id]);
+  useEffect(() => {
+    setPlanShown(false);
+  }, [s.id]);
   const plan = useMemo(() => blueprint(s, footfall), [s, footfall]);
   const planRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -237,7 +246,9 @@ function Simulation({ s, meta }: { s: Square; meta: Meta }) {
   const maxStep = steps.filter((x) => x <= Math.max(s.sim_room, 0)).length - 1;
   const defaultStep = Math.max(0, Math.min(maxStep, steps.findIndex((x) => x >= s.green_gap)));
   const [i, setI] = useState(defaultStep);
-  useEffect(() => setI(defaultStep), [s.id, defaultStep]);
+  useEffect(() => {
+    setI(defaultStep);
+  }, [s.id, defaultStep]);
   const heading = (
     <h3>
       What if we add greenery?

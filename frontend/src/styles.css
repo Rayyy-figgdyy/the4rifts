@@ -477,3 +477,9 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .ranger-bubble.ranger-talk:hover { background: #f7fbe0; }
 .ranger-bubble.ranger-talk:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 4px; }
 .ranger-talk p { margin: 0; font-size: 12px; font-weight: 600; line-height: 1.4; }
+
+/* Error fallbacks (ErrorBoundary): never leave a blank screen. */
+.details-error { display: grid; align-content: start; gap: 10px; bottom: auto; }
+.details-error p, .app-error p { margin: 0; font-size: 14px; }
+.app-error { display: grid; gap: 12px; justify-items: center; align-content: center; }
+.app-error .blueprint-btn { width: auto; padding: 10px 18px; }
