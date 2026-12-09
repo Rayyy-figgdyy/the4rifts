@@ -26,7 +26,7 @@ export function zoneName(s: Square, subzones: Subzones = {}): string {
 export function statusText(s: Square): string {
   switch (s.reason) {
     case "greenery and temperature":
-      return "Needs urgent action: too hot and not green enough";
+      return "Needs urgent action · High heat & low greenery";
     case "greenery":
       return "Needs more greenery";
     case "temperature":
