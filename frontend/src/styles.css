@@ -81,7 +81,6 @@ p { margin: 6px 0 0; line-height: 1.4; }
 .priority .name .muted { font-weight: 400; font-size: 11px; }
 .priority .value { font-variant-numeric: tabular-nums; font-weight: 600; }
 
-footer { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); line-height: 1.4; }
 a { color: #111; }
 
 .tooltip {
@@ -506,3 +505,6 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .ranger-bubble.ranger-talk:focus-visible { outline: none; box-shadow:
     2px 0 0 0 #1e293b, -2px 0 0 0 #1e293b, 0 2px 0 0 #1e293b, 0 -2px 0 0 #1e293b, 4px 4px 0 0 #2f6b3a; }
 .ranger-bubble-head .ranger-x { flex: none; }
+.method-list { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; margin: 0; font-size: 12px; line-height: 1.4; }
+.method-list dt { font-weight: 600; color: #1e293b; }
+.method-list dd { margin: 0; color: #4b5563; }

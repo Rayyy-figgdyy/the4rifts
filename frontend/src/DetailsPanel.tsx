@@ -94,6 +94,7 @@ export function DetailsPanel({ square: s, centre, meta, deepDive, footfall, onCl
           <Simulation s={s} meta={meta} />
           <Live centre={centre} />
           <Conditions s={s} meta={meta} />
+          <Methodology meta={meta} />
         </div>
       )}
     </aside>
@@ -421,9 +422,26 @@ function Conditions({ s, meta }: { s: Square; meta: Meta }) {
         </tbody>
       </table>
       <p className="muted tiny sources-note">
-        Green cover: {meta.sources.greenery}. Afternoon heat: {meta.sources.temperature}. Coastline: URA Master Plan
-        2019. Carbon: Nowak et al. 2013; car comparison: US EPA. Live weather: NEA via data.gov.sg.
+        Coastline: URA Master Plan 2019. Carbon: Nowak et al. 2013; car comparison: US EPA. Live weather: NEA via
+        data.gov.sg.
       </p>
+    </section>
+  );
+}
+
+/** How the three headline measures are made (moved here from the bottom of the left sidebar). */
+function Methodology({ meta }: { meta: Meta }) {
+  return (
+    <section className="details-section">
+      <h3>How these numbers are made</h3>
+      <dl className="method-list">
+        <dt>Green cover</dt>
+        <dd>{meta.sources.greenery}.</dd>
+        <dt>Afternoon heat</dt>
+        <dd>{meta.sources.temperature}; an estimate, not a measurement.</dd>
+        <dt>Tree shade</dt>
+        <dd>{meta.sources.tree_canopy}.</dd>
+      </dl>
     </section>
   );
 }
