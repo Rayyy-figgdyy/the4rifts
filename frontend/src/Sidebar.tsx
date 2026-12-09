@@ -32,7 +32,7 @@ const SORTS: Record<SortKey, { label: string; value: (s: Square) => number; show
   most_cooling: {
     label: "Most cooling from trees",
     value: (s) => s.cool_to_target,
-    show: (s) => `${s.cool_to_target.toFixed(2)}°C`,
+    show: (s) => `${s.cool_to_target.toFixed(1)}°C`,
   },
 };
 const LIST_LENGTH = 10;
@@ -42,9 +42,20 @@ const MAX_WATER = 50;
 
 export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite, onSatellite, selectedId, onSelect }: Props) {
   const [sort, setSort] = useState<SortKey>("hottest");
+  // Sort by the active tab's measure, then keep only each town's first (most urgent) zone, so no town repeats.
+  // Re-runs whenever the tab changes. Ties break on the zone ID so the order is stable.
   const priority = useMemo(() => {
     const eligible = squares.filter((s) => s.flagged && !s.offshore && s.land >= MIN_LAND && s.water < MAX_WATER);
-    return [...eligible].sort((a, b) => SORTS[sort].value(a) - SORTS[sort].value(b)).slice(0, LIST_LENGTH);
+    const sorted = [...eligible].sort((a, b) => SORTS[sort].value(a) - SORTS[sort].value(b) || a.id.localeCompare(b.id));
+    const seen = new Set<string>();
+    const topPerTown: Square[] = [];
+    for (const s of sorted) {
+      if (seen.has(s.area)) continue;
+      seen.add(s.area);
+      topPerTown.push(s);
+      if (topPerTown.length === LIST_LENGTH) break;
+    }
+    return topPerTown;
   }, [squares, sort]);
   const m = meta.mainland;
 
@@ -121,7 +132,7 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
         <h2>
           Priority squares
           <InfoTip>
-            Flagged mainland squares that are mostly land. Offshore islands are flagged but not listed.
+            The most urgent zone in each town, for flagged mainland zones that are mostly land. Offshore islands are flagged but not listed.
             {sort === "most_cooling" && " Cooling: estimated change in daily high if the square reached 50% greenery with trees."}
           </InfoTip>
         </h2>
@@ -135,11 +146,9 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
         <ol className="priority">
           {priority.map((s) => (
             <li key={s.id} className={s.id === selectedId ? "selected" : ""}>
-              <button onClick={() => onSelect(s.id)}>
+              <button onClick={() => onSelect(s.id)} title={`Zone ${s.id}`}>
                 <span className="dot" style={{ background: STATUS_COLOURS[s.reason] }} />
-                <span className="name">
-                  {s.area} <span className="muted">{s.id}</span>
-                </span>
+                <span className="name">{s.area}</span>
                 <span className="value">{SORTS[sort].show(s)}</span>
               </button>
             </li>
@@ -147,10 +156,6 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
         </ol>
       </section>
 
-      <footer className="muted small">
-        Greenery: {meta.sources.greenery}. Temperature: {meta.sources.temperature}; an estimate, not a measurement. Tree
-        canopy: {meta.sources.tree_canopy}.
-      </footer>
     </aside>
   );
 }
