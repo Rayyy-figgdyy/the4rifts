@@ -200,16 +200,8 @@ export function ImpactBreakdown({ s, on, combined }: BreakdownProps) {
     </h3>
   );
 
-  if (!s.recs.length || picked.length === 0) {
-    return (
-      <section className="details-section chart">
-        {heading}
-        <p className="muted small chart-caption">
-          {s.recs.length ? "Tick actions in the Action Plan tab to see what each one adds." : "No new greenery fits in this zone, so there is nothing to add."}
-        </p>
-      </section>
-    );
-  }
+  // No action fits, or none is ticked: nothing to break down, so the chart is left out.
+  if (!s.recs.length || picked.length === 0) return null;
 
   return (
     <section className="details-section chart">
