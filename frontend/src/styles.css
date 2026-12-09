@@ -446,3 +446,9 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 }
 .blueprint-step { margin-top: 10px; }
 .sources-line { display: flex; align-items: center; justify-content: flex-end; gap: 2px; margin-top: 12px; }
+
+/* Plain-English zone summary banner under the zone name */
+.zone-summary {
+  margin: 8px 0 0; padding: 8px 10px; border-radius: 4px; border-left: 4px solid #2f6b3a;
+  background: #f0f7f1; color: #1e293b; font-size: 13px; line-height: 1.45; font-weight: 500;
+}

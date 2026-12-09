@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import type { DeepDive, Meta, Square } from "./types";
 import { STATUS_COLOURS } from "./colours";
-import { degC, pct, statusText } from "./format";
+import { busyWord, commuters, degC, greeneryNeed, heatOver, pct, statusText, zoneSummary } from "./format";
 import { liveReadings, timeAgo, type LiveReadings } from "./live";
 import { Recommendations } from "./Recommendations";
 import { InfoTip } from "./InfoTip";
@@ -46,6 +46,7 @@ export function DetailsPanel({ square: s, centre, meta, deepDive, footfall, onCl
         </div>
         <button className="close" onClick={onClose} aria-label="Close details">×</button>
       </header>
+      <p className="zone-summary">{zoneSummary(s)}</p>
 
       <div className="details-status" style={{ borderColor: STATUS_COLOURS[s.reason] }}>
         {statusText(s)}
@@ -101,19 +102,18 @@ function ZoneHealth({ s, footfall }: { s: Square; footfall: Footfall }) {
       <div className="health-grid">
         <div className="health-tile">
           <div className="impact-label">
-            Afternoon peak
-            <InfoTip label="How the afternoon peak is estimated">
+            Afternoon heat
+            <InfoTip label="How afternoon heat is estimated">
               Estimated average daily high, from NEA stations and satellite surface temperature; not measured in the
               zone itself.
             </InfoTip>
           </div>
           <div className="health-value">
             <b className={s.tmax <= 32 ? "ok" : "bad"}>{degC(s.tmax)}</b>
-            <span className="muted small"> vs 32°C target</span>
           </div>
           {/* Gauge from 28 to 36 °C. */}
           <Gauge value={s.tmax - 28} target={4} max={8} goodBelow />
-          <div className="muted tiny">{s.temp_gap > 0 ? `${s.temp_gap.toFixed(1)}°C too hot` : "On target"}</div>
+          <div className="muted tiny">{heatOver(s) ?? "Cool enough: at or under our 32°C healthy goal"}</div>
         </div>
         <div className="health-tile">
           <div className="impact-label">
@@ -124,10 +124,10 @@ function ZoneHealth({ s, footfall }: { s: Square; footfall: Footfall }) {
           </div>
           <div className="health-value">
             <b className={s.green >= 50 ? "ok" : "bad"}>{s.green.toFixed(0)}%</b>
-            <span className="muted small"> vs 50% target</span>
+            <span className="muted small"> of the area</span>
           </div>
           <Gauge value={s.green} target={50} max={100} />
-          <div className="muted tiny">{s.green_gap > 0 ? `${s.green_gap.toFixed(0)} points short` : "On target"}</div>
+          <div className="muted tiny">{greeneryNeed(s) ?? "Green enough: meets our 50% goal"}</div>
         </div>
         <div className="health-tile">
           <div className="impact-label">
@@ -138,8 +138,8 @@ function ZoneHealth({ s, footfall }: { s: Square; footfall: Footfall }) {
             </InfoTip>
           </div>
           <div className="health-value">
-            <b>{carbon.toFixed(0)} t</b>
-            <span className="muted small"> CO₂ absorbed/yr</span>
+            <b>{carbon.toFixed(0)} tonnes</b>
+            <span className="muted small"> of carbon captured/yr</span>
           </div>
           <div className="impact-compare">{carsText(carbon)}</div>
           <div className="muted tiny">
@@ -150,18 +150,17 @@ function ZoneHealth({ s, footfall }: { s: Square; footfall: Footfall }) {
           <div className="impact-label">
             Daily foot traffic
             <InfoTip label="How foot traffic is measured">
-              Bus and MRT taps per weekday (LTA). No public pedestrian counts exist, so this stands in for people on
-              foot. Zones with a stop or station are split into thirds: Low, Medium, High.
+              Commuters counted from bus and MRT card taps per weekday (LTA; taps in and out). No public pedestrian
+              counts exist, so this stands in for people on foot. Zones with a stop or station are split into thirds:
+              Quiet, Busy, Very busy.
             </InfoTip>
           </div>
           <div className="health-value">
-            <b>{s.foot_traffic > 0 ? Math.round(s.foot_traffic).toLocaleString("en-SG") : "0"}</b>
-            <span className="muted small"> people/day</span>
-          </div>
-          <div className="muted tiny">
-            <b className={`level-${crowd.toLowerCase()}`}>{crowd}</b>
-            {" · "}
-            {footfall.level === "None" ? "no MRT/bus nearby" : `busier than ${Math.round(footfall.busierThan * 100)}% of zones`}
+            <b className={`level-${crowd.toLowerCase()}`}>{busyWord(footfall.level)}</b>
+            <span className="muted small">
+              {" "}
+              ({footfall.level === "None" ? "no MRT/bus nearby" : `${commuters(s.foot_traffic)} commuters`})
+            </span>
           </div>
         </div>
       </div>
@@ -190,7 +189,7 @@ function NowLine({ centre }: { centre: [number, number] }) {
   const w = data?.heatStress;
   const parts = [
     t && `${t.value.toFixed(1)}°C`,
-    w && `feels-like heat stress ${w.level ? w.level.toLowerCase() : "–"}`,
+    w && `feels-like heat: ${w.level ? w.level.toLowerCase() : "–"}`,
     h && `${Math.round(h.value)}% humidity`,
   ].filter(Boolean);
   const station = t ?? w ?? h;
@@ -204,7 +203,7 @@ function NowLine({ centre }: { centre: [number, number] }) {
       {station && (
         <InfoTip label="About the live weather">
           From NEA's nearest station ({station.stationName}, {station.distanceKm.toFixed(1)} km away, {timeAgo(station.timestamp)}),
-          via data.gov.sg. Feels-like heat stress is NEA's WBGT reading{w ? ` (${w.value.toFixed(1)}°C)` : ""}, which
+          via data.gov.sg. Feels-like heat is NEA's heat stress (WBGT) reading{w ? ` (${w.value.toFixed(1)}°C)` : ""}, which
           combines temperature, humidity, sun and wind. The zone's flags use the long-term baseline, not these readings.
         </InfoTip>
       )}
@@ -222,7 +221,7 @@ function Blueprint({ s, footfall }: { s: Square; footfall: Footfall }) {
         n={3}
         tip="Built from this zone's roads, roof area, building heights and foot traffic, ranked with the cooling model's estimates. Fixed rules; no chatbot or language model."
       >
-        Cooling blueprint
+        AI action plan
       </StepHeading>
       {shown ? (
         <ol className="blueprint">
@@ -232,7 +231,7 @@ function Blueprint({ s, footfall }: { s: Square; footfall: Footfall }) {
         </ol>
       ) : (
         <button className="blueprint-btn" onClick={() => setShown(true)}>
-          Generate AI cooling blueprint
+          Create AI Action Plan
         </button>
       )}
     </section>

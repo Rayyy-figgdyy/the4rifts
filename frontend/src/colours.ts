@@ -9,10 +9,10 @@ export const STATUS_COLOURS = {
 } as const;
 
 export const STATUS_LABELS: Record<keyof typeof STATUS_COLOURS, string> = {
-  "": "Meets both targets",
-  greenery: "Greenery under 50%",
-  temperature: "Hotter than 32°C",
-  "greenery and temperature": "Both",
+  "": "Healthy & cool",
+  greenery: "Needs more greenery",
+  temperature: "Too hot in afternoons",
+  "greenery and temperature": "Needs urgent action",
 };
 
 interface Scale {
@@ -27,19 +27,19 @@ interface Scale {
 /** Diverging around each target, so the colour shows how far a square is from it. */
 export const SCALES: Record<Exclude<Mode, "status">, Scale> = {
   greenery: {
-    title: "Green cover % (target 50%)",
+    title: "Green cover % (healthy goal: 50%)",
     stops: [[0, "#8c510a"], [25, "#d8b365"], [50, "#f5f5f5"], [75, "#5ab4ac"], [100, "#01665e"]],
     unit: "%",
     target: 50,
   },
   temperature: {
-    title: "Afternoon high, estimated (target 32°C)",
+    title: "Afternoon heat (healthy goal: 32°C or cooler)",
     stops: [[29.5, "#2166ac"], [31, "#92c5de"], [32, "#f7f7f7"], [33, "#f4a582"], [34.5, "#b2182b"]],
     unit: "°C",
     target: 32,
   },
   canopy: {
-    title: "Tree shade % (tree canopy, Phase 4 model)",
+    title: "Tree shade % (area covered by tree tops)",
     stops: [[0, "#f7fcf5"], [15, "#c7e9c0"], [30, "#74c476"], [50, "#238b45"], [80, "#00441b"]],
     unit: "%",
   },

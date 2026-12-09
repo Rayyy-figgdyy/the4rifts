@@ -4,7 +4,7 @@
  * app's data (squares.geojson, meta.json, deep_dives.json) and figures in docs/.
  */
 import type { DeepDive, Meta, Square } from "./types";
-import { degC, pct } from "./format";
+import { degC, heatOver, pct, statusText } from "./format";
 import { CO2_SOURCE, actionLabel, co2PerYear, cooling } from "./impact";
 
 export interface Answer {
@@ -97,8 +97,8 @@ const SQUARE_SORT: Record<Metric, { by: (s: Square) => number; title: (count: st
   cool: { by: (s) => s.tmax, title: (c, n) => `${c}coolest ${n}`, show: (s) => degC(s.tmax) },
   green: { by: (s) => -s.green, title: (c, n) => `${c}greenest ${n}`, show: (s) => `${pct(s.green)} green` },
   leastGreen: { by: (s) => s.green, title: (c, n) => `${c}least green ${n}`, show: (s) => `${pct(s.green)} green` },
-  canopy: { by: (s) => -s.canopy, title: (c, n) => `${c}${n} with the most tree canopy`, show: (s) => `${pct(s.canopy)} canopy` },
-  footfall: { by: (s) => -s.foot_traffic, title: (c, n) => `${c}busiest ${n}`, show: (s) => `${Math.round(s.foot_traffic).toLocaleString("en-SG")} taps/weekday` },
+  canopy: { by: (s) => -s.canopy, title: (c, n) => `${c}${n} with the most tree shade`, show: (s) => `${pct(s.canopy)} tree shade` },
+  footfall: { by: (s) => -s.foot_traffic, title: (c, n) => `${c}busiest ${n}`, show: (s) => `~${Math.round(s.foot_traffic).toLocaleString("en-SG")} commuters a day` },
   cooling: { by: (s) => s.cool_to_target, title: (c, n) => `${c}flagged ${n} where trees would cool most`, show: (s) => `${s.cool_to_target.toFixed(2)}°C` },
   flag: { by: (s) => -s.tmax, title: (c, n) => `${c}hottest flagged ${n}`, show: (s) => degC(s.tmax) },
 };
@@ -110,7 +110,7 @@ function rankSquares(metric: Metric, n: number, squares: Square[], within?: stri
   if (!top.length) return { text: within ? `I couldn't find mainland squares in ${within} to rank.` : "I couldn't find squares to rank." };
   const where = within ? ` in ${within}` : "";
   const lines = top.map((s, i) => `${i + 1}. ${s.area} ${s.id}: ${show(s)}`).join("\n");
-  const note = metric === "cooling" ? "\nCooling: estimated change in daily high if the square reached 50% greenery with trees." : "";
+  const note = metric === "cooling" ? "\nCooling: how much cooler the afternoons would get if the zone reached 50% greenery with trees." : "";
   const count = top.length === 1 ? "" : `${top.length} `;
   return { text: `The ${title(count, top.length === 1 ? "square" : "squares")}${where}:\n${lines}${note}`, picks: top.slice(0, 5) };
 }
@@ -124,7 +124,7 @@ function rankAreas(metric: Metric, n: number, squares: Square[]): Answer {
     cool: { by: (a) => a.tmax, title: "coolest planning areas", show: (a) => degC(a.tmax) },
     green: { by: (a) => -a.green, title: "greenest planning areas", show: (a) => `${pct(a.green)} green` },
     leastGreen: { by: (a) => a.green, title: "least green planning areas", show: (a) => `${pct(a.green)} green` },
-    canopy: { by: (a) => -a.canopy, title: "planning areas with the most tree canopy", show: (a) => `${pct(a.canopy)} canopy` },
+    canopy: { by: (a) => -a.canopy, title: "planning areas with the most tree shade", show: (a) => `${pct(a.canopy)} tree shade` },
     flag: { by: (a) => -a.flagged / a.squares.length, title: "planning areas with the largest share of flagged squares", show: (a) => `${a.flagged} of ${a.squares.length} squares` },
   };
   const k = key[metric] ?? key.hot;
@@ -137,13 +137,13 @@ function rankAreas(metric: Metric, n: number, squares: Square[]): Answer {
 }
 
 function aboutSquare(s: Square, meta: Meta): Answer {
-  const status = !s.flagged ? "meets both targets" : s.reason === "greenery and temperature" ? "misses both targets" : s.reason === "greenery" ? "misses the greenery target" : "misses the temperature target";
+
   const top = s.recs[0];
   const t = meta.targets;
   return {
     text:
-      `${s.area} ${s.id} ${status}: ${pct(s.green)} green (target ${t.greenery_pct_min}%), est. daily high ${degC(s.tmax)} (target ${t.tmax_mean_c_max}°C), tree canopy ${pct(s.canopy)}. ` +
-      `Its trees take up about ${co2PerYear(s, s.canopy).toFixed(0)} t of CO₂ a year.` +
+      `${s.area} ${s.id}: ${statusText(s).toLowerCase()}. ${pct(s.green)} greenery (goal ${t.greenery_pct_min}%), afternoon heat ${degC(s.tmax)}${heatOver(s) ? `, ${heatOver(s)}` : ` (goal ${t.tmax_mean_c_max}°C or cooler)`}, tree shade ${pct(s.canopy)}. ` +
+      `Its trees capture about ${co2PerYear(s, s.canopy).toFixed(0)} tonnes of carbon a year.` +
       (top && s.flagged ? ` Best fix: ${actionLabel(s, top.option).toLowerCase()} (${cooling(top.air)}).` : ""),
     picks: [s],
   };
@@ -164,11 +164,11 @@ function aboutAreaInner(a: AreaStats, metric: Metric | null, q: string, data: Qa
   const hottest = [...a.squares].sort((x, y) => y.tmax - x.tmax)[0];
   const flaggedText = a.flagged === n && n > 1 ? `all ${n} are flagged` : a.flagged === 0 ? "none is flagged" : `${a.flagged} ${a.flagged === 1 ? "is" : "are"} flagged`;
   const line = `${a.area} has ${n} square${n === 1 ? "" : "s"} (by main planning area); ${flaggedText}.`;
-  if (metric === "green" || metric === "leastGreen") return { text: `${a.area} averages ${pct(a.green)} greenery and ${pct(a.canopy)} tree canopy across its squares (target 50% greenery). ${line}`, picks: [...a.squares].sort((x, y) => x.green - y.green).slice(0, 2), chips: [`Least green squares in ${a.area}`] };
-  if (metric === "canopy") return { text: `${a.area} averages ${pct(a.canopy)} tree canopy and ${pct(a.green)} greenery. ${line}`, picks: [...a.squares].sort((x, y) => x.canopy - y.canopy).slice(0, 2) };
-  if (metric === "hot" || metric === "cool") return { text: `${a.area}'s squares average an estimated daily high of ${degC(a.tmax)}; the hottest is ${squareLine(hottest)}. ${line}`, picks: [hottest], chips: [`Hottest squares in ${a.area}`] };
+  if (metric === "green" || metric === "leastGreen") return { text: `${a.area} averages ${pct(a.green)} greenery and ${pct(a.canopy)} tree shade across its zones (goal: 50% greenery). ${line}`, picks: [...a.squares].sort((x, y) => x.green - y.green).slice(0, 2), chips: [`Least green squares in ${a.area}`] };
+  if (metric === "canopy") return { text: `${a.area} averages ${pct(a.canopy)} tree shade and ${pct(a.green)} greenery. ${line}`, picks: [...a.squares].sort((x, y) => x.canopy - y.canopy).slice(0, 2) };
+  if (metric === "hot" || metric === "cool") return { text: `${a.area}'s zones average ${degC(a.tmax)} afternoon heat; the hottest is ${squareLine(hottest)}. ${line}`, picks: [hottest], chips: [`Hottest squares in ${a.area}`] };
   return {
-    text: `${line} Averages: ${pct(a.green)} greenery, ${pct(a.canopy)} tree canopy, est. daily high ${degC(a.tmax)}. Hottest: ${squareLine(hottest)}.`,
+    text: `${line} Averages: ${pct(a.green)} greenery, ${pct(a.canopy)} tree shade, ${degC(a.tmax)} afternoon heat. Hottest: ${squareLine(hottest)}.`,
     picks: [hottest],
     chips: [`Hottest squares in ${a.area}`, `How green is ${a.area}?`],
   };
