@@ -3,7 +3,7 @@ import maplibregl, { type GeoJSONSource, type MapLayerMouseEvent } from "maplibr
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
 import type { Meta, Mode, Square } from "./types";
-import { fillColour } from "./colours";
+import { simFillColour } from "./colours";
 import { clipSquares, clippedPhoto, type Land } from "./clip";
 
 interface Props {
@@ -16,6 +16,8 @@ interface Props {
   resetViewToken?: number;
   /** An area to frame (Priority squares filter); a new token frames it again. */
   focus?: { bounds: [[number, number], [number, number]]; token: number } | null;
+  /** Squares the user's simulated actions bring to both targets; drawn green. */
+  healthyIds?: string[];
   onHover: (square: Square | null, x: number, y: number) => void;
   onSelect: (id: string | null) => void;
 }
@@ -155,11 +157,15 @@ async function focusOnSingapore(m: maplibregl.Map, o: FocusOptions) {
   }
 }
 
-/** Screen space covered by the floating sidebar (desktop only; on phones it sits below the map). */
+/**
+ * Screen space covered by the floating sidebar (desktop only; on phones it sits below the map) and the open drawer.
+ * Under 1024 px the sidebar hides while the drawer is open (styles.css), so its space is free for the map then.
+ */
 function insets(m: maplibregl.Map, drawerOpen = false) {
   const wide = m.getContainer().clientWidth > 760 && window.innerWidth > 760;
+  const sidebarShown = wide && !(window.innerWidth < 1024 && drawerOpen);
   return {
-    left: wide ? 352 + 24 : 24,
+    left: sidebarShown ? 352 + 24 : 24,
     right: wide && drawerOpen ? 456 + 24 : 56,
     top: 24,
     bottom: 32,
@@ -200,9 +206,10 @@ function lockToSingapore(m: maplibregl.Map, refit: boolean) {
 
 const fitIsland = (m: maplibregl.Map, duration = 0) => m.fitBounds(ISLAND, { padding: fitPadding(m), duration });
 
-/** Bottom-right button that re-centres Singapore, like lepak's fit-to-bounds button. */
+/** Button under the zoom buttons: flies back to the whole island and lets the app clear the open zone. */
 class ResetControl {
   private box?: HTMLDivElement;
+  constructor(private onReset: () => void) {}
   onAdd(m: maplibregl.Map) {
     const box = document.createElement("div");
     box.className = "maplibregl-ctrl maplibregl-ctrl-group";
@@ -214,7 +221,10 @@ class ResetControl {
     b.innerHTML =
       '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' +
       '<path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>';
-    b.onclick = () => fitIsland(m, 700);
+    b.onclick = () => {
+      fitIsland(m, 700);
+      this.onReset();
+    };
     box.appendChild(b);
     this.box = box;
     return box;
@@ -224,7 +234,9 @@ class ResetControl {
   }
 }
 
-export function MapView({ squares, meta, mode, showSatellite, selectedId, resetViewToken = 0, focus = null, onHover, onSelect }: Props) {
+const NO_IDS: string[] = [];
+
+export function MapView({ squares, meta, mode, showSatellite, selectedId, resetViewToken = 0, focus = null, healthyIds = NO_IDS, onHover, onSelect }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const hovered = useRef<string | null>(null);
@@ -248,7 +260,7 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, resetV
     });
     map.current = m;
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-    m.addControl(new ResetControl(), "bottom-right");
+    m.addControl(new ResetControl(() => callbacks.current.onSelect(null)), "top-right");
     lockToSingapore(m, true);
     const onResize = () => lockToSingapore(m, false);
     m.on("resize", onResize);
@@ -263,7 +275,7 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, resetV
         type: "fill",
         source: "squares",
         paint: {
-          "fill-color": fillColour(mode),
+          "fill-color": simFillColour(mode),
           "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.85, 0.62],
         },
       }, beforeLabels);
@@ -343,10 +355,26 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, resetV
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus?.token]);
 
+  // Squares the simulation has brought to both targets turn green (feature state `sim`, read by simFillColour).
+  const simApplied = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    const apply = () => {
+      const next = new Set(healthyIds);
+      for (const id of simApplied.current) if (!next.has(id)) m.setFeatureState({ source: "squares", id }, { sim: false });
+      for (const id of next) m.setFeatureState({ source: "squares", id }, { sim: true });
+      simApplied.current = next;
+    };
+    // Before the squares layer exists (map still loading), apply once it does.
+    if (m.getSource("squares")) apply();
+    else m.once("load", apply);
+  }, [healthyIds]);
+
   // Update colours when the mode changes.
   useEffect(() => {
     const m = map.current;
-    if (m?.getLayer("squares-fill")) m.setPaintProperty("squares-fill", "fill-color", fillColour(mode));
+    if (m?.getLayer("squares-fill")) m.setPaintProperty("squares-fill", "fill-color", simFillColour(mode));
   }, [mode]);
 
   // Satellite photo on/off; squares get more transparent over the photo.

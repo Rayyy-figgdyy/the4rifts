@@ -6,10 +6,13 @@ import { liveReadings, timeAgo, type LiveReadings } from "./live";
 import { ActionChecklist, PlanCard } from "./Recommendations";
 import { InfoTip } from "./InfoTip";
 import { StepHeading } from "./StepHeading";
-import { CAR_SOURCE, CO2_SOURCE, blueprint, carsText, co2PerYear, combine, type Footfall, type Option } from "./impact";
+import { GreenHeatScatter, ImpactBreakdown } from "./Charts";
+import { CAR_SOURCE, CO2_SOURCE, blueprint, carsText, co2PerYear, combine, optimizePlan, type Footfall, type Option } from "./impact";
 
 interface Props {
   square: Square;
+  /** Every square on the map, for the greenery vs. heat chart. */
+  squares: Square[];
   centre: [number, number];
   meta: Meta;
   deepDive?: DeepDive;
@@ -18,7 +21,7 @@ interface Props {
   name: string;
   /** The zone's neighbourhood, if it differs from the town. */
   subzone?: string;
-  /** Island plan: the actions saved for this zone (if it's in the plan) and a setter (null removes it). */
+  /** Simulation: the actions recorded for this zone once the user edits them (undefined until then), and a setter (null removes it). */
   plan: { saved?: Option[]; set: (options: Option[] | null) => void };
   onClose: () => void;
 }
@@ -31,7 +34,7 @@ type Tab = "plan" | "data";
  * holds the details: the greenery slider, live weather and the conditions table with sources.
  * The header and tab bar stay pinned at the top; the tab stays chosen while you click between zones.
  */
-export function DetailsPanel({ square: s, centre, meta, deepDive, footfall, name, subzone, plan, onClose }: Props) {
+export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footfall, name, subzone, plan, onClose }: Props) {
   const [tab, setTab] = useState<Tab>("plan");
   const scroller = useRef<HTMLElement>(null);
   // New zone: back to the top of the drawer.
@@ -56,9 +59,20 @@ export function DetailsPanel({ square: s, centre, meta, deepDive, footfall, name
     if (next.has(o)) next.delete(o);
     else next.add(o);
     setOn(next);
-    // A zone already in the island plan keeps it in step with the ticks.
-    if (plan.saved) plan.set([...next]);
+    // Any edit counts towards the simulation (map colour and "Your simulated impact").
+    plan.set([...next]);
   };
+  /** Tick exactly these actions (used by AI Auto-Optimize). */
+  const apply = (options: Option[]) => {
+    setOn(new Set(options));
+    plan.set(options);
+  };
+  // "Reset simulations" clears the record: put this open zone's ticks back to the default too.
+  const hadSaved = useRef(plan.saved !== undefined);
+  useEffect(() => {
+    if (hadSaved.current && plan.saved === undefined) setOn(new Set(s.recs.map((r) => r.option)));
+    hadSaved.current = plan.saved !== undefined;
+  }, [plan.saved, s]);
 
   const tabs: { id: Tab; label: string }[] = [
     { id: "plan", label: "Action Plan" },
@@ -100,11 +114,13 @@ export function DetailsPanel({ square: s, centre, meta, deepDive, footfall, name
 
       {tab === "plan" ? (
         <div role="tabpanel" id="panel-plan" aria-labelledby="tab-plan">
-          <ActionPlanTab s={s} footfall={footfall} deepDive={deepDive} on={on} onToggle={toggle} combined={combined} plan={plan} />
+          <ActionPlanTab s={s} footfall={footfall} deepDive={deepDive} on={on} onToggle={toggle} onApply={apply} combined={combined} plan={plan} />
         </div>
       ) : (
         <div role="tabpanel" id="panel-data" aria-labelledby="tab-data">
           <Simulation s={s} meta={meta} />
+          <ImpactBreakdown s={s} on={on} combined={combined} />
+          <GreenHeatScatter squares={squares} s={s} combined={combined} />
           <Live centre={centre} />
           <Conditions s={s} meta={meta} />
           <Methodology meta={meta} />
@@ -122,8 +138,9 @@ function ActionPlanTab({
   deepDive,
   on,
   onToggle,
+  onApply,
   combined,
-  plan: islandPlan,
+  plan: simPlan,
 }: {
   s: Square;
   plan: Props["plan"];
@@ -131,8 +148,10 @@ function ActionPlanTab({
   deepDive?: DeepDive;
   on: Set<Option>;
   onToggle: (o: Option) => void;
+  onApply: (options: Option[]) => void;
   combined: ReturnType<typeof combine>;
 }) {
+  const added = (simPlan.saved?.length ?? 0) > 0;
   const [planShown, setPlanShown] = useState(false);
   useEffect(() => {
     setPlanShown(false);
@@ -210,6 +229,8 @@ function ActionPlanTab({
         </div>
       </section>
 
+      <AutoOptimize s={s} footfall={footfall} on={on} onApply={onApply} />
+
       <ActionChecklist s={s} on={on} onToggle={onToggle} />
 
       {planShown && (
@@ -235,24 +256,57 @@ function ActionPlanTab({
           {planShown ? "View AI Action Plan ↑" : "Create AI Action Plan"}
         </button>
         <button
-          className={`island-btn${islandPlan.saved ? " active" : ""}`}
-          disabled={!s.recs.length || (!islandPlan.saved && on.size === 0)}
-          aria-pressed={Boolean(islandPlan.saved)}
+          className={`island-btn${added ? " active" : ""}`}
+          disabled={!s.recs.length || (!added && on.size === 0)}
+          aria-pressed={added}
           title={
             !s.recs.length
               ? "No new greenery fits in this zone"
-              : islandPlan.saved
+              : added
                 ? "Click to remove this zone from the island plan"
                 : on.size === 0
                   ? "Tick at least one action first"
                   : "Count this zone's ticked actions in the island-wide total (left panel)"
           }
-          onClick={() => islandPlan.set(islandPlan.saved ? null : [...on])}
+          onClick={() => simPlan.set(added ? null : [...on])}
         >
-          {islandPlan.saved ? "✓ Added to island plan" : "Add to island plan"}
+          {added ? "✓ Added to island plan" : "Add to island plan"}
         </button>
       </div>
     </>
+  );
+}
+
+/**
+ * AI Auto-Optimize: picks the least-effort actions that reach both targets (see optimizePlan), ticks them, and says
+ * why in a sentence or two. The explanation clears when the user changes the ticks by hand, since it no longer matches.
+ */
+function AutoOptimize({ s, footfall, on, onApply }: { s: Square; footfall: Footfall; on: Set<Option>; onApply: (options: Option[]) => void }) {
+  const [result, setResult] = useState<{ text: string; options: Option[]; meetsBoth: boolean } | null>(null);
+  const stillMatches = result && result.options.length === on.size && result.options.every((o) => on.has(o));
+  const run = () => {
+    const r = optimizePlan(s, footfall);
+    setResult(r);
+    onApply(r.options);
+  };
+  return (
+    <section className="details-section optimize">
+      <div className="optimize-row">
+        <button className="optimize-btn" onClick={run} disabled={!s.recs.length} title={s.recs.length ? undefined : "No new greenery fits in this zone"}>
+          <span aria-hidden="true">✦</span> AI Auto-Optimize
+        </button>
+        <InfoTip label="About AI Auto-Optimize">
+          Tries every combination of this zone's possible actions, scores each with our cooling model, and ticks the
+          least-effort one that reaches both goals (50% green, 32°C or cooler). Effort order: trees on open ground, then
+          street trees, then rooftop gardens. Fixed rules over model estimates; no chatbot.
+        </InfoTip>
+      </div>
+      {result && stillMatches && (
+        <p className={`optimize-why${result.meetsBoth ? " ok-note" : ""}`} aria-live="polite">
+          {result.text}
+        </p>
+      )}
+    </section>
   );
 }
 

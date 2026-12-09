@@ -66,3 +66,11 @@ export function gradientCss(stops: [number, string][]): string {
   const max = stops[stops.length - 1][0];
   return `linear-gradient(to right, ${stops.map(([v, c]) => `${c} ${((v - min) / (max - min)) * 100}%`).join(", ")})`;
 }
+
+/**
+ * Fill colour with the simulation on top: a square whose feature state `sim` is set (the user's ticked actions bring
+ * it to both targets) turns the "healthy" green in every map view; all others use the view's own colours.
+ */
+export function simFillColour(mode: Mode): ExpressionSpecification {
+  return ["case", ["boolean", ["feature-state", "sim"], false], STATUS_COLOURS[""], fillColour(mode)] as unknown as ExpressionSpecification;
+}

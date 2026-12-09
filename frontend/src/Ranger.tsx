@@ -351,7 +351,7 @@ export function Ranger({ meta, squares, deepDives, subzones, drawerOpen, selecte
         title: "Zone action plan",
         target: ".details",
         needsZone: true,
-        text: `${tourZone ? `I've opened ${tourZone.area} for you. ` : ""}Its Action Plan shows how hot and green the zone is. Tick street trees, trees on open ground or rooftop gardens to test how much cooler it gets.`,
+        text: `${tourZone ? `I've opened ${tourZone.area} for you. ` : ""}Its Action Plan shows how hot and green the zone is. Tick street trees, trees on open ground or rooftop gardens, or tap AI Auto-Optimize, to test how much cooler it gets.`,
       },
       {
         title: "AI action plan",
@@ -792,6 +792,13 @@ function useTargetRect(selector?: string) {
         return;
       }
       const r = el.getBoundingClientRect();
+      if (r.width === 0 && r.height === 0) {
+        // Hidden (e.g. the sidebar tucked away under a narrow window's open drawer): nothing to highlight.
+        last = "";
+        setRect(null);
+        frame = requestAnimationFrame(tick);
+        return;
+      }
       const key = `${r.left},${r.top},${r.width},${r.height}`;
       if (key !== last) {
         last = key;

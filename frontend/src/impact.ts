@@ -1,4 +1,5 @@
 import type { Recommendation, Square } from "./types";
+import { degC } from "./format";
 
 export type Option = Recommendation["option"];
 
@@ -177,34 +178,108 @@ export function blueprint(s: Square, footfall: Footfall): string[] {
 export type IslandPlan = Record<string, Option[]>;
 
 export interface IslandImpact {
-  /** Zones with at least one action. */
+  /** Edited zones: those with at least one action ticked. */
   zones: number;
   /** Tonnes of CO₂ a year captured by the new tree canopy. */
   carbonT: number;
-  /** Planned zones that would meet both targets (50% green, 32°C or cooler). */
+  /** Edited zones, flagged to begin with, that would now meet both targets (50% green, 32°C or cooler). */
   reachTargets: number;
-  /** Planned zones that were flagged to begin with. */
-  flagged: number;
-  /** Average afternoon cooling across the planned land, °C (positive = cooler). */
+  /** IDs of those zones, for colouring them green on the map. */
+  healthyIds: string[];
+  /** Weekday bus and MRT taps in the edited zones (LTA): people who pass through them. */
+  commuters: number;
+  /** Average afternoon cooling across the edited land, °C (positive = cooler). */
   avgCoolingC: number;
-  /** Land in the planned zones, km² (zones are 1 km² of grid; sea excluded). */
+  /** Land in the edited zones, km². */
   landKm2: number;
 }
 
-/** Totals for the island plan. Carbon adds up across zones; cooling is averaged over land, since it can't be summed. */
+/** Totals for the simulation. Carbon and commuters add up across zones; cooling is averaged over land, since temperatures can't be added. */
 export function islandImpact(squares: Square[], plan: IslandPlan): IslandImpact {
   const byId = new Map(squares.map((s) => [s.id, s]));
-  let zones = 0, carbonT = 0, reachTargets = 0, flagged = 0, coolLand = 0, landKm2 = 0;
+  const healthyIds: string[] = [];
+  let zones = 0, carbonT = 0, commuters = 0, coolLand = 0, landKm2 = 0;
   for (const [id, options] of Object.entries(plan)) {
     const s = byId.get(id);
     if (!s || options.length === 0) continue;
     const c = combine(s, new Set(options));
     zones++;
     carbonT += co2PerYear(s, c.canopyAdded);
-    if (s.flagged) flagged++;
-    if (c.tmaxAfter <= 32 && c.greenAfter >= 50) reachTargets++;
+    commuters += s.foot_traffic;
+    if (s.flagged && meetsBoth(c)) healthyIds.push(id);
     coolLand += Math.abs(c.air) * s.land;
     landKm2 += s.land;
   }
-  return { zones, carbonT, reachTargets, flagged, avgCoolingC: landKm2 ? coolLand / landKm2 : 0, landKm2 };
+  return { zones, carbonT, reachTargets: healthyIds.length, healthyIds, commuters, avgCoolingC: landKm2 ? coolLand / landKm2 : 0, landKm2 };
+}
+
+/* ------------------------------------------------------------------ AI Auto-Optimize */
+
+/** How hard each action is to deliver (matches the effort tags in Recommendations.tsx): lower is easier. */
+export const EFFORT_RANK: Record<Option, number> = { open_ground_trees: 1, street_trees: 2, rooftop_gardens: 3 };
+
+/** Both targets met: green cover at least 50% and afternoon heat 32°C or cooler. */
+export const meetsBoth = (c: Combined) => c.tmaxAfter <= 32 && c.greenAfter >= 50;
+
+export interface Optimized {
+  options: Option[];
+  /** The chosen actions bring the zone to both targets. */
+  meetsBoth: boolean;
+  /** One or two sentences on why these actions, from the zone's roads and buildings. */
+  text: string;
+}
+
+/**
+ * Picks the least-effort set of actions that gets a zone to both targets. It tries every combination of the zone's
+ * feasible actions (at most three, so at most seven), scores each with the cooling model's estimates (`combine`),
+ * keeps those that reach both targets, and takes the one with the lowest total effort (ties: more cooling).
+ * If nothing reaches both, it takes every action and says so. Fixed rules over model outputs; no language model.
+ */
+export function optimizePlan(s: Square, footfall: Footfall): Optimized {
+  if (meetsBoth(combine(s, new Set()))) {
+    return {
+      options: [],
+      meetsBoth: true,
+      text: `Nothing needed here: this zone already has ${s.green.toFixed(0)}% green cover and ${degC(s.tmax)} afternoons. The best move is protecting its ${s.canopy.toFixed(0)}% tree shade.`,
+    };
+  }
+  const all = s.recs.map((r) => r.option);
+  if (all.length === 0) {
+    return {
+      options: [],
+      meetsBoth: false,
+      text: "No new greenery fits in this zone, so there is nothing to optimise. Roofs and walls may still allow small gains.",
+    };
+  }
+  let best: { options: Option[]; c: Combined; effort: number } | null = null;
+  for (let mask = 1; mask < 1 << all.length; mask++) {
+    const options = all.filter((_, i) => mask & (1 << i));
+    const c = combine(s, new Set(options));
+    if (!meetsBoth(c)) continue;
+    const effort = options.reduce((t, o) => t + EFFORT_RANK[o], 0);
+    if (!best || effort < best.effort || (effort === best.effort && Math.abs(c.air) > Math.abs(best.c.air))) best = { options, c, effort };
+  }
+  const reached = best !== null;
+  const options = best ? best.options : all;
+  const c = best ? best.c : combine(s, new Set(all));
+
+  const busy = s.bus_stops + s.train_stations > 0 && (footfall.level === "High" || footfall.level === "Medium");
+  const reason = (o: Option): string => {
+    switch (o) {
+      case "open_ground_trees":
+        return "it needs no road works or building owners";
+      case "street_trees":
+        return `${streetRoadKm(s).toFixed(0)} km of main and minor roads leave room for shade${busy ? " along the walks to its bus stops and stations" : ""}`;
+      case "rooftop_gardens":
+        return `buildings cover ${s.buildings.toFixed(0)}% of the land${s.building_height ? ` (${s.building_height.toFixed(0)} m on average)` : ""}, about ${roofHa(s).toFixed(0)} ha of roofs`;
+    }
+  };
+  const chosen = options.map((o) => `${optionName(o).toLowerCase()} because ${reason(o)}`);
+  const left = all.filter((o) => !options.includes(o)).map((o) => optionName(o).toLowerCase());
+  const first = `Chose ${chosen.join(", plus ")}.`;
+  const short = [c.greenAfter < 50 && "50% green", c.tmaxAfter > 32 && "32°C"].filter(Boolean).join(" and ");
+  const second = reached
+    ? `${options.length > 1 ? "Together they bring" : "This brings"} the zone to about ${degC(c.tmaxAfter)} and ${c.greenAfter.toFixed(0)}% green, the least effort that reaches both goals${left.length ? `, so ${left.join(" and ")} are left out` : ""}.`
+    : `Even with every action the zone reaches about ${degC(c.tmaxAfter)} and ${c.greenAfter.toFixed(0)}% green, still short of the ${short} goal, so this is the closest estimate; green walls could add a little more.`;
+  return { options, meetsBoth: reached, text: `${first} ${second}` };
 }
