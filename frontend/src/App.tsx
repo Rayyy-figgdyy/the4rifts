@@ -38,6 +38,8 @@ export function App() {
   // Before / After: whether the map shows the simulated plan or the real data.
   const [showAfter, setShowAfter] = useState(true);
   const [islandPlan, setIslandPlan] = useState<IslandPlan>({});
+  // Bumped when ticked actions make a zone Shaded & Comfortable, so Ranger Ah Boy can cheer.
+  const [cheer, setCheer] = useState<{ token: number } | null>(null);
   const [hover, setHover] = useState<{ square: Square; x: number; y: number } | null>(null);
 
   useEffect(() => {
@@ -175,6 +177,7 @@ export function App() {
               name={nameOf(selected.square)}
               subzone={data.subzones[selected.square.id]}
               plan={{ saved: islandPlan[selected.square.id], set: (o) => setZonePlan(selected.square.id, o) }}
+              onCheer={() => setCheer((c) => ({ token: (c?.token ?? 0) + 1 }))}
               onClose={() => setSelectedId(null)}
             />
           </ErrorBoundary>
@@ -186,6 +189,7 @@ export function App() {
           squares={squareList}
           deepDives={data.deepDives}
           subzones={data.subzones}
+          cheer={cheer}
           drawerOpen={Boolean(selected)}
           selected={selected?.square ?? null}
           onSelect={setSelectedId}

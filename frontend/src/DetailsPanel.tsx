@@ -7,6 +7,7 @@ import { ActionChecklist, PlanCard } from "./Recommendations";
 import { InfoTip } from "./InfoTip";
 import { StepHeading } from "./StepHeading";
 import { GreenHeatScatter, ImpactBreakdown } from "./Charts";
+import { CitizenImpact, comfortOf } from "./CitizenImpact";
 import { CAR_SOURCE, CO2_SOURCE, blueprint, carsText, co2PerYear, combine, optimizePlan, type Footfall, type Option } from "./impact";
 
 interface Props {
@@ -23,6 +24,8 @@ interface Props {
   subzone?: string;
   /** Simulation: the actions recorded for this zone once the user edits them (undefined until then), and a setter (null removes it). */
   plan: { saved?: Option[]; set: (options: Option[] | null) => void };
+  /** The ticked actions just made the zone Shaded & Comfortable (from High Heat Exposure or Moderate Warmth). */
+  onCheer: () => void;
   onClose: () => void;
 }
 
@@ -34,7 +37,7 @@ type Tab = "plan" | "data";
  * holds the details: the greenery slider, live weather and the conditions table with sources.
  * The header and tab bar stay pinned at the top; the tab stays chosen while you click between zones.
  */
-export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footfall, name, subzone, plan, onClose }: Props) {
+export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footfall, name, subzone, plan, onCheer, onClose }: Props) {
   const [tab, setTab] = useState<Tab>("plan");
   const scroller = useRef<HTMLElement>(null);
   // New zone: back to the top of the drawer.
@@ -55,6 +58,7 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
   }, [s]);
   const combined = useMemo(() => combine(s, on), [s, on]);
   const toggle = (o: Option) => {
+    quiet.current = false;
     const next = new Set(on);
     if (next.has(o)) next.delete(o);
     else next.add(o);
@@ -64,13 +68,28 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
   };
   /** Tick exactly these actions (used by AI Auto-Optimize). */
   const apply = (options: Option[]) => {
+    quiet.current = false;
     setOn(new Set(options));
     plan.set(options);
   };
-  // "Reset simulations" clears the record: put this open zone's ticks back to the default too.
+  // Ranger Ah Boy cheers when the user's ticks take this zone to Shaded & Comfortable from High Heat Exposure or Moderate
+  // Warmth (only 3 mainland zones go from High to Comfortable, so Moderate counts too).
+  const comfort = comfortOf(combined.tmaxAfter);
+  const prevComfort = useRef(comfort);
+  const quiet = useRef(false);
+  useEffect(() => {
+    if (prevComfort.current !== "comfortable" && comfort === "comfortable" && !quiet.current) onCheer();
+    prevComfort.current = comfort;
+    quiet.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [comfort]);
+  // "Reset simulations" clears the record: put this open zone's ticks back to the default too (no cheer for that).
   const hadSaved = useRef(plan.saved !== undefined);
   useEffect(() => {
-    if (hadSaved.current && plan.saved === undefined) setOn(new Set(s.recs.map((r) => r.option)));
+    if (hadSaved.current && plan.saved === undefined) {
+      quiet.current = true;
+      setOn(new Set(s.recs.map((r) => r.option)));
+    }
     hadSaved.current = plan.saved !== undefined;
   }, [plan.saved, s]);
 
@@ -232,6 +251,8 @@ function ActionPlanTab({
       <AutoOptimize s={s} footfall={footfall} on={on} onApply={onApply} />
 
       <ActionChecklist s={s} on={on} onToggle={onToggle} />
+
+      <CitizenImpact s={s} combined={combined} />
 
       {planShown && (
         <section className="details-section" ref={planRef}>
