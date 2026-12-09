@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DeepDive, Meta, Square } from "./types";
 import { STATUS_COLOURS } from "./colours";
-import { busyWord, commuters, degC, greeneryNeed, heatOver, pct, statusText, zoneSummary } from "./format";
+import { busyWord, commuters, degC, pct, statusText, zoneSummary } from "./format";
 import { liveReadings, timeAgo, type LiveReadings } from "./live";
 import { ActionChecklist, PlanCard } from "./Recommendations";
 import { InfoTip } from "./InfoTip";
@@ -271,9 +271,9 @@ function ActionPlanTab({
       <section className="details-section">
         <StepHeading n={1}>How This Zone Is Doing</StepHeading>
         <Progress
-          label="Green cover"
+          label="Green Cover"
           value={`${s.green.toFixed(1)}%`}
-          detail={`Target: 50% · ${greeneryNeed(s) ?? "Green enough"}`}
+          detail={`Goal: ≥50% · ${s.green_gap > 0 ? `+${s.green_gap.toFixed(0)}% needed` : "Green enough"}`}
           ok={s.green >= 50}
           fill={s.green / 100}
           mark={0.5}
@@ -282,7 +282,7 @@ function ActionPlanTab({
         <Progress
           label={heatLabel(time)}
           value={degC(s.tmax)}
-          detail={`Target: ≤32°C · ${heatOver(s)?.replace(" than our 32°C healthy goal", " than healthy goal") ?? "Cool enough"}`}
+          detail={`Goal: ≤32°C · ${s.temp_gap > 0 ? `${s.temp_gap.toFixed(1)}°C over` : "Cool enough"}`}
           ok={s.tmax <= 32}
           // Scale from 28 to 36 °C.
           fill={(s.tmax - 28) / 8}
@@ -470,9 +470,11 @@ function Progress({ label, value, detail, ok, fill, mark, tip }: { label: string
   return (
     <div className="progress-row">
       <div className="progress-label">
-        <b>{label}:</b> <b className={ok ? "ok" : "bad"}>{value}</b>{" "}
-        <span className="muted small">({detail})</span>
-        {tip && <InfoTip label={`About ${label.toLowerCase()}`}>{tip}</InfoTip>}
+        <span className="progress-head">
+          <b>{label}:</b> <b className={ok ? "ok" : "bad"}>{value}</b>
+          {tip && <InfoTip label={`About ${label}`}>{tip}</InfoTip>}
+        </span>
+        <span className="progress-goal muted small">{detail}</span>
       </div>
       <div className="gauge">
         <div className="gauge-fill" style={{ width: `${Math.min(100, Math.max(0, fill * 100))}%`, background: ok ? "#16a34a" : "#ef4444" }} />

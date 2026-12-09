@@ -991,3 +991,11 @@ h2, .details-section h3, .step-h, .ai-modal-section h3, .details-title, .ai-moda
 .sources-accordion dt { font-size: 11.5px; font-weight: 700; color: var(--ink); }
 .sources-accordion dd { margin: 0; font-size: 11.5px; line-height: 1.5; color: var(--label); }
 @media (prefers-reduced-motion: reduce) { .sources-accordion > summary::before { transition: none; } }
+
+/* Action Plan polish: goal notes on their own line; checklist sub-labels on one line; Top Action banner inset. */
+.progress-label { display: flex; flex-direction: column; gap: 2px; }
+.progress-head { display: inline-flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+.progress-goal { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.rec-gain { display: flex; align-items: center; gap: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.rec-gain .effort { flex: none; }
+.top-action { margin: 0 2px 8px; padding: 6px 10px; font-variant-numeric: tabular-nums; }
