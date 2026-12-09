@@ -195,6 +195,24 @@ export function App() {
         <div className={`map-top${selected ? " with-drawer" : ""}`}>
           <TimeControl hour={time} live={customHour === null} onHour={setCustomHour} onLive={() => setCustomHour(null)} />
           <SimBar impact={impact} after={showAfter} onAfter={setShowAfter} />
+          {/* In the top stack, so Ranger Ah Boy (kept below the stack) can never cover it. */}
+          {toast && (
+            <div className="plan-toast" role="status" key={toast.token}>
+              <span>{toast.text}</span>
+              <button
+                className="toast-link"
+                onClick={() => {
+                  setToast(null);
+                  setPlanOpen(true);
+                }}
+              >
+                View Island Plan
+              </button>
+              <button className="toast-x" onClick={() => setToast(null)} aria-label="Dismiss">
+                ×
+              </button>
+            </div>
+          )}
         </div>
         {hover && hover.square.id !== selectedId && (
           <Tooltip
@@ -239,23 +257,6 @@ export function App() {
               onClose={() => setSelectedId(null)}
             />
           </ErrorBoundary>
-        )}
-        {toast && (
-          <div className="plan-toast" role="status" key={toast.token}>
-            <span>{toast.text}</span>
-            <button
-              className="toast-link"
-              onClick={() => {
-                setToast(null);
-                setPlanOpen(true);
-              }}
-            >
-              View Island Plan
-            </button>
-            <button className="toast-x" onClick={() => setToast(null)} aria-label="Dismiss">
-              ×
-            </button>
-          </div>
         )}
       </main>
       {planOpen && (

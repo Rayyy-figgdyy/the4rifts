@@ -783,7 +783,7 @@ h2, .details-section h3, .step-h, .optimize-title, .compare-head h2 {
    Frosted glass (Apple-style glassmorphism). Floating panels: rounded 24 px, white at 80%, 24 px backdrop blur, a light
    white border and a soft shadow, inset 14 px from the edges so the dot map runs behind them. Inner cards: white at
    60%, rounded 16 px. Action buttons are pills. Headings #0f172a, labels #334155. The map behind is the 1 km² square
-   grid; Ranger Ah Boy's speech balloon is frosted glass too.
+   grid; Ranger Ah Boy's speech balloon keeps its pixel character style.
    ===================================================================================================================== */
 :root {
   --glass: rgba(255, 255, 255, 0.8);
@@ -872,29 +872,14 @@ h2, .details-section h3, .step-h, .ai-modal-section h3, .details-title, .ai-moda
   .sidebar > header { border-radius: 0; }
 }
 
-/* Ranger Ah Boy's speech balloon: frosted glass like the panels, with pill buttons. */
-.ranger-bubble {
-  background: var(--glass); color: var(--ink);
-  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
-  border: 1px solid var(--glass-border); border-radius: 24px; box-shadow: var(--glass-shadow);
-}
-.ranger-bubble.ranger-talk { border-radius: 18px; }
-.ranger-bubble.ranger-talk:hover { background: var(--glass-strong); }
-.ranger-bubble.ranger-talk:focus-visible { box-shadow: var(--glass-shadow), 0 0 0 2px #2f6b3a; }
-.ranger-bubble .ranger-btn {
-  border-radius: 999px; border: 1px solid #0f172a; background: #0f172a; color: #fff; box-shadow: none;
-}
-.ranger-bubble .ranger-btn.ghost { background: var(--glass-inner); border-color: var(--glass-inner-border); color: var(--ink); box-shadow: none; }
-.ranger-bubble .ranger-btn.ghost:hover { background: var(--glass-strong); }
-.ranger-bubble .ranger-btn:focus-visible, .ranger-bubble .ranger-btn.ghost:focus-visible { box-shadow: 0 0 0 2px #2f6b3a; transform: none; }
-.ranger-bubble .ranger-btn:active { transform: none; }
-.ranger-bubble .msg-chips button, .ranger-bubble .msg-picks button { border-radius: 999px; }
-.ranger-ask input { border-radius: 999px; border: 1px solid var(--glass-inner-border); background: var(--glass-inner); padding: 6px 12px; }
-.ranger-steps i { border-radius: 50%; border-color: rgba(15, 23, 42, 0.35); }
-.ranger-bubble .pixel-tail.down { top: calc(100% + 1px); }
-.ranger-bubble .pixel-tail.up { bottom: calc(100% + 1px); }
-.ranger-bubble .pixel-tail.left { right: calc(100% + 1px); }
-.ranger-bubble .pixel-tail.right { left: calc(100% + 1px); }
+/* Ranger Ah Boy's speech balloon stays a character balloon (pixel outline, notched corners, stepped tail aimed at him),
+   not frosted glass. Comfortable padding; a short pop when it appears. */
+.ranger-bubble { padding: 10px 16px; }
+.ranger-bubble.ranger-talk { padding: 10px 16px; max-width: min(260px, calc(100vw - 32px)); }
+.ranger-bubble { animation: balloon-pop 0.22s ease-out; transform-origin: var(--tail, 50%) 100%; }
+.ranger-bubble.side-below { transform-origin: var(--tail, 50%) 0; }
+@keyframes balloon-pop { from { opacity: 0; transform: scale(0.92); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .ranger-bubble { animation: none; } }
 
 /* Drawer header: room between the zone name and its status line (no descender touching the line below), the status
    dot centred on the first line of text, and space before the tabs. */
@@ -914,11 +899,10 @@ h2, .details-section h3, .step-h, .ai-modal-section h3, .details-title, .ai-moda
 .view-plan-btn:hover { background: #1e293b; }
 .view-plan-btn:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 2px; }
 
-/* Toast after Confirm & Apply Plan, centred low on the map, above the legend. */
+/* Toast after Confirm & Apply Plan: a pill in the top stack under the time control and impact pills. */
 .plan-toast {
-  position: absolute; z-index: 25; left: 50%; bottom: 84px; transform: translateX(-50%);
-  display: inline-flex; align-items: center; gap: 12px; max-width: min(520px, calc(100% - 32px));
-  padding: 8px 8px 8px 16px; border-radius: 999px; font-size: 12.5px; color: var(--ink);
+  pointer-events: auto; display: inline-flex; align-items: center; gap: 12px; max-width: 100%;
+  padding: 6px 6px 6px 16px; border-radius: 999px; font-size: 12.5px; color: var(--ink);
   background: var(--glass-strong); -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
   border: 1px solid var(--glass-border); box-shadow: var(--glass-shadow);
   animation: toast-in 0.25s ease-out;
@@ -928,7 +912,7 @@ h2, .details-section h3, .step-h, .ai-modal-section h3, .details-title, .ai-moda
 .toast-link:hover { background: #1e293b; }
 .toast-x { flex: none; display: inline-grid; place-items: center; width: 26px; height: 26px; border: 0; border-radius: 999px; background: none; font-size: 16px; color: #334155; }
 .toast-x:hover { background: var(--glass-inner); }
-@keyframes toast-in { from { opacity: 0; transform: translate(-50%, 8px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes toast-in { from { opacity: 0; transform: translateY(-6px); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .plan-toast { animation: none; } }
 
 /* Island Plan Summary modal: frosted glass, above everything (like the AI Action Plan modal). */
