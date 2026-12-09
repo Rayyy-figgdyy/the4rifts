@@ -146,9 +146,9 @@ try {
 
   await scene("extras", async () => {
     await cap("WHY IT'S WORTH USING", "See heat at any hour · Ranger Ah Boy guides first-time users");
-    await slideTo(20); await W(2200);
+    await slideTo(20); await W(1800);
     await slideTo(14); await W(400);
-    await go(p.locator("button.reset-view")); await W(1400); // whole island again, zone cleared
+    await go(p.locator("button.reset-view")); await W(1000); // whole island again, zone cleared
     await go(p.locator(".ranger-mascot"), 120); await W(2400);
     await go(p.locator(".ranger-actions .ranger-btn:not(.ghost)")); await W(2400);
     await go(p.locator(".ranger-x").first()); await W(300);
