@@ -85,15 +85,6 @@ export function hourNote(hour: TimeOfDay): string {
   return "Concrete zones retain heat longer after sunset";
 }
 
-/** When people are out at this hour, for the Everyday Citizen Impact note. */
-export function walkWhen(hour: TimeOfDay): string {
-  const h = hourOf(hour);
-  if (h >= 5 && h <= 11) return "on their morning walk";
-  if (h >= 12 && h <= 16) return "during peak afternoon heat";
-  if (h >= 17 && h <= 21) return "on the walk home this evening";
-  return "on late-night walks";
-}
-
 /** The current hour in Singapore (UTC+8), whatever the viewer's own time zone. */
 export function singaporeHour(now = new Date()): TimeOfDay {
   const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Singapore", hour: "numeric", hour12: false }).formatToParts(now);
