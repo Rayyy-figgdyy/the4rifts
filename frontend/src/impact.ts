@@ -291,11 +291,11 @@ export function optimizePlan(s: Square, footfall: Footfall, evaluate: (options: 
   const why = (o: Option): string => {
     switch (o) {
       case "open_ground_trees":
-        return "Quickest win: needs no roadworks or building permits.";
+        return "Quickest win: no roadworks or building permits.";
       case "street_trees":
-        return `Shades ${kmText(streetRoadKm(s))} of roads${busy ? ", including the walks to bus stops and MRT stations" : ""}.`;
+        return `Shades ${kmText(streetRoadKm(s))} of roads${busy ? " and walks to bus stops and MRT" : ""}.`;
       case "rooftop_gardens":
-        return `Greens 30% of ${areaText(roofHa(s))} of roof space; buildings cover ${s.buildings.toFixed(0)}% of the land.`;
+        return `Greens 30% of ${areaText(roofHa(s))} of roofs.`;
     }
   };
   const reasons = options.map((o) => ({ option: o, title: optionName(o), text: why(o) }));

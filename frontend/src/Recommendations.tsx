@@ -25,12 +25,12 @@ const EFFORT: Record<Recommendation["option"], { tag: string; tone: "easy" | "mi
   rooftop_gardens: { tag: "High Effort", tone: "hard", why: "Involves many building owners, structural load checks and waterproofing." },
 };
 
-/** "Adds +6.4% shade & greenery", "Adds +2.7% shade, +0.2% greenery" or "Adds +8.9% greenery". */
+/** Short gain label: "+6.4% shade & green", "+7.4% shade · +3.9% green", "+8.9% green" or "Cools only". */
 function gainText(green: number, shade: number): string {
   const f = (v: number) => `+${v.toFixed(1)}%`;
-  if (green > 0 && shade > 0 && Math.abs(green - shade) < 0.05) return `Adds ${f(shade)} shade & greenery`;
-  const parts = [shade > 0 && `${f(shade)} shade`, green > 0 && `${f(green)} greenery`].filter(Boolean);
-  return parts.length ? `Adds ${parts.join(", ")}` : "Cools without adding greenery";
+  if (green > 0 && shade > 0 && Math.abs(green - shade) < 0.05) return `${f(shade)} shade & green`;
+  const parts = [shade > 0 && `${f(shade)} shade`, green > 0 && `${f(green)} green`].filter(Boolean);
+  return parts.length ? parts.join(" · ") : "Cools only";
 }
 
 interface Props {
@@ -93,7 +93,7 @@ export function ActionChecklist({ s, on, onToggle }: Omit<Props, "combined">) {
 }
 
 /** "Your selected plan": live totals for the ticked actions; green with a badge once it meets a target. */
-export function PlanCard({ s, on, combined, heatLabel = "Afternoon heat" }: Omit<Props, "onToggle"> & { heatLabel?: string }) {
+export function PlanCard({ s, on, combined, heatLabel = "Afternoon Heat" }: Omit<Props, "onToggle"> & { heatLabel?: string }) {
   if (!s.recs.length) return null;
   const co2Added = co2PerYear(s, combined.canopyAdded);
   const heatMet = combined.tmaxAfter <= 32;
@@ -120,7 +120,7 @@ export function PlanCard({ s, on, combined, heatLabel = "Afternoon heat" }: Omit
       </div>
       <div className="rec-total-grid">
         <div>
-          <span>Green cover</span>
+          <span>Green Cover</span>
           <b className={combined.greenAfter >= 50 ? "ok" : ""}>{pct(combined.greenAfter)}</b>
           <small>from {pct(s.green)}</small>
         </div>

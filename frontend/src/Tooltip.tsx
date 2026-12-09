@@ -35,7 +35,7 @@ function mascotBoxes(mapLeft: number, mapTop: number): Box[] {
  * then the same corners slid along the edge to fit, then spots beside Ranger Ah Boy and his bubble. It takes the first
  * that stays inside the open map, clear of them and off the cursor; if none is fully clear, the one overlapping least.
  */
-export function Tooltip({ square: s, x, y, rightInset = 0, subzone, heatLabel = "Afternoon heat" }: Props) {
+export function Tooltip({ square: s, x, y, rightInset = 0, subzone, heatLabel = "Afternoon Heat" }: Props) {
   // x and y are relative to the map, which no longer starts at the window's left edge.
   const map = document.querySelector(".map-wrap");
   const mapRect = map?.getBoundingClientRect();
@@ -90,7 +90,7 @@ export function Tooltip({ square: s, x, y, rightInset = 0, subzone, heatLabel = 
       <table>
         <tbody>
           <tr>
-            <th>Green cover</th>
+            <th>Green Cover</th>
             <td>
               {pct(s.green)}
               {greeneryNeed(s) && <div className="muted">{greeneryNeed(s)}</div>}

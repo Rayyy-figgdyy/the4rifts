@@ -67,10 +67,10 @@ export const hourShort = (hour: TimeOfDay) => hourLabel(hour).replace(":00", "")
 /** What the heat reading is called at this hour. */
 export function heatLabel(hour: TimeOfDay): string {
   const h = hourOf(hour);
-  if (h >= 5 && h <= 11) return "Morning heat";
-  if (h >= 12 && h <= 16) return "Afternoon heat";
-  if (h >= 17 && h <= 18) return "Evening heat";
-  return "Night heat";
+  if (h >= 5 && h <= 11) return "Morning Heat";
+  if (h >= 12 && h <= 16) return "Afternoon Heat";
+  if (h >= 17 && h <= 18) return "Evening Heat";
+  return "Night Heat";
 }
 
 /** One short line on what this hour shows, for the status pill under the slider. */
