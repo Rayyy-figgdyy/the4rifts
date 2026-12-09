@@ -491,7 +491,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
   display: inline-flex; align-items: center; justify-content: center;
   height: 36px; padding: 0 12px; white-space: nowrap; line-height: 1;
   font-size: 12px; font-weight: 600; border-radius: 2px;
-  border: 2px solid #111827; background: #111827; color: #ffffff; box-shadow: 2px 2px 0 #2f6b3a;
+  border: 2px solid #111827; background: #111827; color: #ffffff; box-shadow: 2px 2px 0 #111827;
 }
 .ranger-bubble .ranger-btn.ghost { background: #ffffff; color: #111827; box-shadow: 2px 2px 0 #111827; }
 .ranger-bubble .ranger-btn:hover { filter: brightness(1.15); }
@@ -506,4 +506,3 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .ranger-bubble.ranger-talk:focus-visible { outline: none; box-shadow:
     2px 0 0 0 #1e293b, -2px 0 0 0 #1e293b, 0 2px 0 0 #1e293b, 0 -2px 0 0 #1e293b, 4px 4px 0 0 #2f6b3a; }
 .ranger-bubble-head .ranger-x { flex: none; }
-.ranger-bubble .fact-source { margin: -4px 0 10px; font-size: 10.5px; color: #7b8088; line-height: 1.35; }
