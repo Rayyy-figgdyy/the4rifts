@@ -2,6 +2,7 @@ import type { Recommendation, Square } from "./types";
 import { degC, pct } from "./format";
 import { InfoTip } from "./InfoTip";
 import { StepHeading } from "./StepHeading";
+import { CheckIcon } from "./icons";
 import { actionLabel, carsText, co2PerYear, cooling, optionName, type Combined, type Option } from "./impact";
 
 const HOW: Record<Recommendation["option"], string> = {
@@ -105,7 +106,11 @@ export function PlanCard({ s, on, combined, heatLabel = "Afternoon heat" }: Omit
         <span className="rec-total-count">
           {on.size === 0 ? "nothing ticked" : `${on.size} of ${s.recs.length} actions`}
         </span>
-        {met && <span className="met-badge">✓ {met}</span>}
+        {met && (
+          <span className="met-badge">
+            <CheckIcon size={10} /> {met}
+          </span>
+        )}
         {combined.approximate && (
           <InfoTip label="About this combination">
             The model was run for each option alone and for all together. Other combinations are scaled from those
