@@ -219,7 +219,7 @@ const TOPICS: Topic[] = [
   },
   {
     match: (q) => has(q, "canopy") && has(q, "how", "measured", "calculated", "what"),
-    answer: ({ meta }) => ({ text: `Tree shade % comes from our tree shade model: ${meta.sources.tree_canopy}. It counts tree cover only, not grass.` }),
+    answer: ({ meta }) => ({ text: `Tree shade % is the ${meta.sources.tree_canopy.charAt(0).toLowerCase()}${meta.sources.tree_canopy.slice(1)}. It counts tree cover only, not grass.` }),
   },
   {
     match: (q) => has(q, "greenery", "green") && has(q, "how", "measured", "calculated", "counted", "what counts"),
