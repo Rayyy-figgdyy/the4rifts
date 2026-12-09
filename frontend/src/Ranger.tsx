@@ -91,7 +91,14 @@ interface Placement {
  * below him near the top; to his right near the sidebar; beside him on the left near the drawer or the right
  * edge when there's no room above or below. Always clamped inside the open map area, like him.
  */
-function placeBubble(m: DOMRect, bw: number, bh: number, area: Area, size: number): Placement {
+/**
+ * Where his head is in a frame: every pose was aligned on the hat when the sheet was cleaned, so the hat
+ * centre sits ~44% across the frame (measured: 43–47% across the poses) and near the top.
+ */
+const HEAD_X = 0.44;
+const HEAD_Y = 0.18;
+
+function placeBubble(m: DOMRect, bw: number, bh: number, area: Area, size: number, headX: number): Placement {
   // The same map area as the mascot: right of the sidebar, left of the drawer, above the map credits.
   const [L, R, T, B] = [area.minX, area.maxX + size, area.minY, area.maxY + size];
   const gap = 12;
@@ -100,14 +107,14 @@ function placeBubble(m: DOMRect, bw: number, bh: number, area: Area, size: numbe
   const sideways = (side: "left" | "right"): Placement => {
     const top = clampY(m.top + m.height / 2 - bh / 2);
     const left = clampX(side === "right" ? m.right + gap : m.left - gap - bw);
-    return { left, top, side, tail: m.top + m.height / 2 - top };
+    return { left, top, side, tail: m.top + m.height * HEAD_Y - top };
   };
   const vertical = (side: "above" | "below"): Placement => {
     // Extend towards whichever side has room: to his left by default (and near the right edge), to his right
     // near the left edge.
     const left = clampX(m.right - bw >= L ? m.right - bw : m.left);
     const top = clampY(side === "above" ? m.top - gap - bh : m.bottom + gap);
-    return { left, top, side, tail: m.left + m.width / 2 - left };
+    return { left, top, side, tail: headX - left };
   };
   const fitsAbove = m.top - gap - bh >= T;
   const fitsBelow = m.bottom + gap + bh <= B;
@@ -520,24 +527,6 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
     return () => window.clearTimeout(t);
   }, [talking, reaction, factIndex]);
 
-  // Speech bubble placement, measured before paint and kept up to date as the bubble grows.
-  const mascotRef = useRef<HTMLButtonElement>(null);
-  const bubbleRef = useRef<HTMLDivElement>(null);
-  const [place, setPlace] = useState<Placement | null>(null);
-  useLayoutEffect(() => {
-    const b = bubbleRef.current;
-    const m = mascotRef.current;
-    if (!bubbleVisible || !b || !m) {
-      setPlace(null);
-      return;
-    }
-    const update = () => setPlace(placeBubble(m.getBoundingClientRect(), b.offsetWidth, b.offsetHeight, area, size));
-    update();
-    const ro = new ResizeObserver(update);
-    ro.observe(b);
-    return () => ro.disconnect();
-  }, [bubbleVisible, showBubble, at.x, at.y, mode, step, area, size, reaction, factIndex]);
-
   // Pose: running while dragged; one pose per tour step; a reaction or a fact while talking; otherwise standing.
   const tourStep = mode === "tour" && showBubble;
   const frame: Frame = running
@@ -554,6 +543,30 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
   // During the tour he faces the part of the page each step is about.
   const looksAtTarget = tourStep && !running && rect;
   const flip = looksAtTarget ? rect.left + rect.width / 2 < at.x + size / 2 : facing === "left";
+
+  // Speech bubble placement, measured before paint and kept up to date as the bubble grows.
+  const mascotRef = useRef<HTMLButtonElement>(null);
+  const bubbleRef = useRef<HTMLDivElement>(null);
+  const [place, setPlace] = useState<Placement | null>(null);
+  useLayoutEffect(() => {
+    const b = bubbleRef.current;
+    const m = mascotRef.current;
+    if (!bubbleVisible || !b || !m) {
+      setPlace(null);
+      return;
+    }
+    const update = () => {
+      const r = m.getBoundingClientRect();
+      // Sprite width inside the button (the badge centres a 34 px sprite in a 40 px box), mirrored when flipped.
+      const spriteW = Math.round((SHEET.frameW * (drawerOpen ? 34 : SIZE)) / SHEET.frameH);
+      const headX = r.left + r.width / 2 + (HEAD_X - 0.5) * spriteW * (flip ? -1 : 1);
+      setPlace(placeBubble(r, b.offsetWidth, b.offsetHeight, area, size, headX));
+    };
+    update();
+    const ro = new ResizeObserver(update);
+    ro.observe(b);
+    return () => ro.disconnect();
+  }, [bubbleVisible, showBubble, at.x, at.y, mode, step, area, size, reaction, factIndex, flip, drawerOpen]);
 
   // Portal to <body>, outside the map and the app layout, so nothing can clip him or sit above him.
   return createPortal(
@@ -621,20 +634,15 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
                   </b>
                 </span>
               )}
-              {mode !== "tour" && (
-                <button className="ranger-x" aria-label="Close guide" onClick={close}>
-                  ×
-                </button>
-              )}
+              <button className="ranger-x" aria-label={mode === "tour" ? "Close the tour" : "Close guide"} onClick={close}>
+                ×
+              </button>
             </div>
 
             {mode === "tour" && (
               <>
                 <p>{steps[step].text}</p>
                 <div className="ranger-actions">
-                  <button className="ranger-skip" onClick={finishTour}>
-                    Close
-                  </button>
                   {step > 0 && (
                     <button className="ranger-btn ghost" onClick={() => goToStep(step - 1)}>
                       Back
@@ -649,7 +657,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
                           openChat();
                         }}
                       >
-                        Ask me a question
+                        Ask me
                       </button>
                       {hotspots.length > 0 && (
                         <button
@@ -659,7 +667,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
                             randomTip();
                           }}
                         >
-                          Hotspot tip
+                          Hotspot
                         </button>
                       )}
                     </>

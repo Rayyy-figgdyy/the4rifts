@@ -271,7 +271,6 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .ranger-steps b { margin-left: 4px; font-size: 11px; font-variant-numeric: tabular-nums; }
 .ranger-x { border: 0; background: none; font-size: 18px; line-height: 1; padding: 0 2px; color: #111; }
 .ranger-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
-.ranger-skip { margin-right: auto; border: 0; background: none; padding: 4px 0; color: #7b8088; font-size: 12px; text-decoration: underline; }
 .ranger-btn {
   border: 2px solid #111; background: #111; color: #fff; border-radius: 2px;
   padding: 5px 12px; font-size: 12px; font-weight: 700; box-shadow: 2px 2px 0 #2f6b3a;
@@ -355,7 +354,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .ranger-badge .ranger-mascot { cursor: grab; }
 .ranger.ranger-badge.dragging .ranger-mascot { cursor: grabbing; }
 .ranger-bubble {
-  position: fixed; margin: 0; flex-basis: auto; width: min(300px, calc(100vw - 32px));
+  position: fixed; margin: 0; flex-basis: auto; width: min(340px, calc(100vw - 32px));
 }
 .ranger-chatting .ranger-bubble { width: min(360px, calc(100vw - 32px)); }
 
@@ -483,3 +482,27 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .details-error p, .app-error p { margin: 0; font-size: 14px; }
 .app-error { display: grid; gap: 12px; justify-items: center; align-content: center; }
 .app-error .blueprint-btn { width: auto; padding: 10px 18px; }
+
+/* Ranger Ah Boy's balloon buttons: one line, one height, pixel style. Secondary: white fill, 2 px dark border,
+   offset shadow. Primary (Next / Done): solid dark fill, white text. No browser focus ring; keyboard focus
+   shows as a green offset shadow instead, so it stays visible without breaking the pixel look. */
+.ranger-bubble .ranger-actions { gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+.ranger-bubble .ranger-btn {
+  display: inline-flex; align-items: center; justify-content: center;
+  height: 36px; padding: 0 12px; white-space: nowrap; line-height: 1;
+  font-size: 12px; font-weight: 600; border-radius: 2px;
+  border: 2px solid #111827; background: #111827; color: #ffffff; box-shadow: 2px 2px 0 #2f6b3a;
+}
+.ranger-bubble .ranger-btn.ghost { background: #ffffff; color: #111827; box-shadow: 2px 2px 0 #111827; }
+.ranger-bubble .ranger-btn:hover { filter: brightness(1.15); }
+.ranger-bubble .ranger-btn.ghost:hover { background: #f7fbe0; filter: none; }
+.ranger-bubble .ranger-btn:active { transform: translate(2px, 2px); box-shadow: none; }
+.ranger-bubble button, .ranger-bubble input, .ranger-mascot { -webkit-tap-highlight-color: transparent; }
+.ranger-bubble button:focus, .ranger-bubble [role="button"]:focus, .ranger-mascot:focus { outline: none; }
+.ranger-bubble .ranger-btn:focus-visible { box-shadow: 3px 3px 0 #2f6b3a, 0 0 0 0 transparent; transform: translate(-1px, -1px); }
+.ranger-bubble .ranger-btn.ghost:focus-visible { box-shadow: 3px 3px 0 #2f6b3a; }
+.ranger-bubble .ranger-x:focus-visible { color: #2f6b3a; }
+.ranger-mascot:focus-visible { filter: drop-shadow(0 0 0 #2f6b3a) drop-shadow(2px 2px 0 #2f6b3a); }
+.ranger-bubble.ranger-talk:focus-visible { outline: none; box-shadow:
+    2px 0 0 0 #1e293b, -2px 0 0 0 #1e293b, 0 2px 0 0 #1e293b, 0 -2px 0 0 #1e293b, 4px 4px 0 0 #2f6b3a; }
+.ranger-bubble-head .ranger-x { flex: none; }
