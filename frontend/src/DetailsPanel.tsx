@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DeepDive, Meta, Square } from "./types";
 import { STATUS_COLOURS } from "./colours";
 import { busyWord, commuters, degC, pct, statusText, zoneSummary } from "./format";
-import { liveReadings, timeAgo, type LiveReadings } from "./live";
+import { liveReadings, timeAgo, type LiveReadings, type StationReading } from "./live";
 import { ActionChecklist, PlanCard } from "./Recommendations";
 import { InfoTip } from "./InfoTip";
 import { StepHeading } from "./StepHeading";
@@ -572,18 +572,15 @@ function Live({ centre }: { centre: [number, number] }) {
     };
   }, [centre]);
 
-  const tiles = data
-    ? [
-        data.temperature && { label: "Air temperature", value: `${data.temperature.value.toFixed(1)}°C`, reading: data.temperature },
-        data.humidity && { label: "Humidity", value: `${Math.round(data.humidity.value)}%`, reading: data.humidity },
-        data.heatStress && {
-          label: "Heat stress (NEA)",
-          value: data.heatStress.level || `${data.heatStress.value.toFixed(1)}°C`,
-          sub: data.heatStress.level ? `${data.heatStress.value.toFixed(1)}°C` : undefined,
-          reading: data.heatStress,
-        },
-      ].filter((x): x is { label: string; value: string; sub?: string; reading: { stationName: string; distanceKm: number; timestamp: string } } => Boolean(x))
-    : [];
+  // One tile per reading that came back; readings that failed are simply left out.
+  type Tile = { label: string; value: string; sub?: string; reading: StationReading };
+  const tiles: Tile[] = [];
+  if (data?.temperature) tiles.push({ label: "Air temperature", value: `${data.temperature.value.toFixed(1)}°C`, reading: data.temperature });
+  if (data?.humidity) tiles.push({ label: "Humidity", value: `${Math.round(data.humidity.value)}%`, reading: data.humidity });
+  if (data?.heatStress) {
+    const hs = data.heatStress;
+    tiles.push({ label: "Heat stress (NEA)", value: hs.level || `${hs.value.toFixed(1)}°C`, sub: hs.level ? `${hs.value.toFixed(1)}°C` : undefined, reading: hs });
+  }
   // NEA unreachable, or no reading near this zone: leave the section out rather than show an empty block.
   if (failed || (data && tiles.length === 0)) return null;
   return (
