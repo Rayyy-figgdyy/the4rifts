@@ -519,7 +519,8 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .priority .name .muted { font-size: 11px; }
 
 /* Drawer footer: secondary actions (copy summary, island plan, compare) */
-.mini-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.mini-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.sim-note { margin: 0; text-align: center; color: #1b5e2a; }
 .mini-btn {
   min-width: 0; padding: 7px 6px; border: 1px solid var(--border); border-radius: 4px; background: #fff; color: #111;
   font-size: 12px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -557,3 +558,21 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .sidebar h1.brand { margin: 0 0 8px; font-size: 0; line-height: 0; }
 .brand-crop { display: block; width: 100%; aspect-ratio: 1075 / 330; overflow: hidden; }
 .brand-crop img { display: block; width: 119.07%; max-width: none; margin-left: -9.3%; margin-top: -18.14%; }
+
+/* AI Auto-Optimize, above the action checklist */
+.optimize { padding-top: 10px; }
+.optimize-row { display: flex; align-items: center; gap: 6px; }
+.optimize-btn {
+  flex: 1; padding: 9px 10px; border: 1px solid #2f6b3a; border-radius: 4px; background: #e8f3ea; color: #1b5e2a;
+  font-size: 13px; font-weight: 700;
+}
+.optimize-btn:hover:not(:disabled) { background: #d6ebda; }
+.optimize-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+.optimize-btn:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 2px; }
+.optimize-why { margin: 8px 0 0; padding: 8px 10px; border-left: 3px solid #b9b9b3; background: var(--chip-on); border-radius: 0 4px 4px 0; font-size: 12.5px; line-height: 1.45; }
+.optimize-why.ok-note { border-left-color: #2f6b3a; }
+
+/* Subtle text button (Reset simulations) in a heading row */
+.link-btn { margin-left: auto; border: 0; background: none; padding: 0; color: #7b8088; font-size: 11px; font-weight: 400; text-decoration: underline; }
+.link-btn:hover { color: #111; }
+.link-btn:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 2px; }

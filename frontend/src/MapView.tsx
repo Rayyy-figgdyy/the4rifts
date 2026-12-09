@@ -3,7 +3,7 @@ import maplibregl, { type GeoJSONSource, type MapLayerMouseEvent } from "maplibr
 import "maplibre-gl/dist/maplibre-gl.css";
 import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
 import type { Meta, Mode, Square } from "./types";
-import { fillColour } from "./colours";
+import { simFillColour } from "./colours";
 import { clipSquares, clippedPhoto, type Land } from "./clip";
 
 interface Props {
@@ -16,6 +16,8 @@ interface Props {
   resetViewToken?: number;
   /** An area to frame (Priority squares filter); a new token frames it again. */
   focus?: { bounds: [[number, number], [number, number]]; token: number } | null;
+  /** Squares the user's simulated actions bring to both targets; drawn green. */
+  healthyIds?: string[];
   onHover: (square: Square | null, x: number, y: number) => void;
   onSelect: (id: string | null) => void;
 }
@@ -224,7 +226,9 @@ class ResetControl {
   }
 }
 
-export function MapView({ squares, meta, mode, showSatellite, selectedId, resetViewToken = 0, focus = null, onHover, onSelect }: Props) {
+const NO_IDS: string[] = [];
+
+export function MapView({ squares, meta, mode, showSatellite, selectedId, resetViewToken = 0, focus = null, healthyIds = NO_IDS, onHover, onSelect }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const hovered = useRef<string | null>(null);
@@ -263,7 +267,7 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, resetV
         type: "fill",
         source: "squares",
         paint: {
-          "fill-color": fillColour(mode),
+          "fill-color": simFillColour(mode),
           "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.85, 0.62],
         },
       }, beforeLabels);
@@ -343,10 +347,26 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, resetV
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [focus?.token]);
 
+  // Squares the simulation has brought to both targets turn green (feature state `sim`, read by simFillColour).
+  const simApplied = useRef<Set<string>>(new Set());
+  useEffect(() => {
+    const m = map.current;
+    if (!m) return;
+    const apply = () => {
+      const next = new Set(healthyIds);
+      for (const id of simApplied.current) if (!next.has(id)) m.setFeatureState({ source: "squares", id }, { sim: false });
+      for (const id of next) m.setFeatureState({ source: "squares", id }, { sim: true });
+      simApplied.current = next;
+    };
+    // Before the squares layer exists (map still loading), apply once it does.
+    if (m.getSource("squares")) apply();
+    else m.once("load", apply);
+  }, [healthyIds]);
+
   // Update colours when the mode changes.
   useEffect(() => {
     const m = map.current;
-    if (m?.getLayer("squares-fill")) m.setPaintProperty("squares-fill", "fill-color", fillColour(mode));
+    if (m?.getLayer("squares-fill")) m.setPaintProperty("squares-fill", "fill-color", simFillColour(mode));
   }, [mode]);
 
   // Satellite photo on/off; squares get more transparent over the photo.

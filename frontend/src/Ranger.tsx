@@ -351,7 +351,7 @@ export function Ranger({ meta, squares, deepDives, subzones, drawerOpen, selecte
         title: "Zone action plan",
         target: ".details",
         needsZone: true,
-        text: `${tourZone ? `I've opened ${tourZone.area} for you. ` : ""}Its Action Plan shows how hot and green the zone is. Tick street trees, trees on open ground or rooftop gardens to test how much cooler it gets.`,
+        text: `${tourZone ? `I've opened ${tourZone.area} for you. ` : ""}Its Action Plan shows how hot and green the zone is. Tick street trees, trees on open ground or rooftop gardens, or tap AI Auto-Optimize, to test how much cooler it gets.`,
       },
       {
         title: "AI action plan",

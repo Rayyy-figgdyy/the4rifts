@@ -3,9 +3,9 @@ import type { DeepDive, Meta, Mode, Square } from "./types";
 import { SCALES, STATUS_COLOURS, STATUS_LABELS, gradientCss } from "./colours";
 
 const DOC_URL = "https://github.com/Rayyy-figgdyy/the4rifts/blob/main/docs/DEEP_DIVES.md";
-import { degC, pct } from "./format";
+import { commuters, degC, pct } from "./format";
 import { InfoTip } from "./InfoTip";
-import { CAR_SOURCE, CO2_SOURCE, carsText, cooling, type IslandImpact } from "./impact";
+import { CAR_SOURCE, CO2_SOURCE, carsText, type IslandImpact } from "./impact";
 
 interface Props {
   squares: Square[];
@@ -21,10 +21,11 @@ interface Props {
   subzones: Record<string, string>;
   /** The area filter changed: the map frames that area (or the whole island). */
   onArea: (area: AreaFilter) => void;
-  /** Totals for the island plan (zones added with "+ Island plan"). */
+  /** Totals for the simulation: every zone whose actions the user has ticked or auto-optimised. */
   impact: IslandImpact;
-  /** Add all of these zones, with every recommended action, to the island plan. */
+  /** Simulate every recommended action in all of these zones. */
   onPlanAll: (ids: string[]) => void;
+  /** Clear all simulated actions (map colours and totals go back to the real data). */
   onClearPlan: () => void;
 }
 
@@ -43,7 +44,7 @@ const MODES: { id: Mode; label: string }[] = [
   { id: "canopy", label: "Tree shade" },
 ];
 
-type SortKey = "hottest" | "least_green" | "most_cooling";
+type SortKey = "hottest" | "least_green" | "most_cooling" | "most_commuters";
 const SORTS: Record<SortKey, { label: string; value: (s: Square) => number; show: (s: Square) => string }> = {
   hottest: { label: "Hottest", value: (s) => -s.tmax, show: (s) => degC(s.tmax) },
   least_green: { label: "Least green", value: (s) => s.green, show: (s) => pct(s.green) },
@@ -52,6 +53,8 @@ const SORTS: Record<SortKey, { label: string; value: (s: Square) => number; show
     value: (s) => s.cool_to_target,
     show: (s) => `${s.cool_to_target.toFixed(1)}°C`,
   },
+  // Bus and MRT taps per weekday (LTA): a stand-in for how many people on foot a cooler street would help.
+  most_commuters: { label: "Most commuters", value: (s) => -s.foot_traffic, show: (s) => `${commuters(s.foot_traffic)} a day` },
 };
 const LIST_LENGTH = 10;
 // Priority list: flagged mainland squares that are mostly land.
@@ -135,45 +138,45 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
 
       <section className="island-plan" data-tour="island-plan">
         <h2>
-          Island plan
-          <InfoTip label="About the island plan">
-            Adds up the zones you choose with "+ Island plan" in a zone's Action Plan. Carbon is summed across zones;
-            cooling is averaged over their land, since temperatures can't be added. Estimates from our cooling model.{" "}
-            {CO2_SOURCE} {CAR_SOURCE}
+          Your simulated impact
+          <InfoTip label="About your simulated impact">
+            Adds up every zone you've edited by ticking actions or using AI Auto-Optimize. Zones cooled counts edited
+            zones; the green ones on the map now meet both goals. Commuters are bus and MRT taps per weekday (LTA) in
+            those zones, a stand-in for people on foot. Estimates from our cooling model. {CO2_SOURCE} {CAR_SOURCE}
           </InfoTip>
+          {impact.zones > 0 && (
+            <button className="link-btn" onClick={onClearPlan}>
+              Reset simulations
+            </button>
+          )}
         </h2>
         {impact.zones === 0 ? (
-          <p className="muted small">Open a zone and tap "+ Island plan" to see the combined effect, or try everything at once.</p>
+          <p className="muted small">Tick actions in a zone, or tap AI Auto-Optimize, and the totals appear here.</p>
         ) : (
           <>
             <div className="plan-stats" aria-live="polite">
               <div>
                 <b>{impact.zones}</b>
-                <span>zones planned</span>
+                <span>zones cooled</span>
               </div>
               <div>
                 <b>{impact.carbonT.toFixed(0)} t</b>
                 <span>CO₂ captured a year</span>
               </div>
               <div>
-                <b>{impact.reachTargets}</b>
-                <span>reach both goals</span>
+                <b>{commuters(impact.commuters)}</b>
+                <span>daily commuters protected</span>
               </div>
             </div>
             <p className="muted small">
-              {carsText(impact.carbonT)}. Afternoons about {cooling(impact.avgCoolingC)} cooler on average across the {impact.landKm2.toFixed(0)} km² planned.
+              {impact.reachTargets} now meet both goals (green on the map). {carsText(impact.carbonT)}.
             </p>
           </>
         )}
         <div className="plan-actions">
           <button className="mini-btn" disabled={eligible.length === 0} onClick={() => onPlanAll(eligible.map((s) => s.id))}>
-            Plan all {eligible.length} flagged zones
+            Simulate all {eligible.length} flagged zones
           </button>
-          {impact.zones > 0 && (
-            <button className="mini-btn" onClick={onClearPlan}>
-              Clear
-            </button>
-          )}
         </div>
       </section>
 
@@ -233,6 +236,7 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
             All Singapore: the most urgent zone in each town. A region or town: its own most urgent zones, named by
             neighbourhood. Flagged mainland zones that are mostly land; offshore islands are flagged but not listed.
             {sort === "most_cooling" && " Cooling: estimated change in daily high if the square reached 50% greenery with trees."}
+            {sort === "most_commuters" && " Commuters: bus and MRT taps per weekday (LTA), a stand-in for people on foot."}
           </InfoTip>
           <select
             className="area-select"

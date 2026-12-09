@@ -142,6 +142,7 @@ export function App() {
           selectedId={selectedId}
           resetViewToken={resetViewToken}
           focus={focus}
+          healthyIds={impact.healthyIds}
           onHover={(square, x, y) => setHover(square ? { square, x, y } : null)}
           onSelect={setSelectedId}
         />
