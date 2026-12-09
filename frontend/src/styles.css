@@ -640,3 +640,16 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .bar-legend li { display: flex; align-items: baseline; gap: 4px; }
 .bar-name { font-weight: 600; }
 .bar-legend .muted { margin-left: auto; font-variant-numeric: tabular-nums; }
+
+/* Everyday Citizen Impact card (Action Plan tab) */
+.citizen-row { margin-bottom: 10px; }
+.citizen-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; margin-bottom: 4px; }
+.citizen-head b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.shade-bar { display: flex; height: 8px; border-radius: 4px; background: #f1f1ec; overflow: hidden; margin-bottom: 3px; }
+.shade-now { background: #74c476; }
+.shade-added { background: #2f6b3a; }
+.comfort-badge { border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.comfort-high { background: #fdecea; color: #b91c1c; }
+.comfort-moderate { background: #fff4e0; color: #b45309; }
+.comfort-comfortable { background: #e8f3ea; color: #1b5e2a; }
+.citizen-note { margin: 8px 0 0; padding-left: 9px; border-left: 3px solid #b9b9b3; font-size: 12.5px; line-height: 1.45; }

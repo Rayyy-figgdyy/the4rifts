@@ -251,6 +251,9 @@ const FACTS: { text: string; source: string }[] = [
   },
 ];
 const PSST = "Psst! Click me for a tour!";
+/** His reaction when a zone's ticked actions make it Shaded & Comfortable, and how long it shows. */
+const CHEER_LINE = "Awesome! That neighbourhood walk just got way cooler and shadier!";
+const CHEER_MS = 8000;
 /**
  * What he says while idle: the tour invitation alternating with the facts (Psst, fact, Psst, fact, …), one line
  * every IDLE_MS. Time-based only; it pauses while he's dragged, during the tour and during a zone reaction.
@@ -281,6 +284,8 @@ interface Props {
   deepDives: DeepDive[];
   /** Zone ID → neighbourhood name, so chat names places in words. */
   subzones: Subzones;
+  /** Changes each time ticked actions make a zone Shaded & Comfortable; he cheers for a few seconds. */
+  cheer: { token: number } | null;
   /** The square drawer is open: shrink to a small badge so nothing overlaps it. */
   drawerOpen: boolean;
   /** The zone whose drawer is open, for his reaction. */
@@ -295,7 +300,7 @@ type Mode = "closed" | "tour" | "chat";
 
 type Message = ({ from: "user" } & Pick<Answer, "text">) | ({ from: "ranger" } & Answer);
 
-export function Ranger({ meta, squares, deepDives, subzones, drawerOpen, selected, onSelect, onResetView }: Props) {
+export function Ranger({ meta, squares, deepDives, subzones, cheer, drawerOpen, selected, onSelect, onResetView }: Props) {
   const [mode, setMode] = useState<Mode>("closed");
   const [step, setStep] = useState(0);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -426,6 +431,18 @@ export function Ranger({ meta, squares, deepDives, subzones, drawerOpen, selecte
     }
     setReaction(reactionFor(selected, footfallOf(selected).level === "High"));
   }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A cheer from the drawer replaces his zone reaction for a few seconds, then he goes back to it.
+  const selectedNow = useRef(selected);
+  selectedNow.current = selected;
+  useEffect(() => {
+    if (!cheer) return;
+    setReaction(CHEER_LINE);
+    const t = window.setTimeout(() => {
+      const cur = selectedNow.current;
+      setReaction(cur ? reactionFor(cur, footfallOf(cur).level === "High") : null);
+    }, CHEER_MS);
+    return () => window.clearTimeout(t);
+  }, [cheer?.token]); // eslint-disable-line react-hooks/exhaustive-deps
 
 
   // Esc dismisses the bubble (the drawer has its own Esc handler; the bubble is hidden while it's open).
