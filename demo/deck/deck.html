@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>UrbanLens · The 4 Rifts · HackRift 2026</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  @page { size: 1920px 1080px; margin: 0; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: #e5e7eb; }
+  body { font-family: Inter, system-ui, sans-serif; color: #111; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide { width: 1920px; height: 1080px; position: relative; overflow: hidden; background: #fff; page-break-after: always; break-after: page; padding: 96px 120px 80px; display: flex; flex-direction: column; }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .kicker { font: 700 22px/1 Inter, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #2f8f1f; margin-bottom: 18px; }
+  h1 { font: 900 84px/1.02 Archivo, sans-serif; font-stretch: 78%; margin: 0 0 28px; letter-spacing: .3px; }
+  h2 { font: 800 36px/1.2 Archivo, sans-serif; font-stretch: 85%; margin: 0 0 10px; }
+  p, li { font-size: 30px; line-height: 1.42; margin: 0; color: #222; }
+  .lead { font-size: 34px; color: #333; max-width: 1500px; }
+  .muted { color: #5b6470; }
+  .small { font-size: 22px; }
+  .tiny { font-size: 18px; color: #6b7280; }
+  .foot { position: absolute; left: 120px; right: 120px; bottom: 40px; display: flex; justify-content: space-between; font-size: 18px; color: #8a929b; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; align-items: start; }
+  .card { background: #f6f8f5; border-radius: 20px; padding: 34px 38px; }
+  .card.dark { background: #111; color: #fff; }
+  .card.dark p { color: #e5e7eb; }
+  .stat { font: 900 96px/1 Archivo, sans-serif; font-stretch: 80%; color: #c0281e; }
+  .stat.green { color: #2f8f1f; }
+  .stats { display: grid; gap: 28px; }
+  .shot { border-radius: 14px; box-shadow: 0 10px 40px rgba(0,0,0,.14); display: block; }
+  ul.clean { list-style: none; padding: 0; margin: 0; display: grid; gap: 20px; }
+  ul.clean li { padding-left: 38px; position: relative; }
+  ul.clean li::before { content: ""; position: absolute; left: 0; top: 14px; width: 16px; height: 16px; border-radius: 4px; background: #2f8f1f; }
+  .pill { display: inline-block; font: 600 22px/1 Inter; padding: 10px 18px; border-radius: 999px; background: #111; color: #fff; }
+  .legend { display: grid; gap: 14px; font-size: 26px; }
+  .sw { display: inline-block; width: 26px; height: 26px; border-radius: 6px; vertical-align: -5px; margin-right: 14px; }
+  table.models { border-collapse: collapse; width: 100%; font-size: 26px; }
+  table.models th, table.models td { text-align: left; padding: 22px 20px; vertical-align: top; border-bottom: 1px solid #e4e4e0; }
+  table.models th { font: 700 20px Inter; letter-spacing: .08em; text-transform: uppercase; color: #6b7280; }
+  table.models td b { font-size: 30px; }
+  .num { display: inline-grid; place-items: center; width: 46px; height: 46px; border-radius: 50%; background: #111; color: #fff; font: 700 24px Inter; margin-right: 16px; }
+  .flow { display: flex; gap: 26px; align-items: stretch; margin-top: 10px; }
+  .flow .card { flex: 1; }
+  .impact .stat { font-size: 74px; white-space: nowrap; }
+  .flow .small { font-size: 25px; }
+  .arrow { align-self: center; font: 900 54px Archivo; color: #b6bcc3; }
+</style>
+</head>
+<body>
+
+<!-- 1 · Title -->
+<section class="slide" style="justify-content:center;align-items:center;text-align:center;background:#f6f8f5">
+  <img src="img/urbanlens-logo.jpg" alt="UrbanLens" style="width:1180px;margin:-120px 0 -150px;mix-blend-mode:multiply" />
+  <p class="lead" style="font-size:40px;max-width:1300px">AI that shows where Singapore needs shade, and how much cooler planting trees would make it.</p>
+  <p style="margin-top:56px;font-size:30px"><b>The 4 Rifts</b> · Rayson · Ryutaro · Xiu Jee · Kai Zhe</p>
+  <p class="muted small" style="margin-top:14px">HackRift 2026</p>
+</section>
+
+<!-- 2 · Problem -->
+<section class="slide">
+  <div class="kicker">The problem</div>
+  <h1>Singapore is getting hotter, and the heat isn't spread evenly</h1>
+  <div class="grid2" style="grid-template-columns:1fr 1fr 1fr;gap:36px;margin-top:20px">
+    <div class="card"><div class="stat">37°C</div><p style="margin-top:14px">Ang Mo Kio, 13 May 2023, matching Singapore's all-time record.</p><p class="tiny" style="margin-top:12px">Meteorological Service Singapore</p></div>
+    <div class="card"><div class="stat">~4°C</div><p style="margin-top:14px">Average urban heat island: built-up areas run hotter than green ones, over 7°C at some hours.</p><p class="tiny" style="margin-top:12px">Singapore urban climate research</p></div>
+    <div class="card"><div class="stat green">0.9–2.6°C</div><p style="margin-top:14px">Cooler on tree-shaded streets. Greenery is one of the best ways to cool a city.</p><p class="tiny" style="margin-top:12px">Singapore field studies</p></div>
+  </div>
+  <p class="lead" style="margin-top:56px"><b>But where should we plant first, and how much cooler would it get?</b> No public source shows greenery or heat for every neighbourhood, or what planting would change.</p>
+  <div class="foot"><span>UrbanLens · The 4 Rifts</span><span>2</span></div>
+</section>
+
+<!-- 3 · Who it helps -->
+<section class="slide">
+  <div class="kicker">Who it helps</div>
+  <h1>Two kinds of users, one map</h1>
+  <div class="grid2" style="margin-top:20px">
+    <div class="card"><h2>Urban planners &amp; town councils</h2>
+      <ul class="clean" style="margin-top:22px">
+        <li>See which zones miss greenery or heat goals</li>
+        <li>Compare options: street trees, open-ground trees, rooftop gardens</li>
+        <li>Estimate cooling and carbon before committing budget</li>
+        <li>Build an island-wide plan and download a brief</li>
+      </ul></div>
+    <div class="card"><h2>Residents &amp; commuters</h2>
+      <ul class="clean" style="margin-top:22px">
+        <li>See how hot and green their own neighbourhood is</li>
+        <li>Check live temperature and heat stress nearby</li>
+        <li>Understand who is affected: e.g. ~135,000 bus and MRT taps a weekday at City Hall</li>
+        <li>Learn with Ranger Ah Boy, a guided tour in plain English</li>
+      </ul></div>
+  </div>
+  <div class="foot"><span>UrbanLens · The 4 Rifts</span><span>3</span></div>
+</section>
+
+<!-- 4 · Solution -->
+<section class="slide" style="flex-direction:row;gap:56px;align-items:center;padding-right:60px">
+  <div style="flex:0 0 620px">
+    <div class="kicker">The solution</div>
+    <h1 style="font-size:76px">763 zones, two goals</h1>
+    <p class="lead" style="font-size:30px">UrbanLens splits Singapore into 1 km × 1 km zones and checks each against:</p>
+    <div class="card" style="margin:26px 0;padding:26px 32px">
+      <p><b>At least 50% greenery</b> (ground, rooftop and vertical)</p>
+      <p style="margin-top:8px"><b>32°C or lower</b> estimated afternoon high</p>
+    </div>
+    <div class="legend">
+      <div><span class="sw" style="background:#22a352"></span>Healthy &amp; cool · 322</div>
+      <div><span class="sw" style="background:#f5a623"></span>Needs more greenery · 200</div>
+      <div><span class="sw" style="background:#8b5cf6"></span>Too hot in afternoons · 73</div>
+      <div><span class="sw" style="background:#ef4444"></span>Needs urgent action · 168</div>
+    </div>
+    <p style="margin-top:28px;font-size:30px"><b>441 of 763</b> mainland zones need action.</p>
+  </div>
+  <img class="shot" src="img/map_crop.png" alt="UrbanLens map" style="width:1060px" />
+</section>
+
+<!-- 5 · Prototype -->
+<section class="slide">
+  <div class="kicker">Working prototype · rayyy-figgdyy.github.io/the4rifts</div>
+  <h1 style="font-size:72px">City Hall, from problem to plan</h1>
+  <div style="display:flex;gap:40px;align-items:flex-start">
+    <div style="flex:0 0 auto;text-align:center">
+      <img class="shot" src="img/drawer_crop.png" style="height:690px" alt="City Hall zone drawer" />
+      <p class="small muted" style="margin-top:14px">1 · Zone drawer: 24% green, 32.6°C</p>
+    </div>
+    <div style="flex:0 0 auto;text-align:center">
+      <img class="shot" src="img/plan_modal.png" style="height:690px" alt="AI Action Plan" />
+      <p class="small muted" style="margin-top:14px">2 · AI Action Plan: before and after</p>
+    </div>
+    <div style="flex:1">
+      <ul class="clean" style="gap:22px">
+        <li><b>Zone drawer:</b> greenery, tree shade, heat, carbon, commuter traffic, live NEA readings</li>
+        <li><b>Action checklist:</b> ranked options with cooling and greenery for each</li>
+        <li><b>AI Auto-Optimize</b> picks the actions; the plan takes City Hall from 24% to 43% green and 32.6°C to 32.04°C</li>
+        <li><b>Time of day:</b> see concrete zones hold heat after sunset</li>
+        <li><b>Island Plan:</b> add zones, then download or print a brief</li>
+      </ul>
+    </div>
+  </div>
+  <div class="foot"><span>UrbanLens · The 4 Rifts</span><span>5</span></div>
+</section>
+
+<!-- 6 · AI -->
+<section class="slide">
+  <div class="kicker">What the AI does</div>
+  <h1 style="font-size:72px">Three models, each tested on areas they never saw</h1>
+  <table class="models">
+    <tr><th style="width:30%">Model</th><th style="width:44%">What it does</th><th>How well it works</th></tr>
+    <tr><td><span class="num">1</span><b>Tree canopy model</b><div class="tiny" style="margin:6px 0 0 62px">LightGBM</div></td>
+        <td>Trained on Meta/WRI's 1 m canopy height map; estimates the tree share of every 10 m Sentinel-2 pixel, including street trees land-cover maps miss</td>
+        <td><b>R² 0.69</b> per pixel; <b>5.5-point</b> error per zone vs 21.6 for a simple vegetation threshold</td></tr>
+    <tr><td><span class="num">2</span><b>Cooling model</b><div class="tiny" style="margin:6px 0 0 62px">LightGBM, monotone</div></td>
+        <td>Predicts each zone's surface temperature from canopy, greenery, water, buildings and roads; constrained so more greenery never predicts a hotter zone; Singapore-calibrated to air temperature</td>
+        <td><b>0.98°C</b> error, <b>R² 0.86</b> on held-out 4 km blocks</td></tr>
+    <tr><td><span class="num">3</span><b>Recommender &amp; Auto-Optimize</b></td>
+        <td>Estimates how much street trees, open-ground trees and rooftop gardens fit in each zone, runs them through model 2, and ranks them</td>
+        <td>Street trees rank first in 217 of the 346 flagged zones; trees on open ground in 127</td></tr>
+  </table>
+  <div class="foot"><span>UrbanLens · The 4 Rifts</span><span>6</span></div>
+</section>
+
+<!-- 7 · How we built it -->
+<section class="slide">
+  <div class="kicker">How we built it</div>
+  <h1 style="font-size:72px">Open government and satellite data, end to end</h1>
+  <div class="flow">
+    <div class="card"><h2>Data</h2><p class="small" style="line-height:1.6">Sentinel-2 (30–54 cloud-free scenes)<br>Landsat 8/9 surface temperature<br>ESA WorldCover · Meta 1 m canopy<br>NEA weather stations (data.gov.sg)<br>LTA DataMall passengers &amp; traffic<br>URA Master Plan boundaries<br>HDB register · Overture Maps</p></div>
+    <div class="arrow">→</div>
+    <div class="card"><h2>Pipeline</h2><p class="small" style="line-height:1.6">Python, GeoPandas, Rasterio, DuckDB<br>1 km grid in SVY21<br>Gap-filled Landsat from raw thermal bands (±0.35°C)<br>HDB heights matched by address</p></div>
+    <div class="arrow">→</div>
+    <div class="card"><h2>Models</h2><p class="small" style="line-height:1.6">LightGBM canopy model<br>LightGBM cooling model<br>Spatial cross-validation<br>Recommender</p></div>
+    <div class="arrow">→</div>
+    <div class="card dark"><h2>Web app</h2><p class="small" style="line-height:1.6">React, TypeScript, MapLibre<br>Live NEA readings in the browser<br>GitHub Pages, auto-deployed</p></div>
+  </div>
+  <div class="foot"><span>UrbanLens · The 4 Rifts</span><span>7</span></div>
+</section>
+
+<!-- 8 · Impact -->
+<section class="slide">
+  <div class="kicker">Expected impact</div>
+  <h1 style="font-size:72px">If every flagged zone took its plan</h1>
+  <div class="impact" style="display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:6px">
+    <div class="card"><div class="stat green">346</div><p class="small" style="margin-top:12px">flagged zones planned</p></div>
+    <div class="card"><div class="stat green">5,102 ha</div><p class="small" style="margin-top:12px">of new greenery (~7,100 football fields)</p></div>
+    <div class="card"><div class="stat green">−0.59°C</div><p class="small" style="margin-top:12px">average afternoon cooling per zone; 168 zones reach both goals</p></div>
+    <div class="card"><div class="stat green">43,360 t</div><p class="small" style="margin-top:12px">CO₂ captured a year, like ~9,400 cars off the road</p></div>
+  </div>
+  <div class="grid2" style="margin-top:40px;gap:40px;grid-template-columns:1.15fr 1fr">
+    <img class="shot" src="img/deep_dive_city_hall.png" style="width:100%;max-height:430px;object-fit:contain;background:#fff" alt="City Hall satellite and tree canopy" />
+    <div>
+      <h2>What the deep dives showed</h2>
+      <ul class="clean" style="margin-top:16px;gap:14px">
+        <li class="small"><b>Trees do the cooling;</b> grass and roofs add greenery but little street-level cooling</li>
+        <li class="small"><b>Tampines</b> meets both goals with the listed actions</li>
+        <li class="small"><b>City Hall &amp; Tanjong Pagar</b> top out at 41–43% green: dense centres need vertical greenery</li>
+        <li class="small"><b>Jurong West</b> needs cool roofs and shade alongside planting</li>
+      </ul>
+      <p class="tiny" style="margin-top:18px">In zones handling over 11 million bus and MRT taps every weekday (LTA DataMall).</p>
+    </div>
+  </div>
+  <div class="foot"><span>UrbanLens · The 4 Rifts</span><span>8</span></div>
+</section>
+
+<!-- 9 · Limits and next steps -->
+<section class="slide">
+  <div class="kicker">Honest limits &amp; next steps</div>
+  <h1 style="font-size:72px">What we'd do next</h1>
+  <div class="grid2" style="margin-top:10px">
+    <div class="card"><h2>Limits today</h2>
+      <ul class="clean" style="margin-top:20px;gap:16px">
+        <li class="small">Zone temperatures are <b>model estimates</b>: Singapore has 16 suitable weather stations</li>
+        <li class="small">Satellites can't see <b>green walls</b>, so vertical greenery isn't counted</li>
+        <li class="small">Traffic congestion is a <b>single snapshot</b>; hourly heat away from 2 PM is rule-based</li>
+        <li class="small">Amounts of greenery that fit are <b>rough assumptions</b>, not site surveys</li>
+      </ul></div>
+    <div class="card dark"><h2>Next steps</h2>
+      <ul class="clean" style="margin-top:20px;gap:16px">
+        <li class="small" style="color:#e5e7eb">Validate with <b>street-level temperature sensors</b> in our deep-dive areas</li>
+        <li class="small" style="color:#e5e7eb">Add <b>vertical greenery</b> data from NParks and building records</li>
+        <li class="small" style="color:#e5e7eb">A small backend for <b>live traffic</b> and <b>monthly satellite refreshes</b></li>
+        <li class="small" style="color:#e5e7eb"><b>Pilot with town councils</b> to plan real planting</li>
+      </ul></div>
+  </div>
+  <div class="foot"><span>UrbanLens · The 4 Rifts</span><span>9</span></div>
+</section>
+
+<!-- 10 · Team and links -->
+<section class="slide" style="justify-content:center;align-items:center;text-align:center;background:#f6f8f5">
+  <img src="img/urbanlens-logo.jpg" alt="UrbanLens" style="width:900px;margin:-110px 0 -120px;mix-blend-mode:multiply" />
+  <h1 style="font-size:64px;margin-bottom:10px">The 4 Rifts</h1>
+  <p style="font-size:34px">Rayson · Ryutaro · Xiu Jee · Kai Zhe</p>
+  <div style="display:grid;gap:16px;margin-top:54px;font-size:30px">
+    <div><span class="pill">Try it</span>&nbsp; rayyy-figgdyy.github.io/the4rifts</div>
+    <div><span class="pill">Code</span>&nbsp; github.com/Rayyy-figgdyy/the4rifts</div>
+  </div>
+  <p class="tiny" style="margin-top:50px;max-width:1400px">Data: URA, NEA, LTA DataMall, HDB (data.gov.sg, Singapore Open Data Licence) · ESA WorldCover · Copernicus Sentinel-2 · USGS Landsat · Meta/WRI canopy map · Overture Maps · OpenStreetMap</p>
+</section>
+
+</body>
+</html>
