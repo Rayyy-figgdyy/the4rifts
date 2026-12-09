@@ -221,7 +221,7 @@ interface Step {
 }
 
 /**
- * Singapore eco fun facts shown while he's idle, one every FACT_MS. Each has its source, per the team rule
+ * Singapore eco fun facts, shown when asked for (Fun fact in the tour). Each has its source, per the team rule
  * that every number shown keeps a record of where it came from.
  */
 const FACTS: { text: string; source: string }[] = [
@@ -250,13 +250,8 @@ const FACTS: { text: string; source: string }[] = [
     source: "European Environment Agency (~22 kg CO₂ per mature tree per year); US EPA (4.6 t CO₂ per typical car per year).",
   },
 ];
-const FACT_MS = 15000;
-/**
- * What he says while idle, changing every FACT_MS: the tour invitation alternates with the six facts
- * (Psst, fact 1, Psst, fact 2, …), so the invitation keeps coming back.
- */
-const PSST = { text: "Psst! Click me for a tour!" };
-const IDLE_LINES: { text: string; source?: string }[] = FACTS.flatMap((f) => [PSST, f]);
+/** His idle line. It never changes on its own: facts only appear when asked for, reactions only on a zone click. */
+const PSST = "Psst! Click me for a tour!";
 
 /** One-sentence reaction to a clicked zone, from its own numbers. */
 function reactionFor(s: Square, busy: boolean): string {
@@ -286,7 +281,7 @@ interface Props {
   onSelect: (id: string) => void;
 }
 
-type Mode = "closed" | "tour" | "tip" | "chat";
+type Mode = "closed" | "tour" | "tip" | "chat" | "fact";
 
 type Message = ({ from: "user" } & Pick<Answer, "text">) | ({ from: "ranger" } & Answer);
 
@@ -397,7 +392,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
 
   // Talk bubble while idle: a reaction to the zone just clicked, otherwise rotating fun facts.
   const footfallOf = useMemo(() => footfallScale(squares), [squares]);
-  const [factIndex, setFactIndex] = useState(0);
+  const [factIndex, setFactIndex] = useState(() => Math.floor(Math.random() * FACTS.length));
   const [reaction, setReaction] = useState<string | null>(null);
   useEffect(() => {
     if (!selected) {
@@ -520,14 +515,13 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
 
   const talking = !open;
   const bubbleVisible = showBubble || talking;
-  // A new fact every FACT_MS while facts are showing (pressing Next fact restarts the wait).
-  useEffect(() => {
-    if (!talking || reaction) return;
-    const t = window.setTimeout(() => setFactIndex((i) => (i + 1) % IDLE_LINES.length), FACT_MS);
-    return () => window.clearTimeout(t);
-  }, [talking, reaction, factIndex]);
+  const showFact = (next = false) => {
+    if (next) setFactIndex((i) => (i + 1) % FACTS.length);
+    setMode("fact");
+  };
 
-  // Pose: running while dragged; one pose per tour step; a reaction or a fact while talking; otherwise standing.
+  // Pose: running while dragged; one pose per tour step; waving with the Psst balloon or a reaction; pointing at
+  // his map while telling a fact; otherwise standing.
   const tourStep = mode === "tour" && showBubble;
   const frame: Frame = running
     ? [RUN_ROW, runFrame]
@@ -535,9 +529,9 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
       ? POSE.idle
       : tourStep
         ? TOUR_POSES[Math.min(step, TOUR_POSES.length - 1)]
-        : talking && reaction
+        : talking
           ? POSE.wave
-          : talking
+          : mode === "fact"
             ? POSE.explain
             : POSE.idle;
   // During the tour he faces the part of the page each step is about.
@@ -593,9 +587,9 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
             }
             role="button"
             tabIndex={0}
-            aria-label={`${reaction ?? IDLE_LINES[factIndex].text} Click for the tour.`}
+            aria-label={`${reaction ?? PSST} Click for the tour.`}
             aria-live={reaction ? "polite" : "off"}
-            title={reaction || !IDLE_LINES[factIndex].source ? "Click for the tour" : `Source: ${IDLE_LINES[factIndex].source}`}
+            title="Click for the tour"
             onClick={startTour}
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
@@ -605,7 +599,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
             }}
           >
             <PixelTail dir={({ above: "down", below: "up", right: "left", left: "right" } as const)[place?.side ?? "above"]} />
-            <p>{reaction ?? IDLE_LINES[factIndex].text}</p>
+            <p>{reaction ?? PSST}</p>
           </div>
         )}
         {showBubble && (
@@ -623,7 +617,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
           >
             <PixelTail dir={({ above: "down", below: "up", right: "left", left: "right" } as const)[place?.side ?? "above"]} />
             <div className="ranger-bubble-head">
-              <span className="ranger-name">{mode === "tour" ? steps[step].title : "Ranger Ah Boy"}</span>
+              <span className="ranger-name">{mode === "tour" ? steps[step].title : mode === "fact" ? "Fun fact" : "Ranger Ah Boy"}</span>
               {mode === "tour" && (
                 <span className="ranger-steps" aria-label={`Step ${step + 1} of ${steps.length}`}>
                   {steps.map((_, i) => (
@@ -659,17 +653,15 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
                       >
                         Ask me
                       </button>
-                      {hotspots.length > 0 && (
-                        <button
-                          className="ranger-btn ghost"
-                          onClick={() => {
-                            finishTour();
-                            randomTip();
-                          }}
-                        >
-                          Hotspot
-                        </button>
-                      )}
+                      <button
+                        className="ranger-btn ghost"
+                        onClick={() => {
+                          finishTour();
+                          showFact();
+                        }}
+                      >
+                        Fun fact
+                      </button>
                     </>
                   )}
                   <button className="ranger-btn" autoFocus onClick={nextStep}>
@@ -731,6 +723,23 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
                     Ask
                   </button>
                 </form>
+              </>
+            )}
+
+            {mode === "fact" && (
+              <>
+                <p>{FACTS[factIndex].text}</p>
+                <p className="fact-source">Source: {FACTS[factIndex].source}</p>
+                <div className="ranger-actions">
+                  {hotspots.length > 0 && (
+                    <button className="ranger-btn ghost" onClick={randomTip}>
+                      Hotspot tip
+                    </button>
+                  )}
+                  <button className="ranger-btn" onClick={() => showFact(true)}>
+                    Another fact
+                  </button>
+                </div>
               </>
             )}
 
