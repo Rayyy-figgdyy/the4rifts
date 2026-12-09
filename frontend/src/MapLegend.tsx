@@ -9,9 +9,9 @@ export function MapLegend({ mode }: { mode: Mode }) {
   if (mode === "status") {
     return (
       <div className="map-legend" role="group" aria-label="Map legend">
-        <span className="map-legend-item">
+        <span className="map-legend-item" title="Afternoon heat 32°C or cooler and at least 50% green cover.">
           <i style={{ background: STATUS_COLOURS[""] }} />
-          Target met <span className="muted">(≤32°C &amp; ≥50% green)</span>
+          Target met
         </span>
         <span
           className="map-legend-item"
@@ -21,9 +21,9 @@ export function MapLegend({ mode }: { mode: Mode }) {
           <i style={{ background: STATUS_COLOURS.temperature }} />
           One goal missed
         </span>
-        <span className="map-legend-item">
+        <span className="map-legend-item" title="Too hot in afternoons and not green enough: both goals are missed.">
           <i style={{ background: STATUS_COLOURS["greenery and temperature"] }} />
-          Priority hotspot <span className="muted">(both missed)</span>
+          Priority hotspot
         </span>
       </div>
     );
