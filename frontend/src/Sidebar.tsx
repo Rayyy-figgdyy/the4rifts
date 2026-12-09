@@ -28,6 +28,8 @@ interface Props {
   onPlanAll: (ids: string[]) => void;
   /** Clear all simulated actions (map colours and totals go back to the real data). */
   onClearPlan: () => void;
+  /** Open the Island Plan Summary. */
+  onViewPlan: () => void;
   /** Time of day shown on the map; the lists and totals here always use the 2 PM peak. */
   time: TimeOfDay;
 }
@@ -64,7 +66,7 @@ const LIST_LENGTH = 10;
 const MIN_LAND = 0.5;
 const MAX_WATER = 50;
 
-export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite, onSatellite, selectedId, onSelect, subzones, onArea, impact, onPlanAll, onClearPlan, time }: Props) {
+export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite, onSatellite, selectedId, onSelect, subzones, onArea, impact, onPlanAll, onClearPlan, onViewPlan, time }: Props) {
   const [sort, setSort] = useState<SortKey>("hottest");
   // The logo file (public/urbanlens-logo.jpg); the text title shows if it is missing.
   const [logoOk, setLogoOk] = useState(true);
@@ -176,6 +178,11 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
             </p>
           </>
         )}
+        <div className="plan-actions">
+          <button className="view-plan-btn" onClick={onViewPlan} aria-haspopup="dialog">
+            View Island Plan ({impact.zones})
+          </button>
+        </div>
         <div className="plan-actions">
           <button className="mini-btn" disabled={eligible.length === 0} onClick={() => onPlanAll(eligible.map((s) => s.id))}>
             Simulate All {eligible.length} Flagged Zones

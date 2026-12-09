@@ -32,6 +32,8 @@ interface Props {
   airflow?: Airflow;
   /** Time of day for the temperatures shown (the data's own values are the 2 PM peak). */
   time: TimeOfDay;
+  /** The user confirmed an AI Action Plan for this zone (for the "Added to your Island Plan" toast). */
+  onPlanConfirmed?: () => void;
   /** The ticked actions just made the zone Shaded & Comfortable (from High Heat Exposure or Moderate Warmth). */
   onCheer: () => void;
   onClose: () => void;
@@ -45,7 +47,7 @@ type Tab = "plan" | "data";
  * holds the details: the greenery slider, live weather and the conditions table with sources.
  * The header and tab bar stay pinned at the top; the tab stays chosen while you click between zones.
  */
-export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footfall, name, subzone, plan, time, airflow, onCheer, onClose }: Props) {
+export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footfall, name, subzone, plan, time, airflow, onCheer, onPlanConfirmed, onClose }: Props) {
   const [tab, setTab] = useState<Tab>("plan");
   const scroller = useRef<HTMLElement>(null);
   // New zone: back to the top of the drawer.
@@ -128,12 +130,14 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
         <header className="details-head">
           <div>
             <h2 className="details-title">{s.area}</h2>
-            <div className="muted small">
+            <div className="muted small details-status-row">
               <span className="status-dot" style={{ background: STATUS_COLOURS[view.reason] }} aria-hidden="true" />
-              {statusText(view)}
+              <span>
+                {statusText(view)}
               {subzone && subzone.toLowerCase() !== s.area.toLowerCase() && ` · ${subzone}`}
               {tab === "data" && ` · Zone ${s.id}`}
-              {s.land < 0.99 && ` · ${Math.round(s.land * 100)}% land`}
+                {s.land < 0.99 && ` · ${Math.round(s.land * 100)}% land`}
+              </span>
             </div>
           </div>
           <button className="close" onClick={onClose} aria-label="Close details">×</button>
@@ -157,7 +161,7 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
 
       {tab === "plan" ? (
         <div role="tabpanel" id="panel-plan" aria-labelledby="tab-plan">
-          <ActionPlanTab s={view} name={name} time={time} airflow={airflow} footfall={footfall} deepDive={deepDive} on={on} onToggle={toggle} onApply={apply} combined={combined} project={project} plan={plan} />
+          <ActionPlanTab s={view} name={name} time={time} airflow={airflow} footfall={footfall} deepDive={deepDive} on={on} onToggle={toggle} onApply={apply} combined={combined} project={project} plan={plan} onPlanConfirmed={onPlanConfirmed} />
         </div>
       ) : (
         <div role="tabpanel" id="panel-data" aria-labelledby="tab-data">
@@ -178,6 +182,7 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
 function ActionPlanTab({
   s,
   name,
+  onPlanConfirmed,
   project,
   footfall,
   deepDive,
@@ -191,6 +196,7 @@ function ActionPlanTab({
 }: {
   s: Square;
   name: string;
+  onPlanConfirmed?: () => void;
   project: (options: Set<Option>) => Combined;
   time: TimeOfDay;
   airflow?: Airflow;
@@ -378,6 +384,7 @@ function ActionPlanTab({
             onApply(modal.rec.options);
             setPlanShown(true);
             setModalOpen(false);
+            onPlanConfirmed?.();
           }}
         />
       )}
