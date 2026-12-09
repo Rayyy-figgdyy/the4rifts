@@ -1,0 +1,34 @@
+[
+  {
+    "id": "hook",
+    "text": "Singapore is warming about twice as fast as the global average. In May 2023, Ang Mo Kio hit thirty-seven degrees, the hottest day on record. And built-up areas can run around four degrees hotter than greener ones."
+  },
+  {
+    "id": "who",
+    "text": "That heat falls on real people. The commuter walking to the MRT. The student heading home. The elderly resident waiting at a bus stop. The Green Plan is planting a million more trees, but planners still have to decide where each one helps most."
+  },
+  {
+    "id": "what",
+    "text": "Urban Lens helps them decide. We split Singapore into one-kilometre squares and checked every one against two goals: at least half the land green, and afternoons no hotter than thirty-two degrees. Four hundred and forty-one of the seven hundred and sixty-three mainland squares miss at least one."
+  },
+  {
+    "id": "ai",
+    "text": "The AI does three jobs. One model reads Sentinel Two satellite images to measure green cover. A second maps tree shade. A third, our cooling model, predicts how hot each square gets, and it's within about one degree on areas it never trained on. So we can test what planting would do before anyone digs."
+  },
+  {
+    "id": "demo",
+    "text": "Take Jurong West, one of the hottest squares. AI Auto-Optimize tries every mix of street trees, trees on open ground and rooftop gardens, picks the least-effort plan, and tells you why. Heat, green cover, carbon and walking comfort all update as you go. Create an AI Action Plan, confirm it, and the square joins your Island Plan."
+  },
+  {
+    "id": "extras",
+    "text": "Slide to the evening and you can see concrete holding on to heat after sunset. And for first-time users, Ranger Ah Boy gives a quick tour and answers questions in plain English."
+  },
+  {
+    "id": "impact",
+    "text": "Now scale it up. If we act on all three hundred and forty-six flagged mainland squares, the model estimates a hundred and sixty-eight would meet both goals, and the new trees would capture over forty-three thousand tonnes of carbon dioxide a year. That's like taking about nine thousand cars off the road. And every number comes with its source."
+  },
+  {
+    "id": "close",
+    "text": "Urban Lens. Find the hot spots, plan the fix, and see the difference before a single tree goes in."
+  }
+]
