@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { DeepDive, Meta, Square } from "./types";
 import { STATUS_COLOURS } from "./colours";
 import { busyWord, commuters, degC, greeneryNeed, heatOver, pct, statusText, zoneSummary } from "./format";
@@ -8,9 +8,10 @@ import { InfoTip } from "./InfoTip";
 import { StepHeading } from "./StepHeading";
 import { GreenHeatScatter, ImpactBreakdown } from "./Charts";
 import { CitizenImpact, comfortOf } from "./CitizenImpact";
-import { AIRFLOW_LABEL, type Airflow } from "./airflow";
+import { AiPlanModal } from "./AiPlanModal";
+import { AIRFLOW_LABEL, breezeWith, type Airflow } from "./airflow";
 import { heatLabel, squareAtTime, timeOffset, type TimeOfDay } from "./timeOfDay";
-import { CAR_SOURCE, CO2_SOURCE, blueprint, carsText, co2PerYear, combine, optimizePlan, type Footfall, type Optimized, type Option } from "./impact";
+import { CAR_SOURCE, CO2_SOURCE, blueprint, carsText, co2PerYear, combine, optimizePlan, type Combined, type Footfall, type Optimized, type Option } from "./impact";
 
 interface Props {
   square: Square;
@@ -64,15 +65,17 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
   }, [s]);
   // The zone as it looks at the chosen time. At the 2 PM peak this is the zone itself, so nothing changes.
   const view = useMemo(() => squareAtTime(s, time), [s, time]);
-  const combinedBase = useMemo(() => combine(view, on), [view, on]);
-  // With actions ticked the zone counts as planned, so at night it cools the faster Island Plan way (see timeOfDay.ts).
-  const shiftNow = view.tmax - s.tmax;
-  const shiftAfter = on.size > 0 ? timeOffset(combinedBase.greenAfter, time, true) : shiftNow;
-  // The cooling shown ("air") is the full drop from this time's reading, so at night it includes the faster cool-down too.
-  const combined = useMemo(() => {
-    const tmaxAfter = combinedBase.tmaxAfter + (shiftAfter - shiftNow);
-    return { ...combinedBase, tmaxAfter, air: tmaxAfter - view.tmax };
-  }, [combinedBase, shiftAfter, shiftNow, view.tmax]);
+  // A set of actions at the chosen time. With actions the zone counts as planned, so at night it cools the faster Island
+  // Plan way (see timeOfDay.ts); the cooling shown ("air") is the full drop from this time's reading.
+  const project = (options: Set<Option>) => {
+    const base = combine(view, options);
+    const shiftNow = view.tmax - s.tmax;
+    const shiftAfter = options.size > 0 ? timeOffset(base.greenAfter, time, true) : shiftNow;
+    const tmaxAfter = base.tmaxAfter + (shiftAfter - shiftNow);
+    return { ...base, tmaxAfter, air: tmaxAfter - view.tmax };
+  };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const combined = useMemo(() => project(on), [view, on, time, s]);
   const toggle = (o: Option) => {
     quiet.current = false;
     const next = new Set(on);
@@ -153,7 +156,7 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
 
       {tab === "plan" ? (
         <div role="tabpanel" id="panel-plan" aria-labelledby="tab-plan">
-          <ActionPlanTab s={view} time={time} airflow={airflow} footfall={footfall} deepDive={deepDive} on={on} onToggle={toggle} onApply={apply} combined={combined} plan={plan} />
+          <ActionPlanTab s={view} name={name} time={time} airflow={airflow} footfall={footfall} deepDive={deepDive} on={on} onToggle={toggle} onApply={apply} combined={combined} project={project} plan={plan} />
         </div>
       ) : (
         <div role="tabpanel" id="panel-data" aria-labelledby="tab-data">
@@ -173,6 +176,8 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
 
 function ActionPlanTab({
   s,
+  name,
+  project,
   footfall,
   deepDive,
   on,
@@ -184,6 +189,8 @@ function ActionPlanTab({
   airflow,
 }: {
   s: Square;
+  name: string;
+  project: (options: Set<Option>) => Combined;
   time: TimeOfDay;
   airflow?: Airflow;
   plan: Props["plan"];
@@ -204,6 +211,39 @@ function ActionPlanTab({
   useEffect(() => {
     if (planShown) planRef.current?.scrollIntoView({ block: "nearest", behavior: "smooth" });
   }, [planShown]);
+
+  // AI Action Plan modal: the recommended (least-effort) actions with before / after readings, applied only on Confirm.
+  const [modalOpen, setModalOpen] = useState(false);
+  const closeModal = useCallback(() => setModalOpen(false), []);
+  useEffect(() => {
+    setModalOpen(false);
+  }, [s.id]);
+  const modal = useMemo(() => {
+    if (!modalOpen) return null;
+    const rec = optimizePlan(s, footfall);
+    const picked = new Set(rec.options);
+    const after = project(picked);
+    const breezeBefore = airflow ? breezeWith(airflow, new Set()).bonus : 0;
+    const breezeAfter = airflow ? breezeWith(airflow, picked).bonus : 0;
+    const feelsAfter = after.tmaxAfter + breezeAfter;
+    const readings = [
+      { label: heatLabel(time), before: degC(s.tmax), after: degC(after.tmaxAfter), ok: after.tmaxAfter <= 32 },
+      ...(airflow ? [{ label: "Feels Like", before: degC(s.tmax + breezeBefore), after: degC(feelsAfter), ok: feelsAfter <= 32 }] : []),
+      { label: "Green Cover", before: pct(s.green), after: pct(after.greenAfter), ok: after.greenAfter >= 50 },
+    ];
+    const shadeNow = Math.min(100, s.canopy);
+    const shadeAfter = Math.min(100, shadeNow + after.canopyAdded);
+    const who = s.foot_traffic >= 50 ? `${commuters(s.foot_traffic)} daily commuters, students and elderly residents` : "residents here";
+    const takeaway =
+      rec.options.length === 0
+        ? `Already comfortable for ${who}; protect its ${shadeNow.toFixed(0)}% tree shade.`
+        : shadeAfter - shadeNow >= 0.5
+          ? `Walkway shade rises from ${shadeNow.toFixed(0)}% to ${shadeAfter.toFixed(0)}%, a cooler walk for ${who}.`
+          : `A cooler walk for ${who}.`;
+    const outcome = rec.summary ?? (rec.shortfall ? `Closest estimate: ${rec.shortfall}` : undefined);
+    return { rec, readings, takeaway, outcome };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modalOpen, s, footfall, airflow, time]);
 
   return (
     <>
@@ -297,8 +337,8 @@ function ActionPlanTab({
       {/* Pinned to the bottom of the drawer, so the plan total and the button are always in view. */}
       <div className="plan-footer">
         <PlanCard s={s} on={on} combined={combined} heatLabel={heatLabel(time)} />
-        <button className="blueprint-btn" onClick={() => (planShown ? planRef.current?.scrollIntoView({ behavior: "smooth" }) : setPlanShown(true))}>
-          {planShown ? "View AI Action Plan ↑" : "Create AI Action Plan"}
+        <button className="blueprint-btn" onClick={() => setModalOpen(true)} aria-haspopup="dialog">
+          {planShown ? "View AI Action Plan" : "Create AI Action Plan"}
         </button>
         <button
           className={`island-btn${added ? " active" : ""}`}
@@ -318,6 +358,22 @@ function ActionPlanTab({
           {added ? "✓ Added to Island Plan" : "Add to Island Plan"}
         </button>
       </div>
+      {modal && (
+        <AiPlanModal
+          zone={name}
+          readings={modal.readings}
+          reasons={modal.rec.reasons}
+          outcome={modal.outcome}
+          takeaway={modal.takeaway}
+          canApply={modal.rec.options.length > 0}
+          onCancel={closeModal}
+          onConfirm={() => {
+            onApply(modal.rec.options);
+            setPlanShown(true);
+            setModalOpen(false);
+          }}
+        />
+      )}
     </>
   );
 }

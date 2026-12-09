@@ -365,7 +365,7 @@ export function Ranger({ meta, squares, deepDives, subzones, cheer, drawerOpen, 
         title: "AI Action Plan",
         target: ".plan-footer .blueprint-btn",
         needsZone: true,
-        text: "Happy with your plan? Tap Create AI Action Plan for a 3-point plan for this zone. Click me any time for another tour!",
+        text: "Happy with your plan? Tap Create AI Action Plan to review the recommended actions, then Confirm & Apply Plan to add them to your Island Plan. Click me any time for another tour!",
       },
     ];
   }, [meta, tourZone]);
