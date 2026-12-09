@@ -8,7 +8,7 @@ import { InfoTip } from "./InfoTip";
 import { StepHeading } from "./StepHeading";
 import { GreenHeatScatter, ImpactBreakdown } from "./Charts";
 import { CitizenImpact, comfortOf } from "./CitizenImpact";
-import { HEAT_LABEL, squareAtTime, timeOffset, type TimeOfDay } from "./timeOfDay";
+import { heatLabel, squareAtTime, timeOffset, type TimeOfDay } from "./timeOfDay";
 import { CAR_SOURCE, CO2_SOURCE, blueprint, carsText, co2PerYear, combine, optimizePlan, type Footfall, type Optimized, type Option } from "./impact";
 
 interface Props {
@@ -154,7 +154,7 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
         </div>
       ) : (
         <div role="tabpanel" id="panel-data" aria-labelledby="tab-data">
-          <Simulation s={view} meta={meta} heatLabel={HEAT_LABEL[time]} />
+          <Simulation s={view} meta={meta} heatLabel={heatLabel(time)} />
           <ImpactBreakdown s={view} on={on} combined={combined} />
           <GreenHeatScatter squares={squares} s={view} combined={combined} time={time} />
           <Live centre={centre} />
@@ -228,7 +228,7 @@ function ActionPlanTab({
           tip={s.water >= 10 ? `Water covers ${pct(s.water)} of this zone, which lowers green cover.` : undefined}
         />
         <Progress
-          label={HEAT_LABEL[time]}
+          label={heatLabel(time)}
           value={degC(s.tmax)}
           detail={`Target: ≤32°C · ${heatOver(s)?.replace(" than our 32°C healthy goal", " than healthy goal") ?? "Cool enough"}`}
           ok={s.tmax <= 32}
@@ -291,7 +291,7 @@ function ActionPlanTab({
 
       {/* Pinned to the bottom of the drawer, so the plan total and the button are always in view. */}
       <div className="plan-footer">
-        <PlanCard s={s} on={on} combined={combined} heatLabel={HEAT_LABEL[time]} />
+        <PlanCard s={s} on={on} combined={combined} heatLabel={heatLabel(time)} />
         <button className="blueprint-btn" onClick={() => (planShown ? planRef.current?.scrollIntoView({ behavior: "smooth" }) : setPlanShown(true))}>
           {planShown ? "View AI Action Plan ↑" : "Create AI Action Plan"}
         </button>
@@ -324,11 +324,22 @@ function ActionPlanTab({
 function AutoOptimize({ s, footfall, on, onApply }: { s: Square; footfall: Footfall; on: Set<Option>; onApply: (options: Option[]) => void }) {
   const [result, setResult] = useState<Optimized | null>(null);
   const stillMatches = result && result.options.length === on.size && result.options.every((o) => on.has(o));
+  const cardRef = useRef<HTMLDivElement>(null);
   const run = () => {
     const r = optimizePlan(s, footfall);
     setResult(r);
     onApply(r.options);
   };
+  // Bring the new card into view above the pinned plan footer, which would otherwise cover it.
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!result || !card) return;
+    const drawer = card.closest(".details");
+    const footer = drawer?.querySelector(".plan-footer");
+    if (!drawer || !footer) return;
+    const hidden = card.getBoundingClientRect().bottom - footer.getBoundingClientRect().top + 12;
+    if (hidden > 0) drawer.scrollBy({ top: hidden, behavior: "smooth" });
+  }, [result]);
   return (
     <section className="details-section optimize">
       <div className="optimize-row">
@@ -342,7 +353,7 @@ function AutoOptimize({ s, footfall, on, onApply }: { s: Square; footfall: Footf
         </InfoTip>
       </div>
       {result && stillMatches && (
-        <div className={`optimize-why${result.meetsBoth ? " ok-note" : ""}`} aria-live="polite">
+        <div className={`optimize-why${result.meetsBoth ? " ok-note" : ""}`} aria-live="polite" ref={cardRef}>
           {result.reasons.length > 0 && (
             <>
               <div className="optimize-title">Why These Actions</div>

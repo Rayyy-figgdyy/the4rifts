@@ -200,9 +200,9 @@ const TOPICS: Topic[] = [
     }),
   },
   {
-    match: (q) => has(q, "morning", "night", "evening", "overnight", "time of day", "8 am", "8 pm", "2 pm", "heat retention", "retain"),
+    match: (q) => has(q, "morning", "night", "evening", "overnight", "time of day", "hour", "hourly", "slider", "8 am", "8 pm", "2 pm", "heat retention", "retain"),
     answer: () => ({
-      text: "The time pill at the top of the map switches between Morning 8 AM, Peak 2 PM and Night 8 PM. Peak 2 PM is our data. Morning is about 2.5 to 3.5°C cooler everywhere. At night, dense low-green zones hold heat (only 1 to 1.5°C cooler) while green zones and zones in your Island Plan drop 3 to 4°C. Morning and night are rule-based estimates, not measurements.",
+      text: "The time control at the top of the map starts in Live mode (the current hour in Singapore). Drag the slider, or tap 8 AM, 2 PM or 8 PM, to see any hour; tap Live to go back. 2 PM is our data. Early morning (5 to 7 AM) is about 3.5 to 4°C cooler. After sunset, concrete-heavy zones hold heat (only 1 to 1.8°C cooler) while green zones and Island Plan zones drop 3 to 4.2°C. Other hours are rule-based estimates, not measurements.",
     }),
   },
   {

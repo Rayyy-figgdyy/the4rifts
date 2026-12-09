@@ -4,7 +4,7 @@ import { SCALES, STATUS_COLOURS, STATUS_LABELS, gradientCss } from "./colours";
 
 const DOC_URL = "https://github.com/Rayyy-figgdyy/the4rifts/blob/main/docs/DEEP_DIVES.md";
 import { commuters, degC, pct } from "./format";
-import { HEAT_LABEL, type TimeOfDay } from "./timeOfDay";
+import { heatLabel, type TimeOfDay } from "./timeOfDay";
 import { InfoTip } from "./InfoTip";
 import { CAR_SOURCE, CO2_SOURCE, carsText, type IslandImpact } from "./impact";
 
@@ -320,7 +320,7 @@ function Legend({ mode, meta, time }: { mode: Mode; meta: Meta; time: TimeOfDay 
   const max = scale.stops[scale.stops.length - 1][0];
   return (
     <div className="legend-scale">
-      <div className="small">{mode === "temperature" ? scale.title.replace("Afternoon heat", HEAT_LABEL[time]) : scale.title}</div>
+      <div className="small">{mode === "temperature" ? scale.title.replace("Afternoon heat", heatLabel(time)) : scale.title}</div>
       <div className="bar" style={{ background: gradientCss(scale.stops) }}>
         {scale.target !== undefined && <span className="target" style={{ left: `${((scale.target - min) / (max - min)) * 100}%` }} />}
       </div>

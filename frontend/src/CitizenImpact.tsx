@@ -2,7 +2,7 @@ import type { Square } from "./types";
 import type { Combined } from "./impact";
 import { commuters } from "./format";
 import { InfoTip } from "./InfoTip";
-import { HEAT_LABEL, TIMES, type TimeOfDay } from "./timeOfDay";
+import { heatLabel, hourLabel, walkWhen, type TimeOfDay } from "./timeOfDay";
 
 /** How comfortable a walk is, from the zone's estimated heat at the chosen time of day. */
 export type Comfort = "high" | "moderate" | "comfortable";
@@ -22,7 +22,7 @@ const RANK: Record<Comfort, number> = { high: 0, moderate: 1, comfortable: 2 };
 /** One plain-English line on who benefits, from the zone's commuter and resident profile. */
 function communityNote(s: Square, before: Comfort, after: Comfort, time: TimeOfDay): string {
   const who = s.foot_traffic >= 50 ? `${commuters(s.foot_traffic)} daily commuters, students walking home and elderly residents` : "the people who live and work here";
-  const when = time === "morning" ? "on their morning walk" : time === "night" ? "on the walk home tonight" : "during peak afternoon heat";
+  const when = walkWhen(time);
   if (after === "comfortable" && before !== "comfortable") return `Helps ${who} walk safely ${when}.`;
   if (after === "comfortable") return `Already comfortable for ${who}; protecting its trees keeps it that way.`;
   if (RANK[after] > RANK[before]) return `Makes the walk cooler for ${who}, though it is still warm; more shade would finish the job.`;
@@ -69,7 +69,7 @@ export function CitizenImpact({ s, combined, time }: { s: Square; combined: Comb
           <span className={`comfort-badge comfort-${after}`}>{COMFORT_LABEL[after]}</span>
         </div>
         <div className="muted tiny">
-          {TIMES.find((t) => t.id === time)?.label} · {HEAT_LABEL[time]}
+          {hourLabel(time)} · {heatLabel(time)}
           {before !== after && ` · Today: ${COMFORT_LABEL[before]}`}
         </div>
       </div>
