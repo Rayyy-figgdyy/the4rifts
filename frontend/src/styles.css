@@ -959,3 +959,4 @@ h2, .details-section h3, .step-h, .ai-modal-section h3, .details-title, .ai-moda
   .ip-modal .close, .ip-row-btns, .ip-footer { display: none !important; }
   .ip-metric, .ip-row { background: #fff; border: 1px solid #cbd5e1; break-inside: avoid; }
 }
+.ip-arrow { color: #94a3b8; margin: 0 2px; }

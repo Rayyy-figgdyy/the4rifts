@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import type { Square } from "./types";
 import { degC, pct } from "./format";
+import { ArrowIcon } from "./icons";
 import { CAR_SOURCE, CO2_SOURCE, areaText, carsText, co2PerYear, combine, cooling, optionName, pointsToHa, type IslandPlan, type Option } from "./impact";
 
 interface Props {
@@ -172,9 +173,9 @@ export function IslandPlanModal({ squares, plan, nameOf, onLocate, onRemove, onC
                     <b className="ip-name">{r.name}</b>
                     <span className="ip-actions-list">{r.options.map(optionName).join(" · ")}</span>
                     <span className="ip-ba">
-                      Afternoon Heat <span className="ai-before">{degC(r.heatBefore)}</span> → <b className={r.heatAfter <= 32 ? "ok" : ""}>{degC(r.heatAfter)}</b>
+                      Afternoon Heat <span className="ai-before">{degC(r.heatBefore)}</span> <ArrowIcon className="ip-arrow" /> <span className="sr-only">to</span> <b className={r.heatAfter <= 32 ? "ok" : ""}>{degC(r.heatAfter)}</b>
                       <span className="ip-dot" aria-hidden="true">·</span>
-                      Green Cover <span className="ai-before">{pct(r.greenBefore)}</span> → <b className={r.greenAfter >= 50 ? "ok" : ""}>{pct(r.greenAfter)}</b>
+                      Green Cover <span className="ai-before">{pct(r.greenBefore)}</span> <ArrowIcon className="ip-arrow" /> <span className="sr-only">to</span> <b className={r.greenAfter >= 50 ? "ok" : ""}>{pct(r.greenAfter)}</b>
                     </span>
                   </div>
                   <div className="ip-row-btns">
