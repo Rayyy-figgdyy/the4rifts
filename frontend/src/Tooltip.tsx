@@ -1,5 +1,5 @@
 import type { Square } from "./types";
-import { degC, pct, statusText } from "./format";
+import { degC, greeneryNeed, heatOver, pct, statusText } from "./format";
 import { STATUS_COLOURS } from "./colours";
 
 interface Props {
@@ -38,18 +38,18 @@ export function Tooltip({ square: s, x, y, rightInset = 0 }: Props) {
             <th>Greenery</th>
             <td>
               {pct(s.green)}
-              {s.green_gap > 0 && <span className="muted"> ({s.green_gap.toFixed(1)} pts short)</span>}
+              {greeneryNeed(s) && <div className="muted">{greeneryNeed(s)}</div>}
             </td>
           </tr>
           <tr>
-            <th>Est. daily max</th>
+            <th>Afternoon heat</th>
             <td>
               {degC(s.tmax)}
-              {s.temp_gap > 0 && <span className="muted"> (+{s.temp_gap.toFixed(1)}°C over)</span>}
+              {heatOver(s) && <div className="muted">{heatOver(s)}</div>}
             </td>
           </tr>
           <tr>
-            <th>Tree canopy</th>
+            <th>Tree shade</th>
             <td>{pct(s.canopy)}</td>
           </tr>
           {s.water >= 10 && (

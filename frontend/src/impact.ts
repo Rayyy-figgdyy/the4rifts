@@ -16,12 +16,12 @@ export const CO2_SOURCE =
 export const CAR_T_CO2_PER_YEAR = 4.6;
 export const CAR_SOURCE = "Car comparison: a typical passenger car emits about 4.6 t of CO₂ a year (US EPA).";
 
-/** Plain-English comparison, e.g. "≈ 19 cars off the road/yr". */
+/** Everyday comparison, e.g. "Like taking ~34 cars off the road". */
 export function carsText(tonnes: number): string {
   const cars = tonnes / CAR_T_CO2_PER_YEAR;
-  if (cars < 0.5) return "< 1 car off the road/yr";
+  if (cars < 0.5) return "Like taking less than 1 car off the road";
   const n = Math.round(cars);
-  return `≈ ${n.toLocaleString("en-SG")} car${n === 1 ? "" : "s"} off the road/yr`;
+  return `Like taking ~${n.toLocaleString("en-SG")} car${n === 1 ? "" : "s"} off the road`;
 }
 
 /** Hectares for a number of percentage points of the square's land. */
@@ -143,9 +143,9 @@ export function blueprint(s: Square, footfall: Footfall): string[] {
 
   const shade =
     stops > 0 && (footfall.level === "High" || footfall.level === "Medium")
-      ? `Shade the walking routes to the ${s.bus_stops} bus stops${s.train_stations ? ` and ${s.train_stations} MRT station${s.train_stations > 1 ? "s" : ""}` : ""} first: about ${Math.round(s.foot_traffic).toLocaleString("en-SG")} taps per weekday (${footfall.level.toLowerCase()} crowd exposure).`
+      ? `Shade the walking routes to the ${s.bus_stops} bus stops${s.train_stations ? ` and ${s.train_stations} MRT station${s.train_stations > 1 ? "s" : ""}` : ""} first: about ${Math.round(s.foot_traffic).toLocaleString("en-SG")} commuters a day (${footfall.level === "High" ? "very busy" : "busy"}).`
       : stops > 0
-        ? `Crowd exposure is ${footfall.level.toLowerCase()} (${Math.round(s.foot_traffic).toLocaleString("en-SG")} taps per weekday), so place trees where they also shade homes and roads.`
+        ? `Foot traffic is quiet here (about ${Math.round(s.foot_traffic).toLocaleString("en-SG")} commuters a day), so place trees where they also shade homes and roads.`
         : "No bus stop or MRT station here, so place trees where they shade roads and buildings.";
   out.push(shade);
 

@@ -71,7 +71,7 @@ export function Recommendations({ s, on, onToggle, combined }: Props) {
                   <span className={`effort effort-${EFFORT[r.option].tone}`} title={EFFORT[r.option].why}>
                     {EFFORT[r.option].tag}
                   </span>
-                  {r.green > 0 && `+${r.green.toFixed(1)}% green cover`}
+                  {r.green > 0 && `+${r.green.toFixed(1)}% greenery`}
                   {r.green > 0 && r.canopy > 0 && " · "}
                   {r.canopy > 0 && `+${r.canopy.toFixed(1)}% tree shade`}
                 </span>
@@ -107,14 +107,14 @@ export function Recommendations({ s, on, onToggle, combined }: Props) {
             <small>from {pct(s.green)}</small>
           </div>
           <div>
-            <span>Afternoon peak</span>
+            <span>Afternoon heat</span>
             <b className={combined.tmaxAfter <= 32 ? "ok" : ""}>{degC(combined.tmaxAfter)}</b>
             <small>{combined.air === 0 ? `from ${degC(s.tmax)}` : `${combined.air.toFixed(2)}°C`}</small>
           </div>
           <div>
-            <span>Carbon absorbed</span>
-            <b>+{co2Added.toFixed(0)} t/yr</b>
-            <small>{co2Added > 0 ? carsText(co2Added).replace(" off the road", "") : "new trees"}</small>
+            <span>Carbon captured</span>
+            <b>+{co2Added.toFixed(0)} tonnes/yr</b>
+            <small>{co2Added > 0 ? carsText(co2Added) : "from new trees"}</small>
           </div>
         </div>
       </div>
