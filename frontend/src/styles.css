@@ -1002,21 +1002,28 @@ h2, .details-section h3, .step-h, .ai-modal-section h3, .details-title, .ai-moda
 
 /* Tour: Ranger Ah Boy glides (with a little hop) to each step's box; a bouncing arrow points at it; the ring pulses. */
 /* Position moves animate whenever he isn't being dragged (a class added after the move would be too late to animate). */
-.ranger:not(.dragging) { transition: left 0.4s cubic-bezier(0.34, 1.3, 0.64, 1), top 0.4s cubic-bezier(0.34, 1.3, 0.64, 1); }
-.ranger.gliding .ranger-bubble { transition: left 0.4s cubic-bezier(0.34, 1.3, 0.64, 1), top 0.4s cubic-bezier(0.34, 1.3, 0.64, 1); }
-.ranger.gliding .ranger-figure { animation: ranger-hop 0.2s ease-in-out 2; }
-@keyframes ranger-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
-.tour-pointer { position: fixed; z-index: 9999; pointer-events: none; width: 26px; height: 16px; animation: pointer-in 0.2s ease-out; }
-.tour-pointer svg { display: block; animation: pointer-bounce 0.9s ease-in-out infinite; }
+/* He moves on a GPU transform (translate3d) inside a container fixed at the page origin. The glide length (--glide-ms)
+   scales with distance; an interrupted glide restarts from his current on-screen position. */
+.ranger-mover { position: absolute; left: 0; top: 0; will-change: transform; }
+.ranger:not(.dragging) .ranger-mover { transition: transform var(--glide-ms, 500ms) cubic-bezier(0.22, 1, 0.36, 1); }
+.ranger.gliding .ranger-bubble {
+  transition: left var(--glide-ms, 500ms) cubic-bezier(0.22, 1, 0.36, 1), top var(--glide-ms, 500ms) cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ranger.gliding .ranger-figure { animation: ranger-hop 0.26s ease-in-out infinite; }
+@keyframes ranger-hop { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+.tour-pointer { position: fixed; z-index: 9999; pointer-events: none; width: 26px; height: 16px; }
+.tour-pointer svg { transform-origin: 0 50%; }
+.tour-pointer > svg { animation: pointer-in 0.3s ease-out, pointer-bounce 0.9s ease-in-out 0.3s infinite; }
+.tour-pointer svg { display: block; }
 @keyframes pointer-bounce { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(5px); } }
-@keyframes pointer-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pointer-in { 0% { opacity: 0; transform: scale(0.6); } 60% { opacity: 1; transform: scale(1.15); } 100% { opacity: 1; transform: scale(1); } }
 .tour-ring { animation: ring-pulse 1.6s ease-in-out infinite; }
 @keyframes ring-pulse {
   0%, 100% { box-shadow: 0 0 0 3px #e3f26a, 0 0 0 6px rgba(17, 17, 17, 0.25); }
   50% { box-shadow: 0 0 0 3px #e3f26a, 0 0 0 11px rgba(227, 242, 106, 0.35); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ranger:not(.dragging), .ranger.gliding .ranger-bubble { transition: none; }
+  .ranger:not(.dragging) .ranger-mover, .ranger.gliding .ranger-bubble { transition: none; }
   .ranger.gliding .ranger-figure, .tour-pointer svg, .tour-ring { animation: none; }
 }
 
