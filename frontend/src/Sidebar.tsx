@@ -16,6 +16,18 @@ interface Props {
   onSatellite: (v: boolean) => void;
   selectedId: string | null;
   onSelect: (id: string) => void;
+  /** Zone ID → URA subzone name, for plain row labels inside a town or region. */
+  subzones: Record<string, string>;
+  /** The area filter changed: the map frames that area (or the whole island). */
+  onArea: (area: AreaFilter) => void;
+}
+
+/** Priority squares filter: the whole island, one URA region, or one town (planning area). */
+export type AreaFilter = { kind: "all" } | { kind: "region" | "town"; name: string };
+const filterValue = (f: AreaFilter) => (f.kind === "all" ? "all" : `${f.kind}:${f.name}`);
+function parseFilter(v: string): AreaFilter {
+  const [kind, ...rest] = v.split(":");
+  return kind === "region" || kind === "town" ? { kind, name: rest.join(":") } : { kind: "all" };
 }
 
 const MODES: { id: Mode; label: string }[] = [
@@ -40,13 +52,26 @@ const LIST_LENGTH = 10;
 const MIN_LAND = 0.5;
 const MAX_WATER = 50;
 
-export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite, onSatellite, selectedId, onSelect }: Props) {
+export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite, onSatellite, selectedId, onSelect, subzones, onArea }: Props) {
   const [sort, setSort] = useState<SortKey>("hottest");
-  // Sort by the active tab's measure, then keep only each town's first (most urgent) zone, so no town repeats.
-  // Re-runs whenever the tab changes. Ties break on the zone ID so the order is stable.
+  const [area, setArea] = useState<AreaFilter>({ kind: "all" });
+  const eligible = useMemo(
+    () => squares.filter((s) => s.flagged && !s.offshore && s.land >= MIN_LAND && s.water < MAX_WATER),
+    [squares],
+  );
+  // Dropdown options: regions and towns that have zones in the list.
+  const regions = useMemo(() => [...new Set(eligible.map((s) => s.region))].sort(), [eligible]);
+  const towns = useMemo(() => [...new Set(eligible.map((s) => s.area))].sort(), [eligible]);
+  const chooseArea = (f: AreaFilter) => {
+    setArea(f);
+    onArea(f);
+  };
+  // Sort by the active tab's measure (ties break on the zone ID, so the order is stable). All Singapore keeps only
+  // each town's first (most urgent) zone, so no town repeats; a region or town lists its own top zones.
   const priority = useMemo(() => {
-    const eligible = squares.filter((s) => s.flagged && !s.offshore && s.land >= MIN_LAND && s.water < MAX_WATER);
-    const sorted = [...eligible].sort((a, b) => SORTS[sort].value(a) - SORTS[sort].value(b) || a.id.localeCompare(b.id));
+    const pool = area.kind === "all" ? eligible : eligible.filter((s) => (area.kind === "region" ? s.region : s.area) === area.name);
+    const sorted = [...pool].sort((a, b) => SORTS[sort].value(a) - SORTS[sort].value(b) || a.id.localeCompare(b.id));
+    if (area.kind !== "all") return sorted.slice(0, LIST_LENGTH);
     const seen = new Set<string>();
     const topPerTown: Square[] = [];
     for (const s of sorted) {
@@ -56,7 +81,20 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
       if (topPerTown.length === LIST_LENGTH) break;
     }
     return topPerTown;
-  }, [squares, sort]);
+  }, [eligible, sort, area]);
+  // Row labels: the town for All Singapore; inside a town or region, the URA subzone, numbered if it repeats.
+  const labels = useMemo(() => {
+    const base = priority.map((s) => (area.kind === "all" ? s.area : subzones[s.id] ?? s.area));
+    const total = new Map<string, number>();
+    base.forEach((b) => total.set(b, (total.get(b) ?? 0) + 1));
+    const seen = new Map<string, number>();
+    return base.map((b) => {
+      if ((total.get(b) ?? 0) < 2) return b;
+      const n = (seen.get(b) ?? 0) + 1;
+      seen.set(b, n);
+      return `${b} (${n})`;
+    });
+  }, [priority, area, subzones]);
   const m = meta.mainland;
 
   return (
@@ -129,12 +167,35 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
       </section>
 
       <section data-tour="priority">
-        <h2>
+        <h2 className="priority-head">
           Priority squares
           <InfoTip>
-            The most urgent zone in each town, for flagged mainland zones that are mostly land. Offshore islands are flagged but not listed.
+            All Singapore: the most urgent zone in each town. A region or town: its own most urgent zones, named by URA
+            subzone. Flagged mainland zones that are mostly land; offshore islands are flagged but not listed.
             {sort === "most_cooling" && " Cooling: estimated change in daily high if the square reached 50% greenery with trees."}
           </InfoTip>
+          <select
+            className="area-select"
+            aria-label="Show priority squares for"
+            value={filterValue(area)}
+            onChange={(e) => chooseArea(parseFilter(e.target.value))}
+          >
+            <option value="all">All Singapore</option>
+            <optgroup label="Regions">
+              {regions.map((r) => (
+                <option key={r} value={`region:${r}`}>
+                  {r.replace(" Region", "")}
+                </option>
+              ))}
+            </optgroup>
+            <optgroup label="Towns">
+              {towns.map((t) => (
+                <option key={t} value={`town:${t}`}>
+                  {t}
+                </option>
+              ))}
+            </optgroup>
+          </select>
         </h2>
         <div className="segmented small-buttons">
           {(Object.keys(SORTS) as SortKey[]).map((k) => (
@@ -144,16 +205,22 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
           ))}
         </div>
         <ol className="priority">
-          {priority.map((s) => (
+          {priority.map((s, i) => (
             <li key={s.id} className={s.id === selectedId ? "selected" : ""}>
               <button onClick={() => onSelect(s.id)} title={`Zone ${s.id}`}>
                 <span className="dot" style={{ background: STATUS_COLOURS[s.reason] }} />
-                <span className="name">{s.area}</span>
+                <span className="name">
+                  {labels[i]}
+                  {area.kind === "region" && <span className="muted"> · {s.area}</span>}
+                </span>
                 <span className="value">{SORTS[sort].show(s)}</span>
               </button>
             </li>
           ))}
         </ol>
+        {priority.length === 0 && (
+          <p className="muted small">No flagged zones here: {area.kind === "all" ? "Singapore" : area.name} meets both goals.</p>
+        )}
       </section>
 
     </aside>

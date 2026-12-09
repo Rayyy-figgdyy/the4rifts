@@ -508,3 +508,12 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .method-list { display: grid; grid-template-columns: auto 1fr; gap: 5px 10px; margin: 0; font-size: 12px; line-height: 1.4; }
 .method-list dt { font-weight: 600; color: #1e293b; }
 .method-list dd { margin: 0; color: #4b5563; }
+
+/* Priority squares area filter, in the header row */
+.priority-head .area-select {
+  margin-left: auto; max-width: 150px; height: 26px; padding: 0 6px;
+  border: 1px solid var(--border); border-radius: 4px; background: #fff; color: #111;
+  font: inherit; font-size: 12px; font-weight: 500; text-transform: none; letter-spacing: 0;
+}
+.priority-head .area-select:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 1px; }
+.priority .name .muted { font-size: 11px; }
