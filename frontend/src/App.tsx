@@ -10,6 +10,7 @@ import { tidyName, zoneName } from "./format";
 import { MapLegend } from "./MapLegend";
 import { SimBar } from "./SimBar";
 import { TimeControl } from "./TimeControl";
+import { airflowByZone } from "./airflow";
 import { PEAK_HOUR, heatLabel, singaporeHour, squareAtTime, type TimeOfDay } from "./timeOfDay";
 import { Ranger } from "./Ranger";
 import { ErrorBoundary } from "./ErrorBoundary";
@@ -72,6 +73,7 @@ export function App() {
 
   const squareList = useMemo(() => data?.squares.features.map((f) => f.properties) ?? [], [data]);
   const footfallOf = useMemo(() => footfallScale(squareList), [squareList]);
+  const airflowOf = useMemo(() => airflowByZone(squareList), [squareList]);
 
   const selected = useMemo(() => {
     const f = data?.squares.features.find((x) => x.properties.id === selectedId);
@@ -217,6 +219,7 @@ export function App() {
               name={nameOf(selected.square)}
               subzone={data.subzones[selected.square.id]}
               time={time}
+              airflow={airflowOf.get(selected.square.id)}
               plan={{ saved: islandPlan[selected.square.id], set: (o) => setZonePlan(selected.square.id, o) }}
               onCheer={() => setCheer((c) => ({ token: (c?.token ?? 0) + 1 }))}
               onClose={() => setSelectedId(null)}
