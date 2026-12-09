@@ -1,4 +1,5 @@
 import type { Recommendation, Square } from "./types";
+import { busyWord, commuters, degC, pct, statusText } from "./format";
 
 export type Option = Recommendation["option"];
 
@@ -169,4 +170,70 @@ export function blueprint(s: Square, footfall: Footfall): string[] {
     out.push(`Buildings cover ${s.buildings.toFixed(0)}% of the land; check roofs and walls for small greening gains.`);
   }
   return out;
+}
+
+/* ------------------------------------------------------------------ Plan summary and island plan */
+
+/** Plain-text summary of one zone's plan, for pasting into an email or a doc. */
+export function planSummary(s: Square, name: string, on: Set<Option>, combined: Combined, footfall: Footfall, plan: string[]): string {
+  const picked = s.recs.filter((r) => on.has(r.option));
+  const co2 = co2PerYear(s, combined.canopyAdded);
+  const lines = [
+    `UrbanLens plan: ${name}`,
+    `Status: ${statusText(s)}`,
+    `Today: ${degC(s.tmax)} afternoon heat (goal 32°C or cooler), ${pct(s.green)} green cover (goal 50%)`,
+    `Actions: ${picked.length ? picked.map((r) => actionLabel(s, r.option)).join("; ") : "none selected"}`,
+  ];
+  if (picked.length) {
+    lines.push(
+      `After these: about ${degC(combined.tmaxAfter)} (${cooling(Math.abs(combined.air))} cooler), ${pct(combined.greenAfter)} green cover`,
+      `Carbon: +${co2.toFixed(0)} tonnes of CO₂ captured a year (${carsText(co2).replace("Like taking", "like taking")})`,
+    );
+  }
+  lines.push(
+    `Foot traffic: ${footfall.level === "None" ? "no bus stop or MRT station nearby" : `${busyWord(footfall.level)}, about ${commuters(s.foot_traffic)} commuters a weekday`}`,
+    "",
+    "Action plan:",
+    ...plan.map((p, i) => `${i + 1}. ${p}`),
+    "",
+    `Zone ID: ${s.id}. Heat and cooling figures are estimates from UrbanLens's cooling model, not site surveys.`,
+    `${CO2_SOURCE} ${CAR_SOURCE}`,
+  );
+  return lines.join("\n");
+}
+
+/** Chosen actions per zone ID: the island plan. */
+export type IslandPlan = Record<string, Option[]>;
+
+export interface IslandImpact {
+  /** Zones with at least one action. */
+  zones: number;
+  /** Tonnes of CO₂ a year captured by the new tree canopy. */
+  carbonT: number;
+  /** Planned zones that would meet both targets (50% green, 32°C or cooler). */
+  reachTargets: number;
+  /** Planned zones that were flagged to begin with. */
+  flagged: number;
+  /** Average afternoon cooling across the planned land, °C (positive = cooler). */
+  avgCoolingC: number;
+  /** Land in the planned zones, km² (zones are 1 km² of grid; sea excluded). */
+  landKm2: number;
+}
+
+/** Totals for the island plan. Carbon adds up across zones; cooling is averaged over land, since it can't be summed. */
+export function islandImpact(squares: Square[], plan: IslandPlan): IslandImpact {
+  const byId = new Map(squares.map((s) => [s.id, s]));
+  let zones = 0, carbonT = 0, reachTargets = 0, flagged = 0, coolLand = 0, landKm2 = 0;
+  for (const [id, options] of Object.entries(plan)) {
+    const s = byId.get(id);
+    if (!s || options.length === 0) continue;
+    const c = combine(s, new Set(options));
+    zones++;
+    carbonT += co2PerYear(s, c.canopyAdded);
+    if (s.flagged) flagged++;
+    if (c.tmaxAfter <= 32 && c.greenAfter >= 50) reachTargets++;
+    coolLand += Math.abs(c.air) * s.land;
+    landKm2 += s.land;
+  }
+  return { zones, carbonT, reachTargets, flagged, avgCoolingC: landKm2 ? coolLand / landKm2 : 0, landKm2 };
 }

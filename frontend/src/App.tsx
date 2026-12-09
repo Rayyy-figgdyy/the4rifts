@@ -1,11 +1,13 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { FeatureCollection, Polygon } from "geojson";
 import type { DeepDive, Meta, Mode, Square } from "./types";
 import { MapView } from "./MapView";
 import { Sidebar, type AreaFilter } from "./Sidebar";
 import { Tooltip } from "./Tooltip";
 import { DetailsPanel } from "./DetailsPanel";
-import { footfallScale } from "./impact";
+import { footfallScale, islandImpact, type IslandPlan, type Option } from "./impact";
+import { zoneName } from "./format";
+import { CompareModal } from "./CompareModal";
 import { Ranger } from "./Ranger";
 import { ErrorBoundary } from "./ErrorBoundary";
 
@@ -30,6 +32,13 @@ export function App() {
   const [resetViewToken, setResetViewToken] = useState(0);
   // The area chosen in the Priority squares filter, for the map to frame.
   const [focus, setFocus] = useState<{ bounds: Bounds; token: number } | null>(null);
+  // Island plan: the actions chosen per zone, summed in the left panel.
+  const [islandPlan, setIslandPlan] = useState<IslandPlan>({});
+  // Side-by-side comparison: the zone pinned first, and the open pair.
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
+  const [comparing, setComparing] = useState<[string, string] | null>(null);
+  const comparingRef = useRef(comparing);
+  comparingRef.current = comparing;
   const [hover, setHover] = useState<{ square: Square; x: number; y: number } | null>(null);
 
   useEffect(() => {
@@ -55,6 +64,27 @@ export function App() {
     return f ? { square: f.properties, centre: centreOf(f.geometry.coordinates[0]) } : null;
   }, [data, selectedId]);
 
+  const impact = useMemo(() => islandImpact(squareList, islandPlan), [squareList, islandPlan]);
+  const setZonePlan = (id: string, options: Option[] | null) =>
+    setIslandPlan((cur) => {
+      const next = { ...cur };
+      if (options === null) delete next[id];
+      else next[id] = options;
+      return next;
+    });
+  /** Add every given zone with all of its recommended actions (zones with none are skipped). */
+  const planAll = (ids: string[]) =>
+    setIslandPlan((cur) => {
+      const next = { ...cur };
+      const byId = new Map(squareList.map((s) => [s.id, s]));
+      for (const id of ids) {
+        const s = byId.get(id);
+        if (s && s.recs.length) next[id] = s.recs.map((r) => r.option);
+      }
+      return next;
+    });
+  const nameOf = (s: Square) => zoneName(s, data?.subzones);
+
   /** Frame a region or town (its mainland zones' bounding box), or go back to the whole island. */
   const focusArea = (area: AreaFilter) => {
     if (!data || area.kind === "all") {
@@ -72,7 +102,12 @@ export function App() {
   };
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSelectedId(null);
+    // Esc closes the comparison first, then the drawer.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (comparingRef.current) setComparing(null);
+      else setSelectedId(null);
+    };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
@@ -94,6 +129,9 @@ export function App() {
         onSelect={setSelectedId}
         subzones={data.subzones}
         onArea={focusArea}
+        impact={impact}
+        onPlanAll={planAll}
+        onClearPlan={() => setIslandPlan({})}
       />
       <main className="map-wrap">
         <MapView
@@ -108,7 +146,7 @@ export function App() {
           onSelect={setSelectedId}
         />
         {hover && hover.square.id !== selectedId && (
-          <Tooltip square={hover.square} x={hover.x} y={hover.y} rightInset={selected ? DRAWER_INSET : 0} />
+          <Tooltip square={hover.square} x={hover.x} y={hover.y} rightInset={selected ? DRAWER_INSET : 0} subzone={data.subzones[hover.square.id]} />
         )}
         {selected && (
           // Keyed by zone, so a drawer error only affects that zone and opening another zone starts fresh.
@@ -130,7 +168,34 @@ export function App() {
               meta={data.meta}
               deepDive={data.deepDives.find((d) => d.focus === selected.square.id)}
               footfall={footfallOf(selected.square)}
+              name={nameOf(selected.square)}
+              subzone={data.subzones[selected.square.id]}
+              plan={{ saved: islandPlan[selected.square.id], set: (o) => setZonePlan(selected.square.id, o) }}
+              compare={{
+                pinned: squareList.find((s) => s.id === pinnedId) ?? null,
+                pinnedName: (() => {
+                  const p = squareList.find((s) => s.id === pinnedId);
+                  return p ? nameOf(p) : undefined;
+                })(),
+                pin: () => setPinnedId(selected.square.id),
+                unpin: () => setPinnedId(null),
+                open: () => pinnedId && setComparing([pinnedId, selected.square.id]),
+              }}
               onClose={() => setSelectedId(null)}
+            />
+          </ErrorBoundary>
+        )}
+        {comparing && (
+          <ErrorBoundary name="the zone comparison" fallback={() => null}>
+            <CompareModal
+              a={squareList.find((s) => s.id === comparing[0])}
+              b={squareList.find((s) => s.id === comparing[1])}
+              nameOf={nameOf}
+              all={squareList}
+              onClose={() => {
+                setComparing(null);
+                setPinnedId(null);
+              }}
             />
           </ErrorBoundary>
         )}
@@ -140,6 +205,7 @@ export function App() {
           meta={data.meta}
           squares={squareList}
           deepDives={data.deepDives}
+          subzones={data.subzones}
           drawerOpen={Boolean(selected)}
           selected={selected?.square ?? null}
           onSelect={setSelectedId}

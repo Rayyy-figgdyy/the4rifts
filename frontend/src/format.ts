@@ -4,6 +4,18 @@ export const pct = (v: number) => `${v.toFixed(1)}%`;
 /** One decimal, or two within 0.1°C of the 32°C target so a miss never reads as "32.0°C". */
 export const degC = (v: number) => `${v.toFixed(Math.abs(v - 32) < 0.1 ? 2 : 1)}°C`;
 
+/** Zone ID → neighbourhood (URA subzone) name, from square_subzones.json. */
+export type Subzones = Record<string, string>;
+
+/**
+ * A zone's plain-English name: its town, plus its neighbourhood when that differs ("Bedok (Kembangan)").
+ * Used wherever a raw grid code (E29-N30) would otherwise show; the code stays in Zone Data & Simulator.
+ */
+export function zoneName(s: Square, subzones: Subzones = {}): string {
+  const sub = subzones[s.id];
+  return sub && sub.trim().toLowerCase() !== s.area.trim().toLowerCase() ? `${s.area} (${sub})` : s.area;
+}
+
 /** Plain-English status, matching the map legend. */
 export function statusText(s: Square): string {
   switch (s.reason) {
