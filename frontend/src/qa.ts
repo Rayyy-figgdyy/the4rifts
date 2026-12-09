@@ -225,7 +225,7 @@ const TOPICS: Topic[] = [
   },
   {
     match: (q) => has(q, "offshore", "island", "islands"),
-    answer: () => ({ text: "Offshore islands (Western Islands and North-Eastern Islands, including Jurong Island and Pulau Tekong) are shown and flagged like any square, but left out of the priority list and deep dives. They have a dashed outline." }),
+    answer: () => ({ text: "Offshore islands (Western Islands and North-Eastern Islands, including Jurong Island and Pulau Tekong) are shown and flagged like any square, but left out of the priority list and deep dives." }),
   },
   {
     match: (q) => has(q, "water", "reservoir", "reservoirs"),

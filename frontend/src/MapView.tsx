@@ -267,15 +267,9 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, onHove
         id: "squares-line",
         type: "line",
         source: "squares",
-        paint: { "line-color": "#ffffff", "line-width": 0.4, "line-opacity": 0.8 },
-      }, beforeLabels);
-      // Offshore squares: dashed outline, since they're left out of the priority list.
-      m.addLayer({
-        id: "squares-offshore",
-        type: "line",
-        source: "squares",
-        filter: ["==", ["get", "offshore"], true],
-        paint: { "line-color": "#555", "line-width": 0.8, "line-dasharray": [2, 2] },
+        // One solid, subtle border for every square, mainland and offshore. The source holds the squares cut to
+        // the coastline (focusOnSingapore), so the lines follow the land like the fill.
+        paint: { "line-color": "rgba(255, 255, 255, 0.55)", "line-width": 1 },
       }, beforeLabels);
       m.addLayer({
         id: "squares-selected",
