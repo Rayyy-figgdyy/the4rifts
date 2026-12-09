@@ -14,6 +14,8 @@ interface Props {
   selectedId: string | null;
   /** Bumped to fly back to the whole-island view (e.g. when the tour finishes). */
   resetViewToken?: number;
+  /** An area to frame (Priority squares filter); a new token frames it again. */
+  focus?: { bounds: [[number, number], [number, number]]; token: number } | null;
   onHover: (square: Square | null, x: number, y: number) => void;
   onSelect: (id: string | null) => void;
 }
@@ -222,7 +224,7 @@ class ResetControl {
   }
 }
 
-export function MapView({ squares, meta, mode, showSatellite, selectedId, resetViewToken = 0, onHover, onSelect }: Props) {
+export function MapView({ squares, meta, mode, showSatellite, selectedId, resetViewToken = 0, focus = null, onHover, onSelect }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const hovered = useRef<string | null>(null);
@@ -329,6 +331,17 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, resetV
     if (!resetViewToken || !m) return;
     fitIsland(m, 900);
   }, [resetViewToken]);
+
+  // Frame a chosen region or town, clear of the sidebar (and the drawer if it's open). MapLibre keeps the camera
+  // inside the locked Singapore bounds and min zoom, so this can't zoom out past the island or pan away.
+  useEffect(() => {
+    const m = map.current;
+    if (!focus || !m) return;
+    const pad = insets(m, Boolean(selectedId));
+    const room = m.getContainer().clientWidth - pad.left - pad.right;
+    m.fitBounds(focus.bounds, { padding: room > 240 ? { ...pad, top: 40, bottom: 40 } : 30, maxZoom: 14, duration: 900 });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focus?.token]);
 
   // Update colours when the mode changes.
   useEffect(() => {

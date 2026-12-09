@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { FeatureCollection, Polygon } from "geojson";
 import type { DeepDive, Meta, Mode, Square } from "./types";
 import { MapView } from "./MapView";
-import { Sidebar } from "./Sidebar";
+import { Sidebar, type AreaFilter } from "./Sidebar";
 import { Tooltip } from "./Tooltip";
 import { DetailsPanel } from "./DetailsPanel";
 import { footfallScale } from "./impact";
@@ -18,7 +18,8 @@ function centreOf(ring: number[][]): [number, number] {
   return [(Math.min(...lons) + Math.max(...lons)) / 2, (Math.min(...lats) + Math.max(...lats)) / 2];
 }
 
-type Data = { squares: FeatureCollection<Polygon, Square>; meta: Meta; deepDives: DeepDive[] };
+type Data = { squares: FeatureCollection<Polygon, Square>; meta: Meta; deepDives: DeepDive[]; subzones: Record<string, string> };
+type Bounds = [[number, number], [number, number]];
 
 export function App() {
   const [data, setData] = useState<Data | null>(null);
@@ -27,6 +28,8 @@ export function App() {
   const [showSatellite, setShowSatellite] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [resetViewToken, setResetViewToken] = useState(0);
+  // The area chosen in the Priority squares filter, for the map to frame.
+  const [focus, setFocus] = useState<{ bounds: Bounds; token: number } | null>(null);
   const [hover, setHover] = useState<{ square: Square; x: number; y: number } | null>(null);
 
   useEffect(() => {
@@ -34,8 +37,13 @@ export function App() {
       fetch("data/squares.geojson").then((r) => r.json()),
       fetch("data/meta.json").then((r) => r.json()),
       fetch("data/deep_dives.json").then((r) => (r.ok ? r.json() : [])).catch(() => []),
+      // Optional: without it, rows inside a town show the town name.
+      fetch("data/square_subzones.json")
+        .then((r) => (r.ok ? r.json() : {}))
+        .then((d: { subzones?: Record<string, string> }) => d.subzones ?? {})
+        .catch(() => ({})),
     ])
-      .then(([squares, meta, deepDives]) => setData({ squares, meta, deepDives }))
+      .then(([squares, meta, deepDives, subzones]) => setData({ squares, meta, deepDives, subzones }))
       .catch((e) => setError(String(e)));
   }, []);
 
@@ -46,6 +54,22 @@ export function App() {
     const f = data?.squares.features.find((x) => x.properties.id === selectedId);
     return f ? { square: f.properties, centre: centreOf(f.geometry.coordinates[0]) } : null;
   }, [data, selectedId]);
+
+  /** Frame a region or town (its mainland zones' bounding box), or go back to the whole island. */
+  const focusArea = (area: AreaFilter) => {
+    if (!data || area.kind === "all") {
+      setResetViewToken((n) => n + 1);
+      return;
+    }
+    let [w, s, e, n] = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const f of data.squares.features) {
+      const p = f.properties;
+      if (p.offshore || (area.kind === "region" ? p.region : p.area) !== area.name) continue;
+      for (const [x, y] of f.geometry.coordinates[0]) [w, s, e, n] = [Math.min(w, x), Math.min(s, y), Math.max(e, x), Math.max(n, y)];
+    }
+    if (w === Infinity) return;
+    setFocus((cur) => ({ bounds: [[w, s], [e, n]], token: (cur?.token ?? 0) + 1 }));
+  };
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSelectedId(null);
@@ -68,6 +92,8 @@ export function App() {
         onSatellite={setShowSatellite}
         selectedId={selectedId}
         onSelect={setSelectedId}
+        subzones={data.subzones}
+        onArea={focusArea}
       />
       <main className="map-wrap">
         <MapView
@@ -77,6 +103,7 @@ export function App() {
           showSatellite={showSatellite}
           selectedId={selectedId}
           resetViewToken={resetViewToken}
+          focus={focus}
           onHover={(square, x, y) => setHover(square ? { square, x, y } : null)}
           onSelect={setSelectedId}
         />
