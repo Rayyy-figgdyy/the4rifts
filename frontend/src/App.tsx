@@ -176,6 +176,7 @@ export function App() {
           >
             <DetailsPanel
               square={selected.square}
+              squares={squareList}
               centre={selected.centre}
               meta={data.meta}
               deepDive={data.deepDives.find((d) => d.focus === selected.square.id)}

@@ -6,10 +6,13 @@ import { liveReadings, timeAgo, type LiveReadings } from "./live";
 import { ActionChecklist, PlanCard } from "./Recommendations";
 import { InfoTip } from "./InfoTip";
 import { StepHeading } from "./StepHeading";
+import { GreenHeatScatter, ImpactBreakdown } from "./Charts";
 import { CAR_SOURCE, CO2_SOURCE, blueprint, carsText, co2PerYear, combine, optimizePlan, planSummary, type Footfall, type Option } from "./impact";
 
 interface Props {
   square: Square;
+  /** Every square on the map, for the greenery vs. heat chart. */
+  squares: Square[];
   centre: [number, number];
   meta: Meta;
   deepDive?: DeepDive;
@@ -33,7 +36,7 @@ type Tab = "plan" | "data";
  * holds the details: the greenery slider, live weather and the conditions table with sources.
  * The header and tab bar stay pinned at the top; the tab stays chosen while you click between zones.
  */
-export function DetailsPanel({ square: s, centre, meta, deepDive, footfall, name, subzone, plan, compare, onClose }: Props) {
+export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footfall, name, subzone, plan, compare, onClose }: Props) {
   const [tab, setTab] = useState<Tab>("plan");
   const scroller = useRef<HTMLElement>(null);
   // New zone: back to the top of the drawer.
@@ -118,6 +121,8 @@ export function DetailsPanel({ square: s, centre, meta, deepDive, footfall, name
       ) : (
         <div role="tabpanel" id="panel-data" aria-labelledby="tab-data">
           <Simulation s={s} meta={meta} />
+          <ImpactBreakdown s={s} on={on} combined={combined} />
+          <GreenHeatScatter squares={squares} s={s} combined={combined} />
           <Live centre={centre} />
           <Conditions s={s} meta={meta} />
           <Methodology meta={meta} />

@@ -622,3 +622,28 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
   .app.drawer-open .map-legend { max-width: calc(100% - 12px - min(400px, calc(100vw - 72px)) - 56px - 24px); }
   .sim-bar.with-drawer { right: calc(min(400px, calc(100vw - 72px)) + 68px); }
 }
+
+/* Zone Data & Simulator charts */
+.chart-caption { margin: 8px 0 0; line-height: 1.4; }
+.scatter { display: block; width: 100%; height: auto; }
+.scatter-dots circle { fill: #94a3b8; opacity: 0.4; }
+.scatter-axis { stroke: #b9b9b3; stroke-width: 1; }
+.scatter-goal { stroke: #111; stroke-width: 1; stroke-dasharray: 4 3; opacity: 0.55; }
+.scatter-tick { font-size: 9.5px; fill: #7b8088; font-variant-numeric: tabular-nums; }
+.scatter-label { font-size: 10px; fill: #4b5563; font-weight: 600; }
+.scatter-note { font-size: 9.5px; fill: #1b5e2a; font-weight: 600; }
+.chart-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 11px; color: #4b5563; }
+.chart-legend i, .bar-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 5px; vertical-align: -1px; }
+.bar-row { margin-bottom: 10px; }
+.bar-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; font-size: 12.5px; margin-bottom: 4px; }
+.bar-head b { font-size: 14px; font-variant-numeric: tabular-nums; }
+.stack { position: relative; display: flex; height: 14px; border-radius: 4px; background: #f1f1ec; overflow: visible; }
+.stack > span:first-child { border-radius: 4px 0 0 4px; }
+.stack > span:last-of-type { border-radius: 0 4px 4px 0; }
+.stack > span:only-of-type { border-radius: 4px; }
+.stack-empty { width: 100%; background: #e4e4e0; border-radius: 4px; }
+.stack-goal { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #111; margin-left: -1px; }
+.bar-legend { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 3px; font-size: 12px; }
+.bar-legend li { display: flex; align-items: baseline; gap: 4px; }
+.bar-name { font-weight: 600; }
+.bar-legend .muted { margin-left: auto; font-variant-numeric: tabular-nums; }
