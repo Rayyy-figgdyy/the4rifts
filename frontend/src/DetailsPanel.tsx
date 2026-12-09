@@ -44,7 +44,7 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
   }, [s.id]);
-  // Ticked actions; all on by default (or as saved in the island plan), reset when another zone is opened.
+  // Ticked actions; all on by default (or as saved in the Island Plan), reset when another zone is opened.
   const savedRef = useRef(plan.saved);
   savedRef.current = plan.saved;
   const startOn = () => new Set<Option>(savedRef.current ?? s.recs.map((r) => r.option));
@@ -263,10 +263,10 @@ function ActionPlanTab({
             !s.recs.length
               ? "No new greenery fits in this zone"
               : added
-                ? "Click to remove this zone from the island plan"
+                ? "Remove from Island Plan"
                 : on.size === 0
                   ? "Tick at least one action first"
-                  : "Count this zone's ticked actions in the island-wide total (left panel)"
+                  : "Add to Island Plan: counts this zone's ticked actions in Your Simulated Impact"
           }
           onClick={() => simPlan.set(added ? null : [...on])}
         >

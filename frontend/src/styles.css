@@ -519,7 +519,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .priority-head .area-select:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 1px; }
 .priority .name .muted { font-size: 11px; }
 
-/* Drawer footer: the island plan button; small buttons also used in the left panel */
+/* Drawer footer: the Island Plan button; small buttons also used in the left panel */
 .island-btn {
   width: 100%; padding: 9px 10px; border: 1px solid var(--border); border-radius: 4px; background: #fff; color: #111;
   font-size: 13px; font-weight: 600;
@@ -537,7 +537,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .mini-btn:disabled { opacity: 0.45; cursor: not-allowed; }
 .mini-btn:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 1px; }
 
-/* Island plan card in the left panel */
+/* Island Plan totals card (Your Simulated Impact) in the left panel */
 .plan-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .plan-stats > div { border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; display: flex; flex-direction: column; gap: 1px; }
 .plan-stats b { font-size: 17px; font-variant-numeric: tabular-nums; }

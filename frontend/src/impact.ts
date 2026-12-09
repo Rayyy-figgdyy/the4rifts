@@ -172,9 +172,9 @@ export function blueprint(s: Square, footfall: Footfall): string[] {
   return out;
 }
 
-/* ------------------------------------------------------------------ Plan summary and island plan */
+/* ------------------------------------------------------------------ Plan summary and Island Plan */
 
-/** Chosen actions per zone ID: the island plan. */
+/** Chosen actions per zone ID: the Island Plan. */
 export type IslandPlan = Record<string, Option[]>;
 
 export interface IslandImpact {

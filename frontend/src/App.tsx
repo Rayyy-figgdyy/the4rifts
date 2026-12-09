@@ -34,7 +34,7 @@ export function App() {
   const [resetViewToken, setResetViewToken] = useState(0);
   // The area chosen in the Priority squares filter, for the map to frame.
   const [focus, setFocus] = useState<{ bounds: Bounds; token: number } | null>(null);
-  // Island plan: the actions chosen per zone, summed in the left panel.
+  // Island Plan: the actions chosen per zone, summed in Your Simulated Impact (left panel).
   // Before / After: whether the map shows the simulated plan or the real data.
   const [showAfter, setShowAfter] = useState(true);
   const [islandPlan, setIslandPlan] = useState<IslandPlan>({});
