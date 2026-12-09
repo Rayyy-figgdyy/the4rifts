@@ -2,7 +2,6 @@ import { useMemo, useState } from "react";
 import type { Meta, Mode, Square } from "./types";
 import { SCALES, STATUS_COLOURS, STATUS_LABELS, gradientCss } from "./colours";
 
-const DOC_URL = "https://github.com/Rayyy-figgdyy/the4rifts/blob/main/docs/DEEP_DIVES.md";
 import { commuters, degC, pct } from "./format";
 import { heatLabel, type TimeOfDay } from "./timeOfDay";
 import { InfoTip } from "./InfoTip";
@@ -127,10 +126,6 @@ export function Sidebar({ squares, meta, mode, onMode, showSatellite, onSatellit
         <p className="muted">
           AI-driven greenery, heat and carbon intelligence for a cooler, greener Singapore.
         </p>
-        <a className="writeup-link" href={DOC_URL} target="_blank" rel="noopener">
-          Full Write-Up
-          <span className="sr-only"> (opens in a new tab)</span>
-        </a>
       </header>
 
       <section className="stats" data-tour="kpis">
