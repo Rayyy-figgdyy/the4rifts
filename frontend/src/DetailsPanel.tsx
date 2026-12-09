@@ -7,7 +7,7 @@ import { ActionChecklist, PlanCard } from "./Recommendations";
 import { InfoTip } from "./InfoTip";
 import { StepHeading } from "./StepHeading";
 import { GreenHeatScatter, ImpactBreakdown } from "./Charts";
-import { CAR_SOURCE, CO2_SOURCE, blueprint, carsText, co2PerYear, combine, optimizePlan, planSummary, type Footfall, type Option } from "./impact";
+import { CAR_SOURCE, CO2_SOURCE, blueprint, carsText, co2PerYear, combine, optimizePlan, type Footfall, type Option } from "./impact";
 
 interface Props {
   square: Square;
@@ -21,10 +21,8 @@ interface Props {
   name: string;
   /** The zone's neighbourhood, if it differs from the town. */
   subzone?: string;
-  /** Simulation: the actions recorded for this zone once the user edits them (undefined until then), and a setter. */
-  plan: { saved?: Option[]; set: (options: Option[]) => void };
-  /** Side-by-side comparison: the zone pinned earlier, and the controls. */
-  compare: { pinned: Square | null; pinnedName?: string; pin: () => void; unpin: () => void; open: () => void };
+  /** Simulation: the actions recorded for this zone once the user edits them (undefined until then), and a setter (null removes it). */
+  plan: { saved?: Option[]; set: (options: Option[] | null) => void };
   onClose: () => void;
 }
 
@@ -36,7 +34,7 @@ type Tab = "plan" | "data";
  * holds the details: the greenery slider, live weather and the conditions table with sources.
  * The header and tab bar stay pinned at the top; the tab stays chosen while you click between zones.
  */
-export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footfall, name, subzone, plan, compare, onClose }: Props) {
+export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footfall, name, subzone, plan, onClose }: Props) {
   const [tab, setTab] = useState<Tab>("plan");
   const scroller = useRef<HTMLElement>(null);
   // New zone: back to the top of the drawer.
@@ -116,7 +114,7 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
 
       {tab === "plan" ? (
         <div role="tabpanel" id="panel-plan" aria-labelledby="tab-plan">
-          <ActionPlanTab s={s} name={name} footfall={footfall} deepDive={deepDive} on={on} onToggle={toggle} onApply={apply} combined={combined} plan={plan} compare={compare} />
+          <ActionPlanTab s={s} footfall={footfall} deepDive={deepDive} on={on} onToggle={toggle} onApply={apply} combined={combined} plan={plan} />
         </div>
       ) : (
         <div role="tabpanel" id="panel-data" aria-labelledby="tab-data">
@@ -136,7 +134,6 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
 
 function ActionPlanTab({
   s,
-  name,
   footfall,
   deepDive,
   on,
@@ -144,12 +141,9 @@ function ActionPlanTab({
   onApply,
   combined,
   plan: simPlan,
-  compare,
 }: {
   s: Square;
-  name: string;
   plan: Props["plan"];
-  compare: Props["compare"];
   footfall: Footfall;
   deepDive?: DeepDive;
   on: Set<Option>;
@@ -157,6 +151,7 @@ function ActionPlanTab({
   onApply: (options: Option[]) => void;
   combined: ReturnType<typeof combine>;
 }) {
+  const added = (simPlan.saved?.length ?? 0) > 0;
   const [planShown, setPlanShown] = useState(false);
   useEffect(() => {
     setPlanShown(false);
@@ -260,23 +255,23 @@ function ActionPlanTab({
         <button className="blueprint-btn" onClick={() => (planShown ? planRef.current?.scrollIntoView({ behavior: "smooth" }) : setPlanShown(true))}>
           {planShown ? "View AI Action Plan ↑" : "Create AI Action Plan"}
         </button>
-        <div className="mini-row">
-          <CopyButton text={() => planSummary(s, name, on, combined, footfall, plan)} />
-          {compare.pinned?.id === s.id ? (
-            <button className="mini-btn active" onClick={compare.unpin} title="Unpin this zone">
-              ✓ Pinned
-            </button>
-          ) : compare.pinned ? (
-            <button className="mini-btn" onClick={compare.open} title={`Compare with ${compare.pinnedName ?? "the pinned zone"}`}>
-              Compare ↔ {compare.pinnedName?.split(" (")[0]}
-            </button>
-          ) : (
-            <button className="mini-btn" onClick={compare.pin} title="Pin this zone, then open another zone to compare them side by side">
-              Compare
-            </button>
-          )}
-        </div>
-        {(simPlan.saved?.length ?? 0) > 0 && <p className="muted tiny sim-note">✓ Counted in Your simulated impact (left panel)</p>}
+        <button
+          className={`island-btn${added ? " active" : ""}`}
+          disabled={!s.recs.length || (!added && on.size === 0)}
+          aria-pressed={added}
+          title={
+            !s.recs.length
+              ? "No new greenery fits in this zone"
+              : added
+                ? "Click to remove this zone from the island plan"
+                : on.size === 0
+                  ? "Tick at least one action first"
+                  : "Count this zone's ticked actions in the island-wide total (left panel)"
+          }
+          onClick={() => simPlan.set(added ? null : [...on])}
+        >
+          {added ? "✓ Added to island plan" : "Add to island plan"}
+        </button>
       </div>
     </>
   );
@@ -312,44 +307,6 @@ function AutoOptimize({ s, footfall, on, onApply }: { s: Square; footfall: Footf
         </p>
       )}
     </section>
-  );
-}
-
-/** Copies text (built on click) to the clipboard and briefly says so. */
-function CopyButton({ text }: { text: () => string }) {
-  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
-  useEffect(() => {
-    if (state === "idle") return;
-    const t = window.setTimeout(() => setState("idle"), 2000);
-    return () => window.clearTimeout(t);
-  }, [state]);
-  const copy = async () => {
-    const value = text();
-    try {
-      await navigator.clipboard.writeText(value);
-      setState("copied");
-    } catch {
-      // Clipboard API blocked (e.g. no permission): fall back to a hidden textarea.
-      const box = document.createElement("textarea");
-      box.value = value;
-      box.style.position = "fixed";
-      box.style.opacity = "0";
-      document.body.appendChild(box);
-      box.select();
-      let ok = false;
-      try {
-        ok = document.execCommand("copy");
-      } catch {
-        ok = false;
-      }
-      box.remove();
-      setState(ok ? "copied" : "failed");
-    }
-  };
-  return (
-    <button className="mini-btn" onClick={copy} aria-live="polite" title="Copy this zone's plan as text">
-      {state === "copied" ? "✓ Copied" : state === "failed" ? "Copy failed" : "Copy summary"}
-    </button>
   );
 }
 

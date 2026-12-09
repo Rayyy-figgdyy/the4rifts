@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import type { FeatureCollection, Polygon } from "geojson";
 import type { DeepDive, Meta, Mode, Square } from "./types";
 import { MapView } from "./MapView";
@@ -7,7 +7,6 @@ import { Tooltip } from "./Tooltip";
 import { DetailsPanel } from "./DetailsPanel";
 import { footfallScale, islandImpact, type IslandPlan, type Option } from "./impact";
 import { zoneName } from "./format";
-import { CompareModal } from "./CompareModal";
 import { MapLegend } from "./MapLegend";
 import { SimBar } from "./SimBar";
 import { Ranger } from "./Ranger";
@@ -39,11 +38,6 @@ export function App() {
   // Before / After: whether the map shows the simulated plan or the real data.
   const [showAfter, setShowAfter] = useState(true);
   const [islandPlan, setIslandPlan] = useState<IslandPlan>({});
-  // Side-by-side comparison: the zone pinned first, and the open pair.
-  const [pinnedId, setPinnedId] = useState<string | null>(null);
-  const [comparing, setComparing] = useState<[string, string] | null>(null);
-  const comparingRef = useRef(comparing);
-  comparingRef.current = comparing;
   const [hover, setHover] = useState<{ square: Square; x: number; y: number } | null>(null);
 
   useEffect(() => {
@@ -111,12 +105,7 @@ export function App() {
   };
 
   useEffect(() => {
-    // Esc closes the comparison first, then the drawer.
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (comparingRef.current) setComparing(null);
-      else setSelectedId(null);
-    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setSelectedId(null);
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, []);
@@ -184,31 +173,7 @@ export function App() {
               name={nameOf(selected.square)}
               subzone={data.subzones[selected.square.id]}
               plan={{ saved: islandPlan[selected.square.id], set: (o) => setZonePlan(selected.square.id, o) }}
-              compare={{
-                pinned: squareList.find((s) => s.id === pinnedId) ?? null,
-                pinnedName: (() => {
-                  const p = squareList.find((s) => s.id === pinnedId);
-                  return p ? nameOf(p) : undefined;
-                })(),
-                pin: () => setPinnedId(selected.square.id),
-                unpin: () => setPinnedId(null),
-                open: () => pinnedId && setComparing([pinnedId, selected.square.id]),
-              }}
               onClose={() => setSelectedId(null)}
-            />
-          </ErrorBoundary>
-        )}
-        {comparing && (
-          <ErrorBoundary name="the zone comparison" fallback={() => null}>
-            <CompareModal
-              a={squareList.find((s) => s.id === comparing[0])}
-              b={squareList.find((s) => s.id === comparing[1])}
-              nameOf={nameOf}
-              all={squareList}
-              onClose={() => {
-                setComparing(null);
-                setPinnedId(null);
-              }}
             />
           </ErrorBoundary>
         )}
