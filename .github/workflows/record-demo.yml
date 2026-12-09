@@ -39,6 +39,7 @@ jobs:
         if: always()
         run: |
           python mux.py
+          ffmpeg -hide_banner -i out/urbanlens-demo.mp4 -map 0:a -af volumedetect -f null - 2>&1 | grep -E "mean_volume|max_volume"
           mkdir -p out/frames
           for t in 4 12 22 34 46 58 70 80 90 100 110 120 130 140 150 160 168; do
             ffmpeg -y -loglevel error -ss $t -i out/urbanlens-demo.mp4 -frames:v 1 -q:v 4 out/frames/f-$t.jpg || true

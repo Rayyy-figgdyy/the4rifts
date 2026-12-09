@@ -25,6 +25,9 @@ try {
   const W = (ms) => p.waitForTimeout(ms);
   const now = () => Date.now() - t0;
 
+  // The first-visit tour would open on its own under the title card; mark it as seen so it only appears in the
+  // scene that shows it.
+  await p.addInitScript(() => { try { sessionStorage.setItem("urbanlens.tourDone", "1"); } catch {} });
   // Title card (covers the page while the map and tiles load).
   await p.addInitScript(() => {
     const add = () => {
@@ -91,10 +94,9 @@ try {
   };
 
   // Set-up under the title card: let tiles load, close the first-visit tour, pin the 2 PM baseline.
-  await W(5000);
-  await p.locator(".ranger-x").first().click({ timeout: 4000 }).catch(() => {});
+  await W(3000);
   await p.locator(".hour-slider input").fill("14").catch(() => {});
-  await W(800);
+  await W(500);
 
   await scene("hook", async () => {
     await W(4200);
