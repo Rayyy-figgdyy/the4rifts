@@ -216,8 +216,8 @@ class ResetControl {
     const b = document.createElement("button");
     b.type = "button";
     b.className = "reset-view";
-    b.title = "Reset view";
-    b.setAttribute("aria-label", "Reset view: centre Singapore");
+    b.title = "Reset View";
+    b.setAttribute("aria-label", "Reset View: show all of Singapore and clear the selected zone");
     b.innerHTML =
       '<svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' +
       '<path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4"/></svg>';

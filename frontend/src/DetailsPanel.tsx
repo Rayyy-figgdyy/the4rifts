@@ -179,7 +179,7 @@ function ActionPlanTab({
       )}
 
       <section className="details-section">
-        <StepHeading n={1}>How this zone is doing</StepHeading>
+        <StepHeading n={1}>How This Zone Is Doing</StepHeading>
         <Progress
           label="Green cover"
           value={`${s.green.toFixed(1)}%`}
@@ -239,7 +239,7 @@ function ActionPlanTab({
             n={3}
             tip="Built from this zone's roads, roof area, building heights and foot traffic, ranked with the cooling model's estimates. Fixed rules; no chatbot or language model."
           >
-            AI action plan
+            AI Action Plan
           </StepHeading>
           <ol className="blueprint">
             {plan.map((line) => (
@@ -270,7 +270,7 @@ function ActionPlanTab({
           }
           onClick={() => simPlan.set(added ? null : [...on])}
         >
-          {added ? "✓ Added to island plan" : "Add to island plan"}
+          {added ? "✓ Added to Island Plan" : "Add to Island Plan"}
         </button>
       </div>
     </>
@@ -338,7 +338,7 @@ function Simulation({ s, meta }: { s: Square; meta: Meta }) {
   }, [s.id, defaultStep]);
   const heading = (
     <h3>
-      What if we add greenery?
+      What If We Add Greenery?
       <InfoTip>
         From our cooling model. Trees shade roads and roofs, so they cool far more than grass or rooftop gardens seen
         from above (rooftop gardens also cool the building below, which this doesn't capture). Averaged over the whole
@@ -413,7 +413,7 @@ function Live({ centre }: { centre: [number, number] }) {
   return (
     <section className="details-section">
       <h3>
-        Right now <span className="live-dot" aria-hidden />
+        Right Now <span className="live-dot" aria-hidden />
         <InfoTip>
           Live readings from the nearest NEA weather station, via data.gov.sg. Feels-like heat is NEA's heat stress
           (WBGT) reading, which combines temperature, humidity, sun and wind. The zone's status uses long-term averages,
@@ -519,7 +519,7 @@ function Conditions({ s, meta }: { s: Square; meta: Meta }) {
 function Methodology({ meta }: { meta: Meta }) {
   return (
     <section className="details-section">
-      <h3>How these numbers are made</h3>
+      <h3>How These Numbers Are Made</h3>
       <dl className="method-list">
         <dt>Green cover</dt>
         <dd>{meta.sources.greenery}.</dd>

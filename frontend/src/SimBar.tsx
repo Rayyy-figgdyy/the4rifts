@@ -23,7 +23,7 @@ export function SimBar({ impact, after, onAfter, drawerOpen }: Props) {
         </button>
       </div>
       <div className={`sim-pill sim-summary${after ? "" : " dim"}`} aria-live="polite">
-        Simulated impact: <b>{impact.zones} {impact.zones === 1 ? "zone" : "zones"} cooled</b> · <b>+{impact.carbonT.toFixed(0)} t CO₂/yr</b>
+        Simulated Impact: <b>{impact.zones} {impact.zones === 1 ? "zone" : "zones"} cooled</b> · <b>+{impact.carbonT.toFixed(0)} t CO₂/yr</b>
       </div>
     </div>
   );

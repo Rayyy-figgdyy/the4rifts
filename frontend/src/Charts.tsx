@@ -75,7 +75,7 @@ export function GreenHeatScatter({ squares, s, combined }: ScatterProps) {
   return (
     <section className="details-section chart">
       <h3>
-        Greenery vs. heat
+        Greenery vs. Heat
         <InfoTip label="About this chart">
           Green cover is the share of land that is green in satellite images; afternoon heat is our estimate of the
           average daily high. Mainland zones only; offshore islands are left out. Dashed lines mark the 50% green and 32°C
@@ -185,7 +185,7 @@ export function ImpactBreakdown({ s, on, combined }: BreakdownProps) {
 
   const heading = (
     <h3>
-      What each action adds
+      What Each Action Adds
       <InfoTip label="About this breakdown">
         Cooling is the estimated drop in afternoon heat from our cooling model, averaged over the zone; with several actions
         ticked it is shared out so the parts add up to the plan total. {CO2_SOURCE}
@@ -240,7 +240,7 @@ export function ImpactBreakdown({ s, on, combined }: BreakdownProps) {
             <i style={{ background: OPTION_COLOURS[p.option] }} />
             <span className="bar-name">{optionName(p.option)}</span>
             <span className="muted">
-              {cooling(p.cool)} cooler · {p.carbon > 0 ? `+${p.carbon.toFixed(0)} t/yr` : "no carbon"}
+              {cooling(p.cool)} cooler · {p.carbon > 0 ? `+${p.carbon.toFixed(0)} t CO₂/yr` : "no carbon"}
             </span>
           </li>
         ))}

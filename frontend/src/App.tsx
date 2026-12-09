@@ -6,7 +6,7 @@ import { Sidebar, type AreaFilter } from "./Sidebar";
 import { Tooltip } from "./Tooltip";
 import { DetailsPanel } from "./DetailsPanel";
 import { footfallScale, islandImpact, type IslandPlan, type Option } from "./impact";
-import { zoneName } from "./format";
+import { tidyName, zoneName } from "./format";
 import { MapLegend } from "./MapLegend";
 import { SimBar } from "./SimBar";
 import { Ranger } from "./Ranger";
@@ -48,7 +48,9 @@ export function App() {
       // Optional: without it, rows inside a town show the town name.
       fetch("data/square_subzones.json")
         .then((r) => (r.ok ? r.json() : {}))
-        .then((d: { subzones?: Record<string, string> }) => d.subzones ?? {})
+        .then((d: { subzones?: Record<string, string> }) =>
+          Object.fromEntries(Object.entries(d.subzones ?? {}).map(([id, n]) => [id, tidyName(n)])),
+        )
         .catch(() => ({})),
     ])
       .then(([squares, meta, deepDives, subzones]) => setData({ squares, meta, deepDives, subzones }))

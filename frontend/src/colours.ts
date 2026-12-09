@@ -39,7 +39,7 @@ export const SCALES: Record<Exclude<Mode, "status">, Scale> = {
     target: 32,
   },
   canopy: {
-    title: "Tree shade % (area covered by tree tops)",
+    title: "Tree shade % (share of land covered by treetops)",
     stops: [[0, "#f7fcf5"], [15, "#c7e9c0"], [30, "#74c476"], [50, "#238b45"], [80, "#00441b"]],
     unit: "%",
   },

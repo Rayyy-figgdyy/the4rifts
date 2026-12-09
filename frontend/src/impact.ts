@@ -11,7 +11,7 @@ export type Option = Recommendation["option"];
  */
 export const CO2_T_PER_HA_CANOPY = (0.28 * 44) / 12 * 10;
 export const CO2_SOURCE =
-  "Trees only, at 0.28 kg carbon per m² of canopy per year (Nowak et al. 2013, US urban average; no Singapore per-area rate found). Grass and rooftop gardens are left out.";
+  "Trees only, at 0.28 kg carbon per m² of tree cover per year (Nowak et al. 2013, US urban average; no Singapore per-area rate found). Grass and rooftop gardens are left out.";
 
 /** CO₂ from a typical passenger car, tonnes per year (US EPA, "Greenhouse Gas Emissions from a Typical Passenger Vehicle"). */
 export const CAR_T_CO2_PER_YEAR = 4.6;
@@ -130,16 +130,16 @@ export function blueprint(s: Square, footfall: Footfall): string[] {
   const [top, ...rest] = s.recs;
   const stops = s.bus_stops + s.train_stations;
   const gain = (r: Recommendation) =>
-    r.option === "street_trees" || r.green <= 0 ? `+${r.canopy.toFixed(1)}% tree shade` : `+${r.green.toFixed(1)}% green cover`;
+    r.option === "street_trees" || r.green <= 0 ? `${r.canopy.toFixed(1)}% tree shade` : `${r.green.toFixed(1)}% green cover`;
 
   if (!s.flagged) {
     out.push(
-      `Meets both targets. Protect the existing ${s.canopy.toFixed(0)}% tree canopy${top ? `; optional extra: ${actionLabel(s, top.option).toLowerCase()} (${cooling(top.air)})` : ""}.`,
+      `Meets both targets. Protect the existing ${s.canopy.toFixed(0)}% tree shade${top ? `; optional extra: ${actionLabel(s, top.option).toLowerCase()} (${cooling(Math.abs(top.air))} cooler)` : ""}.`,
     );
   } else if (!top) {
-    out.push(`Little room for new greenery: protect the existing ${s.canopy.toFixed(0)}% tree canopy and add green walls where buildings allow.`);
+    out.push(`Little room for new greenery: protect the existing ${s.canopy.toFixed(0)}% tree shade and add green walls where buildings allow.`);
   } else {
-    out.push(`Start with ${actionLabel(s, top.option).toLowerCase()}: ${cooling(top.air)} on the daily high, ${gain(top)}.`);
+    out.push(`Start with ${actionLabel(s, top.option).toLowerCase()}: it cools afternoons by ${cooling(Math.abs(top.air))} and adds ${gain(top)}.`);
   }
 
   const shade =
@@ -157,15 +157,15 @@ export function blueprint(s: Square, footfall: Footfall): string[] {
     );
   } else if (s.flagged && rest.length) {
     const next = rest[0];
-    out.push(`Then ${actionLabel(s, next.option).toLowerCase()}: ${cooling(next.air)} more.`);
+    out.push(`Then ${actionLabel(s, next.option).toLowerCase()}: another ${cooling(Math.abs(next.air))} of cooling.`);
   } else if (s.flagged && s.recs.length) {
     out.push(
       s.rec_tmax_after <= 32 && s.rec_green_after >= 50
-        ? "With these, the square is estimated to meet both targets."
-        : `With these: greenery ${s.rec_green_after.toFixed(0)}%, daily high ${s.rec_tmax_after.toFixed(1)}°C. Green walls can add a little more.`,
+        ? "With these, the zone is estimated to meet both targets."
+        : `With these, green cover reaches ${s.rec_green_after.toFixed(0)}% and afternoon heat ${s.rec_tmax_after.toFixed(1)}°C. Green walls can add a little more.`,
     );
   } else if (!s.flagged) {
-    out.push("Keep shade trees and open ground in any redevelopment, so the square stays under both targets.");
+    out.push("Keep shade trees and open ground in any redevelopment, so the zone keeps meeting both targets.");
   } else {
     out.push(`Buildings cover ${s.buildings.toFixed(0)}% of the land; check roofs and walls for small greening gains.`);
   }
