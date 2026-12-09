@@ -104,7 +104,7 @@ export function Tooltip({ square: s, x, y, rightInset = 0, subzone, heatLabel = 
             </td>
           </tr>
           <tr>
-            <th>Tree shade</th>
+            <th>Tree Shade</th>
             <td>{pct(s.canopy)}</td>
           </tr>
           {s.water >= 10 && (
