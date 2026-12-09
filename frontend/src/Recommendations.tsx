@@ -1,6 +1,7 @@
 import type { Recommendation, Square } from "./types";
 import { degC, pct } from "./format";
 import { InfoTip } from "./InfoTip";
+import { StepHeading } from "./StepHeading";
 import { actionLabel, carsText, co2PerYear, cooling, optionName, type Combined, type Option } from "./impact";
 
 const HOW: Record<Recommendation["option"], string> = {
@@ -12,6 +13,16 @@ const HOW: Record<Recommendation["option"], string> = {
     "Green 30% of the roof area. Counts towards the 50% target; cooling seen from above is small, and the model misses the cooling inside the building.",
 };
 
+/**
+ * How hard each action is to deliver, for planners. Trees on open ground: public land, no utilities or
+ * owners to work around. Street trees: roadside space, underground services and traffic management.
+ * Rooftop gardens: many building owners, structural load checks and waterproofing.
+ */
+const EFFORT: Record<Recommendation["option"], { tag: string; tone: "easy" | "mid" | "hard"; why: string }> = {
+  open_ground_trees: { tag: "Quick win", tone: "easy", why: "Public open land, no utilities or owners to work around." },
+  street_trees: { tag: "Moderate", tone: "mid", why: "Needs roadside planting space clear of underground services, and traffic management while planting." },
+  rooftop_gardens: { tag: "High effort", tone: "hard", why: "Involves many building owners, structural load checks and waterproofing." },
+};
 
 interface Props {
   s: Square;
@@ -24,22 +35,25 @@ export function Recommendations({ s, on, onToggle, combined }: Props) {
   if (!s.recs.length) {
     return (
       <section className="details-section">
-        <h3>Recommendations</h3>
+        <StepHeading n={2}>Action checklist</StepHeading>
         <p className="small">{s.rec_summary}</p>
       </section>
     );
   }
   const top = s.recs[0];
   const co2Added = co2PerYear(s, combined.canopyAdded);
+  // Green "Target met" card once the plan reaches either target.
+  const heatMet = combined.tmaxAfter <= 32;
+  const greenMet = combined.greenAfter >= 50;
+  const met = heatMet && greenMet ? "Both targets met" : heatMet ? "Target met: ≤32°C" : greenMet ? "Target met: 50% green" : "";
   return (
     <section className="details-section">
-      <h3>
-        Recommendations
-        <InfoTip>
-          Estimates from the Phase 5 cooling model, averaged over the whole 1 km². The amounts that fit are rough
-          assumptions, not a site survey. Ranked by estimated cooling.
-        </InfoTip>
-      </h3>
+      <StepHeading
+        n={2}
+        tip="Tick the actions to include in your plan. Cooling estimates come from the cooling model, averaged over the whole 1 km² zone; the amounts that fit are rough assumptions, not a site survey. Ranked by estimated cooling. Green walls also add greenery, but satellites can't see them, so they aren't estimated."
+      >
+        Action checklist
+      </StepHeading>
       <div className="top-action">
         <span className="top-action-label">Top action</span>
         {actionLabel(s, top.option)} <b>({cooling(top.air)})</b>
@@ -54,6 +68,9 @@ export function Recommendations({ s, on, onToggle, combined }: Props) {
               <span className="rec-name">
                 {optionName(r.option)}
                 <span className="rec-gain">
+                  <span className={`effort effort-${EFFORT[r.option].tone}`} title={EFFORT[r.option].why}>
+                    {EFFORT[r.option].tag}
+                  </span>
                   {r.green > 0 && `+${r.green.toFixed(1)}% green cover`}
                   {r.green > 0 && r.canopy > 0 && " · "}
                   {r.canopy > 0 && `+${r.canopy.toFixed(1)}% tree shade`}
@@ -62,30 +79,20 @@ export function Recommendations({ s, on, onToggle, combined }: Props) {
               <span className="rec-cool">{cooling(r.air)}</span>
             </label>
             <InfoTip label={`How ${optionName(r.option).toLowerCase()} is estimated`}>
-              {HOW[r.option]} Upper estimate: {r.air_upper.toFixed(2)}°C.
+              {HOW[r.option]} Upper estimate: {r.air_upper.toFixed(2)}°C. Effort: {EFFORT[r.option].tag.toLowerCase()}, since{" "}
+              {EFFORT[r.option].why.charAt(0).toLowerCase() + EFFORT[r.option].why.slice(1)}
             </InfoTip>
           </li>
         ))}
-        <li>
-          <label className="rec-row rec-row-off">
-            <input type="checkbox" disabled />
-            <span className="rec-rank">–</span>
-            <span className="rec-name">Green walls</span>
-            <span className="rec-cool muted">not estimated</span>
-          </label>
-          <InfoTip label="Why green walls aren't estimated">
-            Count towards greenery, but satellites can't see them, so the model can't estimate them. Their cooling is
-            mostly right next to the wall.
-          </InfoTip>
-        </li>
       </ul>
 
-      <div className="rec-total" aria-live="polite">
+      <div className={`rec-total${met ? " met" : ""}`} aria-live="polite">
         <div className="rec-total-head">
           Your selected plan
           <span className="rec-total-count">
             {on.size === 0 ? "nothing ticked" : `${on.size} of ${s.recs.length} actions`}
           </span>
+          {met && <span className="met-badge">✓ {met}</span>}
           {combined.approximate && (
             <InfoTip label="About this combination">
               The model was run for each option alone and for all together. Other combinations are scaled from those
@@ -95,12 +102,12 @@ export function Recommendations({ s, on, onToggle, combined }: Props) {
         </div>
         <div className="rec-total-grid">
           <div>
-            <span>Greenery</span>
+            <span>Green cover</span>
             <b className={combined.greenAfter >= 50 ? "ok" : ""}>{pct(combined.greenAfter)}</b>
             <small>from {pct(s.green)}</small>
           </div>
           <div>
-            <span>Daily high</span>
+            <span>Afternoon peak</span>
             <b className={combined.tmaxAfter <= 32 ? "ok" : ""}>{degC(combined.tmaxAfter)}</b>
             <small>{combined.air === 0 ? `from ${degC(s.tmax)}` : `${combined.air.toFixed(2)}°C`}</small>
           </div>
