@@ -9,7 +9,7 @@ import { StepHeading } from "./StepHeading";
 import { GreenHeatScatter, ImpactBreakdown } from "./Charts";
 import { CitizenImpact, comfortOf } from "./CitizenImpact";
 import { HEAT_LABEL, squareAtTime, timeOffset, type TimeOfDay } from "./timeOfDay";
-import { CAR_SOURCE, CO2_SOURCE, blueprint, carsText, co2PerYear, combine, optimizePlan, type Footfall, type Option } from "./impact";
+import { CAR_SOURCE, CO2_SOURCE, blueprint, carsText, co2PerYear, combine, optimizePlan, type Footfall, type Optimized, type Option } from "./impact";
 
 interface Props {
   square: Square;
@@ -322,7 +322,7 @@ function ActionPlanTab({
  * why in a sentence or two. The explanation clears when the user changes the ticks by hand, since it no longer matches.
  */
 function AutoOptimize({ s, footfall, on, onApply }: { s: Square; footfall: Footfall; on: Set<Option>; onApply: (options: Option[]) => void }) {
-  const [result, setResult] = useState<{ text: string; options: Option[]; meetsBoth: boolean } | null>(null);
+  const [result, setResult] = useState<Optimized | null>(null);
   const stillMatches = result && result.options.length === on.size && result.options.every((o) => on.has(o));
   const run = () => {
     const r = optimizePlan(s, footfall);
@@ -337,14 +337,31 @@ function AutoOptimize({ s, footfall, on, onApply }: { s: Square; footfall: Footf
         </button>
         <InfoTip label="About AI Auto-Optimize">
           Tries every combination of this zone's possible actions, scores each with our cooling model, and ticks the
-          least-effort one that reaches both goals (50% green, 32°C or cooler). Effort order: trees on open ground, then
-          street trees, then rooftop gardens. Fixed rules over model estimates; no chatbot.
+          least-effort one that reaches both goals (50% green, 32°C or cooler). Effort order: Open Ground Trees, then
+          Street Trees, then Rooftop Gardens. Fixed rules over model estimates; no chatbot.
         </InfoTip>
       </div>
       {result && stillMatches && (
-        <p className={`optimize-why${result.meetsBoth ? " ok-note" : ""}`} aria-live="polite">
-          {result.text}
-        </p>
+        <div className={`optimize-why${result.meetsBoth ? " ok-note" : ""}`} aria-live="polite">
+          {result.reasons.length > 0 && (
+            <>
+              <div className="optimize-title">Why These Actions</div>
+              <ul className="optimize-list">
+                {result.reasons.map((r) => (
+                  <li key={r.option}>
+                    <b>{r.title}:</b> {r.text}
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {result.summary && <p className={result.reasons.length ? "optimize-foot" : "optimize-solo"}>{result.summary}</p>}
+          {result.shortfall && (
+            <p className="optimize-foot">
+              <b>Closest estimate:</b> {result.shortfall}
+            </p>
+          )}
+        </div>
       )}
     </section>
   );
@@ -380,8 +397,8 @@ function Simulation({ s, meta, heatLabel }: { s: Square; meta: Meta; heatLabel: 
     <h3>
       What If We Add Greenery?
       <InfoTip>
-        From our cooling model. Trees shade roads and roofs, so they cool far more than grass or rooftop gardens seen
-        from above (rooftop gardens also cool the building below, which this doesn't capture). Averaged over the whole
+        From our cooling model. Trees shade roads and roofs, so they cool far more than grass or Rooftop Gardens seen
+        from above (Rooftop Gardens also cool the building below, which this doesn't capture). Averaged over the whole
         1 km² zone. "Up to" uses a stronger air-to-surface cooling ratio measured in another city.
       </InfoTip>
     </h3>
@@ -425,7 +442,7 @@ function Simulation({ s, meta, heatLabel }: { s: Square; meta: Meta; heatLabel: 
             <td className={s.tmax + trees <= 32 ? "ok" : ""}>{degC(s.tmax + trees)}</td>
           </tr>
           <tr>
-            <th>Grass, shrubs or rooftop gardens</th>
+            <th>Grass, shrubs or Rooftop Gardens</th>
             <td>{Math.abs(other).toFixed(2)}°C</td>
             <td className={s.tmax + other <= 32 ? "ok" : ""}>{degC(s.tmax + other)}</td>
           </tr>
@@ -456,7 +473,7 @@ function Live({ centre }: { centre: [number, number] }) {
         Right Now <span className="live-dot" aria-hidden />
         <InfoTip>
           Live readings from the nearest NEA weather station, via data.gov.sg. Feels-like heat is NEA's heat stress
-          (WBGT) reading, which combines temperature, humidity, sun and wind. The zone's status uses long-term averages,
+          reading (called WBGT, wet-bulb globe temperature), which combines temperature, humidity, sun and wind. The zone's status uses long-term averages,
           not these readings.
         </InfoTip>
       </h3>

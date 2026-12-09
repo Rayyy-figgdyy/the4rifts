@@ -146,7 +146,7 @@ function aboutSquare(s: Square, meta: Meta, names?: Subzones): Answer {
     text:
       `${zoneName(s, names)}: ${statusText(s).toLowerCase()}. ${pct(s.green)} green cover (goal ${t.greenery_pct_min}%), afternoon heat ${degC(s.tmax)}${heatOver(s) ? `, ${heatOver(s)}` : ` (goal ${t.tmax_mean_c_max}°C or cooler)`}, tree shade ${pct(s.canopy)}. ` +
       `Its trees capture about ${co2PerYear(s, s.canopy).toFixed(0)} tonnes of carbon a year.` +
-      (top && s.flagged ? ` Best fix: ${actionLabel(s, top.option).toLowerCase()} (${cooling(top.air)}).` : ""),
+      (top && s.flagged ? ` Best fix: ${actionLabel(s, top.option)} (${cooling(top.air)}).` : ""),
     picks: [s],
   };
 }
@@ -229,7 +229,7 @@ const TOPICS: Topic[] = [
   },
   {
     match: (q) => has(q, "recommendation", "recommendations", "intervention", "interventions", "simulate", "simulation", "rooftop", "street trees", "what can", "fix", "options"),
-    answer: () => ({ text: "For each square we rank street trees, trees on open ground and rooftop gardens by estimated cooling from the cooling model. Open a zone and tick actions in the checklist to see green cover, afternoon heat and carbon captured update together; the plan card turns green once it meets a target. AI Auto-Optimize ticks the least-effort combination for you. Green walls count towards greenery but can't be estimated from satellites." }),
+    answer: () => ({ text: "For each square we rank Street Trees, Open Ground Trees and Rooftop Gardens by estimated cooling from the cooling model. Open a zone and tick actions in the checklist to see green cover, afternoon heat and carbon captured update together; the plan card turns green once it meets a target. AI Auto-Optimize ticks the least-effort combination for you. Green walls count towards greenery but can't be estimated from satellites." }),
   },
   {
     match: (q) => has(q, "offshore", "island", "islands"),

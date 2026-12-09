@@ -267,7 +267,7 @@ const IDLE_MS = 13000;
 /** One-sentence reaction to a clicked zone, from its own numbers. */
 function reactionFor(s: Square, busy: boolean): string {
   const streetTrees = s.recs.some((r) => r.option === "street_trees");
-  const tryAction = streetTrees ? "street trees" : s.recs[0] ? optionName(s.recs[0].option).toLowerCase() : null;
+  const tryAction = streetTrees ? optionName("street_trees") : s.recs[0] ? optionName(s.recs[0].option) : null;
   if (s.flagged && busy)
     return "Busy commuter hub! Thousands walk through here daily—adding shade near bus stops and MRT exits gives the biggest comfort boost!";
   if (s.reason === "greenery and temperature")
@@ -275,7 +275,7 @@ function reactionFor(s: Square, busy: boolean): string {
   if (s.reason === "temperature")
     return "Leafy already, but afternoons still run hot here—more tree shade over roads and pavements would help most!";
   if (s.reason === "greenery")
-    return "Good news: temperatures are manageable here, but adding more street trees and rooftop gardens will boost carbon capture!";
+    return "Good news: temperatures are manageable here, but adding more Street Trees and Rooftop Gardens will boost carbon capture!";
   return s.canopy >= 25
     ? "Shiok! Dense tree canopy here acts like a natural air-conditioner, keeping afternoon heat in the healthy zone."
     : "Shiok! Plenty of greenery here keeps afternoon heat in the healthy zone.";
@@ -359,7 +359,7 @@ export function Ranger({ meta, squares, deepDives, subzones, cheer, drawerOpen, 
         title: "Zone Action Plan",
         target: ".details",
         needsZone: true,
-        text: `${tourZone ? `I've opened ${tourZone.area} for you. ` : ""}Its Action Plan shows how hot and green the zone is. Tick street trees, trees on open ground or rooftop gardens, or let AI Auto-Optimize choose for you, to see how much cooler it gets.`,
+        text: `${tourZone ? `I've opened ${tourZone.area} for you. ` : ""}Its Action Plan shows how hot and green the zone is. Tick Street Trees, Open Ground Trees or Rooftop Gardens, or let AI Auto-Optimize choose for you, to see how much cooler it gets.`,
       },
       {
         title: "AI Action Plan",
