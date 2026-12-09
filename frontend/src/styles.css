@@ -960,3 +960,14 @@ h2, .details-section h3, .step-h, .ai-modal-section h3, .details-title, .ai-moda
   .ip-metric, .ip-row { background: #fff; border: 1px solid #cbd5e1; break-inside: avoid; }
 }
 .ip-arrow { color: #94a3b8; margin: 0 2px; }
+
+/* Full Write-Up link under the tagline, and even spacing between the left panel's sections. */
+.writeup-link {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; padding: 4px 12px; border-radius: 999px;
+  background: var(--glass-inner); border: 1px solid rgba(15, 23, 42, 0.12); color: var(--ink);
+  font-size: 12px; font-weight: 600; text-decoration: none; line-height: 1.3;
+}
+.writeup-link::after { content: ""; width: 6px; height: 6px; border-top: 1.5px solid currentColor; border-right: 1.5px solid currentColor; transform: rotate(45deg); margin-left: 2px; }
+.writeup-link:hover { background: var(--glass-strong); border-color: rgba(15, 23, 42, 0.25); }
+.writeup-link:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 2px; }
+.sidebar > header + section, .sidebar > section { padding: 16px 0; }
