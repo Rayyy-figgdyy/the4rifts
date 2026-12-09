@@ -778,3 +778,95 @@ h2, .details-section h3, .step-h, .optimize-title, .compare-head h2 {
 
 /* Inline SVG icons (icons.tsx): sit on the text's centre line and take the text colour. */
 .icon { display: inline-block; flex: none; vertical-align: -0.1em; }
+
+/* =====================================================================================================================
+   Frosted glass (Apple-style glassmorphism). Floating panels: rounded 24 px, white at 75%, 24 px backdrop blur, a light
+   white border and a soft shadow, inset 14 px from the edges so the dot map runs behind them. Inner cards: white at
+   60%, rounded 16 px. Action buttons are pills. Headings #0f172a, labels #334155. Ranger Ah Boy keeps his pixel style.
+   ===================================================================================================================== */
+:root {
+  --glass: rgba(255, 255, 255, 0.75);
+  --glass-strong: rgba(255, 255, 255, 0.86);
+  --glass-inner: rgba(255, 255, 255, 0.6);
+  --glass-border: rgba(255, 255, 255, 0.6);
+  --glass-inner-border: rgba(255, 255, 255, 0.7);
+  --glass-shadow: 0 8px 30px rgba(15, 23, 42, 0.08);
+  --glass-blur: blur(24px) saturate(1.4);
+  --ink: #0f172a;
+  --label: #334155;
+}
+.sidebar, .details, .sim-pill, .map-legend, .time-caption, .tooltip, .ai-modal {
+  background: var(--glass);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+.sidebar { top: 14px; left: 14px; bottom: 16px; border-radius: 24px; }
+.details { top: 14px; bottom: 36px; border-radius: 24px; }
+.ai-modal { background: var(--glass-strong); border-radius: 24px; }
+.tooltip { border-radius: 16px; background: var(--glass-strong); }
+.map-legend { border-radius: 999px; }
+.time-caption { border-radius: 999px; }
+/* Pinned headers and footers inside the panels: a little more opaque, so scrolled content stays readable under them. */
+.sidebar > header, .details-top, .plan-footer {
+  background: var(--glass-strong);
+  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(16px);
+}
+.sidebar > header { border-radius: 24px 24px 0 0; }
+.details-top { border-radius: 24px 24px 0 0; }
+.plan-footer { border-radius: 0 0 24px 24px; box-shadow: 0 -1px 0 rgba(15, 23, 42, 0.06); }
+.sidebar > section, .details-section, .ai-modal-section { border-top-color: rgba(15, 23, 42, 0.07); }
+
+/* Inner cards */
+.stats > div, .impact-tile, .live-tile, .plan-stats > div, .deep-dives button, .deep-dive-note, .optimize-why, .zone-summary,
+.ai-reading, .top-action {
+  background: var(--glass-inner);
+  border: 1px solid var(--glass-inner-border);
+  border-radius: 16px;
+  box-shadow: none;
+}
+.stats > div:first-child { background: rgba(15, 23, 42, 0.92); border-color: rgba(15, 23, 42, 0.92); }
+.zone-summary { border-left: 4px solid #16a34a; }
+.optimize-why { border-left: 3px solid rgba(15, 23, 42, 0.18); border-radius: 4px 16px 16px 4px; }
+.optimize-why.ok-note { border-left-color: #16a34a; }
+.ai-reading, .top-action { border-radius: 999px; }
+.rec-total { border-radius: 16px; background: rgba(15, 23, 42, 0.92); }
+.rec-total.met { background: rgba(21, 128, 61, 0.95); }
+.priority li button { border-radius: 12px; }
+.priority li button:hover, .priority li.selected button { background: var(--glass-inner); }
+
+/* Pill-shaped action buttons */
+.segmented button, .mini-btn, .island-btn, .blueprint-btn, .optimize-btn, .ai-cancel, .ai-confirm, .area-select {
+  border-radius: 999px;
+}
+.segmented button, .mini-btn, .island-btn, .ai-cancel, .area-select {
+  background: var(--glass-inner); border-color: var(--glass-inner-border);
+}
+.segmented button.active { background: #0f172a; color: #fff; border-color: #0f172a; box-shadow: none; }
+.island-btn.active, .mini-btn.active { background: rgba(220, 252, 231, 0.85); border-color: #86efac; color: #166534; }
+.optimize-btn { background: rgba(220, 252, 231, 0.75); border-color: #86efac; color: #166534; }
+.optimize-btn:hover:not(:disabled) { background: rgba(187, 247, 208, 0.9); }
+.blueprint-btn, .ai-confirm { background: #0f172a; border-color: #0f172a; }
+.close { border-radius: 999px; background: var(--glass-inner); border-color: var(--glass-inner-border); }
+.maplibregl-ctrl-group {
+  border-radius: 16px !important; background: var(--glass) !important; border: 1px solid var(--glass-border);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur); box-shadow: var(--glass-shadow) !important;
+}
+.maplibregl-ctrl-group button { background: transparent !important; }
+
+/* High-contrast text over the blur */
+h2, .details-section h3, .step-h, .ai-modal-section h3, .details-title, .ai-modal-head h2 { color: var(--ink); }
+.impact-label, .tooltip th, .facts th, .sim thead th, .rec-gain, .plan-stats span, .ai-reading-label, .citizen-head > span:first-child,
+.progress-label .muted, .legend-status, .live-tile .muted.small { color: var(--label); }
+.gauge, .shade-bar, .stack { background: rgba(15, 23, 42, 0.08); }
+
+/* No glass where the browser can't blur: fall back to near-solid white so text stays readable. */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .sidebar, .details, .sim-pill, .map-legend, .time-caption, .tooltip, .ai-modal { background: rgba(255, 255, 255, 0.96); }
+}
+@media (max-width: 760px) {
+  .sidebar { border-radius: 0; border-left: 0; border-right: 0; border-bottom: 0; }
+  .sidebar > header { border-radius: 0; }
+}

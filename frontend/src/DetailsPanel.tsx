@@ -468,7 +468,7 @@ function Progress({ label, value, detail, ok, fill, mark, tip }: { label: string
         {tip && <InfoTip label={`About ${label.toLowerCase()}`}>{tip}</InfoTip>}
       </div>
       <div className="gauge">
-        <div className="gauge-fill" style={{ width: `${Math.min(100, Math.max(0, fill * 100))}%`, background: ok ? "#4dac26" : "#d7191c" }} />
+        <div className="gauge-fill" style={{ width: `${Math.min(100, Math.max(0, fill * 100))}%`, background: ok ? "#16a34a" : "#ef4444" }} />
         <div className="gauge-target" style={{ left: `${mark * 100}%` }} />
       </div>
     </div>

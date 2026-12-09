@@ -101,7 +101,7 @@ export function GreenHeatScatter({ squares, s, combined, time }: ScatterProps) {
           </marker>
         </defs>
         {/* Healthy corner: at least 50% green and 32°C or cooler. */}
-        <rect x={x(GREEN_GOAL)} y={y(HEAT_GOAL)} width={x(100) - x(GREEN_GOAL)} height={y(lo) - y(HEAT_GOAL)} fill="#4dac26" opacity={0.12} />
+        <rect x={x(GREEN_GOAL)} y={y(HEAT_GOAL)} width={x(100) - x(GREEN_GOAL)} height={y(lo) - y(HEAT_GOAL)} fill="#16a34a" opacity={0.12} />
         <text x={x(100) - 4} y={y(lo) - 5} textAnchor="end" className="scatter-note">
           Healthy
         </text>
@@ -143,7 +143,7 @@ export function GreenHeatScatter({ squares, s, combined, time }: ScatterProps) {
           <title>{`This zone now: ${s.green.toFixed(0)}% green, ${degC(s.tmax)}`}</title>
         </circle>
         {moved && (
-          <circle cx={to.x} cy={to.y} r={5.5} fill="#4dac26" stroke="#fff" strokeWidth={1.5}>
+          <circle cx={to.x} cy={to.y} r={5.5} fill="#16a34a" stroke="#fff" strokeWidth={1.5}>
             <title>{`With your actions: ${combined.greenAfter.toFixed(0)}% green, ${degC(combined.tmaxAfter)}`}</title>
           </circle>
         )}
@@ -157,7 +157,7 @@ export function GreenHeatScatter({ squares, s, combined, time }: ScatterProps) {
         </span>
         {moved && (
           <span>
-            <i style={{ background: "#4dac26" }} /> With your actions
+            <i style={{ background: "#16a34a" }} /> With your actions
           </span>
         )}
       </div>

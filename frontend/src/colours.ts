@@ -1,11 +1,12 @@
 import type { ExpressionSpecification } from "maplibre-gl";
 import type { Mode } from "./types";
 
+/** Dot colours: emerald for target met, amber and violet for one goal missed, coral red for a priority hotspot. */
 export const STATUS_COLOURS = {
-  "": "#4dac26",
-  greenery: "#f1a340",
-  temperature: "#8073ac",
-  "greenery and temperature": "#d7191c",
+  "": "#16a34a",
+  greenery: "#f59e0b",
+  temperature: "#8b5cf6",
+  "greenery and temperature": "#ef4444",
 } as const;
 
 export const STATUS_LABELS: Record<keyof typeof STATUS_COLOURS, string> = {
