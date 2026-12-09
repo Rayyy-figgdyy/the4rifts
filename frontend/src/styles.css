@@ -128,21 +128,8 @@ a { color: #111; }
 .gauge { position: relative; height: 8px; background: #f1f1ec; border-radius: 4px; margin-bottom: 4px; }
 .gauge-fill { height: 100%; border-radius: 4px; }
 .gauge-target { position: absolute; top: -3px; bottom: -3px; width: 2px; background: #111; }
-.slider { display: grid; gap: 6px; font-size: 13px; }
-.slider input { width: 100%; accent-color: var(--accent); }
-.sim { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
-.sim th, .sim td { text-align: left; padding: 5px 6px 5px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
-.sim thead th { font-weight: 500; color: #7b8088; font-size: 12px; }
-.sim tbody th { font-weight: 500; width: 40%; }
-.sim td.ok { color: #1b7a2a; font-weight: 600; }
 .live-dot { width: 8px; height: 8px; border-radius: 50%; background: #d7191c; animation: pulse 1.6s infinite; }
 @keyframes pulse { 50% { opacity: 0.3; } }
-.live-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.live-tile { border: 1px solid var(--border); border-radius: 4px; padding: 7px; }
-.live-value { font-size: 16px; font-weight: 700; margin: 2px 0; }
-.facts { width: 100%; border-collapse: collapse; font-size: 13px; }
-.facts th { text-align: left; font-weight: 500; color: #7b8088; padding: 5px 8px 5px 0; vertical-align: top; width: 38%; }
-.facts td { padding: 5px 0; border-bottom: 1px solid var(--border); font-weight: 600; }
 @media (max-width: 760px) {
   .details { left: 8px; right: 8px; width: auto; top: 8px; bottom: 8px; }
 }
@@ -207,7 +194,6 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .rec-rows li:last-child { border-bottom: 0; }
 .rec-row { flex: 1; display: flex; align-items: center; gap: 8px; padding: 7px 0; cursor: pointer; font-size: 13px; min-width: 0; }
 .rec-row input { accent-color: #111; margin: 0; }
-.rec-row-off { cursor: default; color: #7b8088; }
 .rec-rank { width: 14px; text-align: center; font-size: 11px; color: #7b8088; font-variant-numeric: tabular-nums; }
 .rec-name { flex: 1; display: flex; flex-direction: column; font-weight: 600; min-width: 0; }
 .rec-gain { font-size: 11px; font-weight: 400; color: #7b8088; }
@@ -420,3 +406,43 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .ranger.dragging .ranger-figure, .ranger-badge .ranger-figure { animation: none; }
 .ranger-mascot { filter: none; }
 @keyframes ranger-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+
+/* Zone drawer: 3-step planner flow */
+.step-h { display: flex; align-items: center; gap: 7px; }
+.step-n {
+  display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 50%;
+  background: #111; color: #fff; font-size: 11px; font-weight: 700; flex: none;
+}
+.now-line {
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin: 8px 0 2px;
+  padding: 6px 9px; border-radius: 4px; background: var(--chip-on); font-size: 12px;
+}
+.now-line .now-text { color: #4b5563; }
+.health-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.health-tile { border: 1px solid var(--border); border-radius: 4px; padding: 8px 9px; display: grid; gap: 3px; align-content: start; }
+.health-value { font-variant-numeric: tabular-nums; }
+.health-value b { font-size: 17px; }
+.health-value b.bad { color: #b91c1c; }
+.health-value b.ok { color: #15803d; }
+.health-tile .gauge { margin: 2px 0; }
+.level-moderate { color: #c77c0e; }
+.level-none { color: #7b8088; }
+.effort {
+  display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 999px;
+  font-size: 10px; font-weight: 700; line-height: 16px; vertical-align: 1px;
+}
+.effort-easy { background: #dcfce7; color: #166534; }
+.effort-mid { background: #fef3c7; color: #92400e; }
+.effort-hard { background: #fee2e2; color: #991b1b; }
+/* Plan summary turns green once it reaches a target. */
+.rec-total { transition: background-color 0.2s; }
+.rec-total.met { background: #15803d; box-shadow: 0 -6px 14px rgba(255, 255, 255, 0.9); }
+.rec-total.met .rec-total-head, .rec-total.met .rec-total-grid span, .rec-total.met .rec-total-grid small,
+.rec-total.met .rec-total-count { color: #dcfce7; }
+.rec-total.met .ok { color: #ffffff; }
+.met-badge {
+  margin-left: auto; padding: 1px 8px; border-radius: 999px; background: #ffffff; color: #15803d;
+  font-size: 11px; font-weight: 800; white-space: nowrap;
+}
+.blueprint-step { margin-top: 10px; }
+.sources-line { display: flex; align-items: center; justify-content: flex-end; gap: 2px; margin-top: 12px; }

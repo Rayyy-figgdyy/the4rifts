@@ -221,7 +221,7 @@ const TOPICS: Topic[] = [
   },
   {
     match: (q) => has(q, "recommendation", "recommendations", "intervention", "interventions", "simulate", "simulation", "rooftop", "street trees", "what can", "fix", "options"),
-    answer: () => ({ text: "For each square we rank street trees, trees on open ground and rooftop gardens by estimated cooling from the cooling model. Open a square and tick options to see greenery, daily high and CO₂ update together. Green walls count towards greenery but can't be estimated from satellites." }),
+    answer: () => ({ text: "For each square we rank street trees, trees on open ground and rooftop gardens by estimated cooling from the cooling model. Open a zone and tick actions in the checklist to see green cover, afternoon peak and carbon absorbed update together; the plan turns green once it meets a target. Green walls count towards greenery but can't be estimated from satellites." }),
   },
   {
     match: (q) => has(q, "offshore", "island", "islands"),
@@ -233,7 +233,7 @@ const TOPICS: Topic[] = [
   },
   {
     match: (q) => has(q, "live", "right now", "now", "today", "wbgt"),
-    answer: () => ({ text: "Open any square: the details panel shows live air temperature, humidity and heat stress (WBGT) from the nearest NEA station. Flags use the long-term baseline, not live readings." }),
+    answer: () => ({ text: "Open any zone: the top of its panel shows live air temperature, feels-like heat stress (NEA's WBGT reading) and humidity from the nearest NEA station. Flags use the long-term baseline, not live readings." }),
   },
   {
     match: (q) => has(q, "blueprint"),
