@@ -1,6 +1,6 @@
 import type { Mode } from "./types";
 import { SCALES, STATUS_COLOURS, gradientCss } from "./colours";
-import { HEAT_LABEL, type TimeOfDay } from "./timeOfDay";
+import { heatLabel, type TimeOfDay } from "./timeOfDay";
 
 /**
  * Compact legend pill over the bottom-left of the map. In the default view it shows the square colours in three
@@ -34,7 +34,7 @@ export function MapLegend({ mode, time }: { mode: Mode; time: TimeOfDay }) {
   const max = scale.stops[scale.stops.length - 1][0];
   return (
     <div className="map-legend" role="group" aria-label="Map legend">
-      <span className="map-legend-item">{mode === "temperature" ? scale.title.replace("Afternoon heat", HEAT_LABEL[time]) : scale.title}</span>
+      <span className="map-legend-item">{mode === "temperature" ? scale.title.replace("Afternoon heat", heatLabel(time)) : scale.title}</span>
       <span className="map-legend-item">
         {min}
         {scale.unit}

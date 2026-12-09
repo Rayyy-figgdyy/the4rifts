@@ -9,8 +9,8 @@ import { combine, footfallScale, islandImpact, type IslandPlan, type Option } fr
 import { tidyName, zoneName } from "./format";
 import { MapLegend } from "./MapLegend";
 import { SimBar } from "./SimBar";
-import { TimeToggle } from "./TimeToggle";
-import { HEAT_LABEL, squareAtTime, type TimeOfDay } from "./timeOfDay";
+import { TimeControl } from "./TimeControl";
+import { PEAK_HOUR, heatLabel, singaporeHour, squareAtTime, type TimeOfDay } from "./timeOfDay";
 import { Ranger } from "./Ranger";
 import { ErrorBoundary } from "./ErrorBoundary";
 
@@ -37,8 +37,15 @@ export function App() {
   // The area chosen in the Priority squares filter, for the map to frame.
   const [focus, setFocus] = useState<{ bounds: Bounds; token: number } | null>(null);
   // Island Plan: the actions chosen per zone, summed in Your Simulated Impact (left panel).
-  // Time of day for the map and drawer temperatures; the data's own values are the 2 PM peak.
-  const [time, setTime] = useState<TimeOfDay>("peak");
+  // Time of day for the map and drawer temperatures (the data's own values are the 2 PM peak). Live follows the
+  // current hour in Singapore, checked every minute; picking an hour on the slider switches to Simulated Time.
+  const [liveHour, setLiveHour] = useState<TimeOfDay>(() => singaporeHour());
+  const [customHour, setCustomHour] = useState<TimeOfDay | null>(null);
+  useEffect(() => {
+    const t = window.setInterval(() => setLiveHour(singaporeHour()), 60_000);
+    return () => window.clearInterval(t);
+  }, []);
+  const time = customHour ?? liveHour;
   // Before / After: whether the map shows the simulated plan or the real data.
   const [showAfter, setShowAfter] = useState(true);
   const [islandPlan, setIslandPlan] = useState<IslandPlan>({});
@@ -96,7 +103,7 @@ export function App() {
   };
   // Estimated heat at the chosen time, per square. In the After view, zones in the Island Plan use the faster night cool-down.
   const heatAt = useMemo(() => {
-    if (time === "peak") return null;
+    if (time === PEAK_HOUR) return null;
     const out: Record<string, { t: number; reason: string }> = {};
     for (const s of squareList) {
       const options = showAfter ? islandPlan[s.id] : undefined;
@@ -173,7 +180,7 @@ export function App() {
         />
         <MapLegend mode={mode} time={time} />
         <div className={`map-top${selected ? " with-drawer" : ""}`}>
-          <TimeToggle time={time} onTime={setTime} />
+          <TimeControl hour={time} live={customHour === null} onHour={setCustomHour} onLive={() => setCustomHour(null)} />
           <SimBar impact={impact} after={showAfter} onAfter={setShowAfter} />
         </div>
         {hover && hover.square.id !== selectedId && (
@@ -183,7 +190,7 @@ export function App() {
             y={hover.y}
             rightInset={selected ? DRAWER_INSET : 0}
             subzone={data.subzones[hover.square.id]}
-            heatLabel={HEAT_LABEL[time]}
+            heatLabel={heatLabel(time)}
           />
         )}
         {selected && (

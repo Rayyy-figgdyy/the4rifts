@@ -31,9 +31,9 @@ function mascotBoxes(mapLeft: number, mapTop: number): Box[] {
 }
 
 /**
- * Hover preview for one square, next to the cursor. It tries the four corners around the cursor (below right first)
- * and takes the first that stays inside the open map and clear of Ranger Ah Boy and his speech bubble; if none is
- * fully clear, the one overlapping them least.
+ * Hover preview for one square, next to the cursor. It tries the four corners around the cursor (below right first),
+ * then the same corners slid along the edge to fit, then spots beside Ranger Ah Boy and his bubble. It takes the first
+ * that stays inside the open map, clear of them and off the cursor; if none is fully clear, the one overlapping least.
  */
 export function Tooltip({ square: s, x, y, rightInset = 0, subzone, heatLabel = "Afternoon heat" }: Props) {
   // x and y are relative to the map, which no longer starts at the window's left edge.
@@ -49,13 +49,26 @@ export function Tooltip({ square: s, x, y, rightInset = 0, subzone, heatLabel = 
   });
   const avoid = mascotBoxes(mapRect?.left ?? 0, mapRect?.top ?? 0);
   const maxRight = width - rightInset;
-  const candidates: Box[] = [
+  const fit = (p: { left: number; top: number }) => {
+    const left = Math.max(4, Math.min(p.left, maxRight - size.w - 4));
+    const top = Math.max(4, Math.min(p.top, height - size.h - 4));
+    return { left, top, right: left + size.w, bottom: top + size.h };
+  };
+  const corners = [
     { left: x + GAP, top: y + GAP },
     { left: x - GAP - size.w, top: y + GAP },
     { left: x + GAP, top: y - GAP - size.h },
     { left: x - GAP - size.w, top: y - GAP - size.h },
-  ].map((p) => ({ ...p, right: p.left + size.w, bottom: p.top + size.h }));
-  const inside = (b: Box) => b.left >= 4 && b.top >= 4 && b.right <= maxRight - 4 && b.bottom <= height - 4;
+  ];
+  // Beside each thing to avoid: left of it, right of it, above it, at the cursor's height where possible.
+  const beside = avoid.flatMap((a) => [
+    { left: a.left - size.w - 4, top: y - size.h / 2 },
+    { left: a.right + 4, top: y - size.h / 2 },
+    { left: x - size.w / 2, top: a.top - size.h - 4 },
+  ]);
+  const candidates: Box[] = [...corners.map((p) => ({ ...p, right: p.left + size.w, bottom: p.top + size.h })), ...corners.map(fit), ...beside.map(fit)];
+  const coversCursor = (b: Box) => x >= b.left - 4 && x <= b.right + 4 && y >= b.top - 4 && y <= b.bottom + 4;
+  const inside = (b: Box) => b.left >= 4 && b.top >= 4 && b.right <= maxRight - 4 && b.bottom <= height - 4 && !coversCursor(b);
   const overlapArea = (b: Box) =>
     avoid.reduce((t, a) => t + Math.max(0, Math.min(a.right, b.right) - Math.max(a.left, b.left)) * Math.max(0, Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top)), 0);
   const pick =

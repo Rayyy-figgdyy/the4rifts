@@ -1,9 +1,10 @@
-/* Look and feel modelled on lepak: Inter body text, heavy condensed Archivo headline,
-   floating white panel over the map, black-and-white controls. */
-@import url("https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Inter:wght@400;500;600;700&display=swap");
+/* Look and feel: Plus Jakarta Sans (rounded geometric, to match the URBAN LENS logo) for headings and big numbers,
+   Inter for everything else; floating white panels over the map, black-and-white controls.
+   Fonts are loaded in index.html. Every number uses tabular figures, so values line up and don't jitter. */
 
 :root {
   font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-variant-numeric: tabular-nums;
   font-size: 13px;
   color: #111111;
   background: #cbd5e1;
@@ -11,7 +12,7 @@
   --border: #e4e4e0;
   --accent: #111111;
   --chip-on: #f1f1ec;
-  --display: "Archivo", "Inter", sans-serif;
+  --display: "Plus Jakarta Sans", "Inter", system-ui, sans-serif;
 }
 * { box-sizing: border-box; }
 html, body, #root { margin: 0; height: 100%; }
@@ -36,13 +37,13 @@ button { font: inherit; cursor: pointer; }
 .map { position: absolute; inset: 0; background: #cbd5e1; }
 
 h1 {
-  font-family: var(--display); font-weight: 900; font-stretch: 70%;
+  font-family: var(--display); font-weight: 700; letter-spacing: -0.02em;
   font-size: 38px; line-height: 1; letter-spacing: -0.01em; margin: 0 0 10px;
 }
 /* Typographic hierarchy: headings bold and dark, names semibold, key values bold, captions and notes muted regular. */
 h2 { font-size: 12px; font-weight: 700; color: #111; margin: 0 0 8px; }
 p { margin: 6px 0 0; line-height: 1.4; }
-.muted { color: #7b8088; font-weight: 400; }
+.muted { color: #475569; font-weight: 400; }
 .small { font-size: 12px; }
 
 .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
@@ -92,7 +93,7 @@ a { color: #111; }
 .tooltip-title { font-weight: 700; font-size: 13px; margin-bottom: 6px; }
 .tooltip-status { border-left: 4px solid; padding-left: 7px; margin-bottom: 6px; }
 .tooltip table { border-collapse: collapse; width: 100%; margin-bottom: 4px; }
-.tooltip th { text-align: left; font-weight: 500; color: #7b8088; padding: 2px 8px 2px 0; white-space: nowrap; }
+.tooltip th { text-align: left; font-weight: 500; color: #475569; padding: 2px 8px 2px 0; white-space: nowrap; }
 .tooltip td { padding: 2px 0; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 760px) {
@@ -113,7 +114,7 @@ a { color: #111; }
 }
 .details-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
 .details-title {
-  font-family: var(--display); font-weight: 900; font-stretch: 70%;
+  font-family: var(--display); font-weight: 700; letter-spacing: -0.02em;
   font-size: 30px; line-height: 1.05; margin: 0; text-transform: none; letter-spacing: -0.01em; color: inherit;
 }
 .close {
@@ -158,7 +159,7 @@ a { color: #111; }
 
 /* Headings that carry an (i) icon */
 h2, .details-section h3 { display: flex; align-items: center; gap: 6px; }
-h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
+h2 a { margin-left: auto; font-weight: 400; color: #475569; }
 .sidebar { padding-bottom: 16px; }
 
 /* (i) info tips: secondary notes kept out of the main reading flow */
@@ -167,7 +168,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .sidebar > section, .sidebar > header, .details-section, .details-head, .deep-dive-note, .target-row { position: relative; }
 .infotip-btn {
   width: 15px; height: 15px; padding: 0; border-radius: 50%;
-  border: 1px solid #b9b9b3; background: #fff; color: #7b8088;
+  border: 1px solid #b9b9b3; background: #fff; color: #475569;
   font: italic 600 10px/13px Georgia, serif; text-align: center;
 }
 .infotip-btn:hover, .infotip-btn:focus-visible { border-color: #111; color: #111; outline: none; }
@@ -194,9 +195,9 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .rec-rows li:last-child { border-bottom: 0; }
 .rec-row { flex: 1; display: flex; align-items: center; gap: 8px; padding: 7px 0; cursor: pointer; font-size: 13px; min-width: 0; }
 .rec-row input { accent-color: #111; margin: 0; }
-.rec-rank { width: 14px; text-align: center; font-size: 11px; color: #7b8088; font-variant-numeric: tabular-nums; }
+.rec-rank { width: 14px; text-align: center; font-size: 11px; color: #475569; font-variant-numeric: tabular-nums; }
 .rec-name { flex: 1; display: flex; flex-direction: column; font-weight: 600; min-width: 0; }
-.rec-gain { font-size: 11px; font-weight: 400; color: #7b8088; }
+.rec-gain { font-size: 11px; font-weight: 400; color: #475569; }
 .rec-cool { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
 .rec-total {
   position: sticky; bottom: 0; z-index: 1; margin-top: 10px;
@@ -216,7 +217,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 /* Exposure and carbon */
 .impact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .impact-tile { border: 1px solid var(--border); border-radius: 4px; padding: 7px 9px; }
-.impact-label { display: flex; align-items: center; font-size: 11.5px; color: #7b8088; }
+.impact-label { display: flex; align-items: center; font-size: 11.5px; color: #475569; }
 .impact-value { font-size: 16px; font-weight: 700; margin: 2px 0; font-variant-numeric: tabular-nums; }
 .level-high { color: #d7191c; }
 .level-medium { color: #c77c0e; }
@@ -263,7 +264,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .ranger-bubble p { margin: 6px 0 10px; }
 .ranger-bubble-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ranger-name {
-  font-family: var(--display); font-weight: 900; font-stretch: 70%; font-size: 16px; letter-spacing: 0.01em;
+  font-family: var(--display); font-weight: 700; letter-spacing: -0.02em; font-size: 16px; letter-spacing: 0.01em;
 }
 .ranger-steps { display: inline-flex; align-items: center; gap: 3px; }
 .ranger-steps i { width: 7px; height: 7px; background: #e4e4e0; border: 1px solid #111; }
@@ -328,7 +329,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 
 /* Plain-English extras */
 .impact-compare { font-size: 11.5px; font-weight: 600; color: #2f6b3a; }
-.impact-sub { font-size: 11.5px; font-weight: 500; color: #7b8088; }
+.impact-sub { font-size: 11.5px; font-weight: 500; color: #475569; }
 .rec-total-count { margin-left: 6px; color: #9aa0a6; }
 
 /* Sticky UrbanLens header: the title stays at the top of the sidebar while the rest scrolls under it.
@@ -399,7 +400,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 }
 .now-line .now-text { color: #4b5563; }
 .level-moderate { color: #c77c0e; }
-.level-none { color: #7b8088; }
+.level-none { color: #475569; }
 .effort {
   display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 999px;
   font-size: 10px; font-weight: 700; line-height: 16px; vertical-align: 1px;
@@ -435,7 +436,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .status-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 6px; vertical-align: 0; }
 .drawer-tabs { display: flex; gap: 0; margin-top: 10px; }
 .drawer-tabs button {
-  flex: 1; border: 0; border-bottom: 3px solid transparent; background: none; color: #7b8088;
+  flex: 1; border: 0; border-bottom: 3px solid transparent; background: none; color: #475569;
   padding: 8px 4px 7px; font-size: 13px; font-weight: 700;
 }
 .drawer-tabs button:hover { color: #111; }
@@ -457,14 +458,14 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .slider input { width: 100%; accent-color: var(--accent); }
 .sim { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 13px; }
 .sim th, .sim td { text-align: left; padding: 5px 6px 5px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
-.sim thead th { font-weight: 500; color: #7b8088; font-size: 12px; }
+.sim thead th { font-weight: 500; color: #475569; font-size: 12px; }
 .sim tbody th { font-weight: 500; width: 40%; }
 .sim td.ok { color: #1b7a2a; font-weight: 600; }
 .live-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .live-tile { border: 1px solid var(--border); border-radius: 4px; padding: 7px; }
 .live-value { font-size: 16px; font-weight: 700; margin: 2px 0; }
 .facts { width: 100%; border-collapse: collapse; font-size: 13px; }
-.facts th { text-align: left; font-weight: 500; color: #7b8088; padding: 5px 8px 5px 0; vertical-align: top; width: 38%; }
+.facts th { text-align: left; font-weight: 500; color: #475569; padding: 5px 8px 5px 0; vertical-align: top; width: 38%; }
 .facts td { padding: 5px 0; border-bottom: 1px solid var(--border); font-weight: 600; }
 
 /* Talk balloon while idle: rotating fun facts, or a reaction to the zone just clicked. */
@@ -541,7 +542,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .plan-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .plan-stats > div { border: 1px solid var(--border); border-radius: 4px; padding: 6px 8px; display: flex; flex-direction: column; gap: 1px; }
 .plan-stats b { font-size: 17px; font-variant-numeric: tabular-nums; }
-.plan-stats span { font-size: 10.5px; color: #7b8088; line-height: 1.25; }
+.plan-stats span { font-size: 10.5px; color: #475569; line-height: 1.25; }
 .plan-actions { display: flex; gap: 6px; margin-top: 8px; }
 .plan-actions .mini-btn:first-child { flex: 1; }
 
@@ -575,7 +576,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .optimize-why.ok-note { border-left-color: #2f6b3a; }
 
 /* Subtle text button (Reset simulations) in a heading row */
-.link-btn { margin-left: auto; border: 0; background: none; padding: 0; color: #7b8088; font-size: 11px; font-weight: 400; text-decoration: underline; }
+.link-btn { margin-left: auto; border: 0; background: none; padding: 0; color: #475569; font-size: 11px; font-weight: 400; text-decoration: underline; }
 .link-btn:hover { color: #111; }
 .link-btn:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 2px; }
 
@@ -602,20 +603,44 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .map-top.with-drawer { right: 468px; }
 .sim-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; }
 .time-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 100%; }
-.time-toggle { display: inline-flex; padding: 3px; gap: 2px; }
-.time-toggle button { border: 0; background: none; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700; color: #7b8088; white-space: nowrap; }
-.time-toggle button.active { background: #111; color: #fff; }
-.time-toggle button:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 1px; }
+/* Live + hourly slider (top centre of the map) */
+.time-control { display: inline-flex; align-items: center; gap: 10px; padding: 4px 10px 4px 4px; max-width: 100%; }
+.live-btn {
+  display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 6px 12px;
+  background: none; color: #475569; font-size: 12px; font-weight: 700; white-space: nowrap;
+}
+.live-btn.active { background: #111; color: #fff; }
+.live-btn:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 1px; }
+.live-dot-sm { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; }
+.live-btn.active .live-dot-sm { background: #ef4444; animation: pulse 1.6s infinite; }
+.hour-slider { position: relative; flex: 0 1 170px; min-width: 110px; padding-bottom: 14px; }
+.hour-slider input { display: block; width: 100%; margin: 4px 0 0; accent-color: #111; }
+.hour-ticks { position: absolute; left: 8px; right: 8px; bottom: 0; height: 14px; }
+.hour-ticks button {
+  position: absolute; transform: translateX(-50%); border: 0; background: none; padding: 0 2px;
+  font-size: 10px; font-weight: 600; color: #475569; white-space: nowrap; line-height: 14px;
+}
+.hour-ticks button:hover, .hour-ticks button.on { color: #111; text-decoration: underline; }
+.hour-ticks button:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 1px; }
+.hour-badge {
+  border: 1px solid #111; border-radius: 999px; padding: 3px 9px; background: #111; color: #fff;
+  font-size: 12px; font-weight: 700; white-space: nowrap; min-width: 74px; text-align: center;
+}
+.hour-badge.live { background: #fff; color: #111; border-color: #cbd5e1; }
+button.hour-badge:hover { background: #374151; }
+button.hour-badge:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 1px; }
+/* Status pill: bounded (28rem, like max-w-md) and wrapping, so it never runs off the screen. */
 .time-caption {
-  pointer-events: auto; margin: 0; max-width: 100%; text-align: center; font-size: 11.5px; line-height: 1.35; color: #374151;
-  background: rgba(255, 255, 255, 0.92); border-radius: 12px; padding: 3px 12px; box-shadow: 0 1px 6px rgba(20, 30, 50, 0.14);
+  pointer-events: auto; margin: 0; max-width: min(28rem, 100%); padding: 3px 12px; text-align: center;
+  font-size: 11.5px; line-height: 1.4; color: #334155; overflow-wrap: anywhere;
+  background: rgba(255, 255, 255, 0.94); border-radius: 12px; box-shadow: 0 1px 6px rgba(20, 30, 50, 0.14);
 }
 .sim-pill {
   pointer-events: auto; background: rgba(255, 255, 255, 0.95); border-radius: 999px; padding: 6px 12px;
   box-shadow: 0 2px 10px rgba(20, 30, 50, 0.18); font-size: 12px;
 }
 .sim-toggle { display: inline-flex; padding: 3px; gap: 2px; }
-.sim-toggle button { border: 0; background: none; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; color: #7b8088; }
+.sim-toggle button { border: 0; background: none; border-radius: 999px; padding: 4px 12px; font-size: 12px; font-weight: 700; color: #475569; }
 .sim-toggle button.active { background: #111; color: #fff; }
 .sim-toggle button:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 1px; }
 .sim-summary b { font-variant-numeric: tabular-nums; }
@@ -643,7 +668,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .scatter-dots circle { fill: #94a3b8; opacity: 0.4; }
 .scatter-axis { stroke: #b9b9b3; stroke-width: 1; }
 .scatter-goal { stroke: #111; stroke-width: 1; stroke-dasharray: 4 3; opacity: 0.55; }
-.scatter-tick { font-size: 9.5px; fill: #7b8088; font-variant-numeric: tabular-nums; }
+.scatter-tick { font-size: 9.5px; fill: #475569; font-variant-numeric: tabular-nums; }
 .scatter-label { font-size: 10px; fill: #4b5563; font-weight: 600; }
 .scatter-note { font-size: 9.5px; fill: #1b5e2a; font-weight: 600; }
 .chart-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-top: 4px; font-size: 11px; color: #4b5563; }
@@ -674,3 +699,19 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .comfort-moderate { background: #fff4e0; color: #b45309; }
 .comfort-comfortable { background: #e8f3ea; color: #1b5e2a; }
 .citizen-note { margin: 8px 0 0; padding-left: 9px; border-left: 3px solid #b9b9b3; font-size: 12.5px; line-height: 1.6; }
+
+
+/* Typography: headings and big numbers in Plus Jakarta Sans, slightly tight; helper text in slate (#475569) for
+   projector contrast. */
+h2, .details-section h3, .step-h, .optimize-title, .compare-head h2 {
+  font-family: var(--display); font-weight: 700; letter-spacing: -0.01em;
+}
+.stat, .impact-value, .plan-stats b, .rec-total-grid b, .live-value, .citizen-head b, .bar-head b,
+.progress-label b, .priority .value, .tooltip-title, .deep-dives .name {
+  font-family: var(--display); letter-spacing: -0.01em; font-variant-numeric: tabular-nums;
+}
+.stat, .impact-value, .plan-stats b, .rec-total-grid b, .live-value, .citizen-head b, .bar-head b { font-weight: 700; }
+.deep-dives .name { font-weight: 600; }
+.sidebar > header .muted { color: #475569; }
+.stats > div:first-child .muted { color: #cbd5e1; }
+.hour-badge, .time-caption, .sim-summary, .legend-status, .map-legend { font-variant-numeric: tabular-nums; }

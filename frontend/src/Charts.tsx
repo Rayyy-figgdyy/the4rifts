@@ -3,7 +3,7 @@ import type { Square } from "./types";
 import { CO2_SOURCE, co2PerYear, cooling, optionName, type Combined, type Option } from "./impact";
 import { InfoTip } from "./InfoTip";
 import { degC } from "./format";
-import { HEAT_LABEL, timeOffset, type TimeOfDay } from "./timeOfDay";
+import { heatLabel, timeOffset, type TimeOfDay } from "./timeOfDay";
 
 /* Both charts are plain SVG / CSS, so they add no dependency and scale with the drawer's width. */
 
@@ -122,7 +122,7 @@ export function GreenHeatScatter({ squares, s, combined, time }: ScatterProps) {
           Green cover
         </text>
         <text transform={`translate(10 ${(M.t + y(lo)) / 2}) rotate(-90)`} textAnchor="middle" className="scatter-label">
-          {HEAT_LABEL[time]}
+          {heatLabel(time)}
         </text>
         {/* Goals */}
         <line x1={x(GREEN_GOAL)} y1={M.t} x2={x(GREEN_GOAL)} y2={y(lo)} className="scatter-goal" />
