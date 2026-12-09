@@ -66,6 +66,45 @@ function clampTo(p: Point, a: Area): Point {
   return { x: Math.min(a.maxX, Math.max(a.minX, p.x)), y: Math.min(a.maxY, Math.max(a.minY, p.y)) };
 }
 
+/** How long he glides to each tour step, ms (the CSS transition in styles.css matches). */
+const GLIDE_MS = 400;
+
+/**
+ * Where he lands for a tour step: beside the highlighted box (right of it, left of it, below, above, in that order),
+ * inside the open map area, never over the box or the map legend. Picks the spot that needs the least moving
+ * once clamped; ties go to the earlier side.
+ */
+function tourSpot(r: DOMRect, a: Area, size: number): Point {
+  const gap = 16;
+  const cx = r.left + r.width / 2 - size / 2;
+  const cy = r.top + r.height / 2 - size / 2;
+  const ring = { left: r.left - 10, top: r.top - 10, right: r.right + 10, bottom: r.bottom + 10 };
+  const legend = document.querySelector(".map-legend")?.getBoundingClientRect();
+  const hits = (p: Point, b: { left: number; top: number; right: number; bottom: number }) =>
+    p.x < b.right && p.x + size > b.left && p.y < b.bottom && p.y + size > b.top;
+  const fit = (p: Point): Point => {
+    let q = clampTo(p, a);
+    // Keep clear of the legend pill at the bottom left of the map.
+    if (legend && legend.width > 0 && hits(q, { left: legend.left - 8, top: legend.top - 8, right: legend.right + 8, bottom: legend.bottom + 8 })) {
+      q = clampTo({ x: q.x, y: legend.top - 8 - size }, a);
+    }
+    return q;
+  };
+  const wanted: Point[] = [
+    { x: r.right + gap, y: cy },
+    { x: r.left - gap - size, y: cy },
+    { x: cx, y: r.bottom + gap },
+    { x: cx, y: r.top - gap - size },
+  ];
+  let best: { p: Point; cost: number } | null = null;
+  for (const w of wanted) {
+    const p = fit(w);
+    const cost = Math.hypot(p.x - w.x, p.y - w.y) + (hits(p, ring) ? 10000 : 0);
+    if (!best || cost < best.cost - 0.5) best = { p, cost };
+  }
+  return best ? best.p : clampTo({ x: cx, y: cy }, a);
+}
+
 /** Bottom right of the map area, above the reset button and map credits. */
 function defaultPosition(a: Area, size: number): Point {
   return clampTo({ x: a.maxX, y: window.innerHeight - 72 - size }, a);
@@ -483,7 +522,10 @@ export function Ranger({ meta, squares, deepDives, subzones, cheer, drawerOpen, 
     const a = mapArea(size);
     if (!sameArea(a, area)) setArea(a);
   });
-  const at = clampTo(pos ?? defaultPosition(area, size), area);
+  // Tour: on each step he glides beside the highlighted box. A drag during the tour wins for the rest of it.
+  const [tourPos, setTourPos] = useState<Point | null>(null);
+  const manualTour = useRef(false);
+  const at = clampTo(tourPos ?? pos ?? defaultPosition(area, size), area);
 
   // Pointer dragging (mouse, trackpad, touch). Under DRAG_THRESHOLD px of movement it's a click.
   const drag = useRef<{ id: number; sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
@@ -507,12 +549,48 @@ export function Ranger({ meta, squares, deepDives, subzones, cheer, drawerOpen, 
     }, RUN_FRAME_MS);
     return () => window.clearInterval(t);
   }, [dragging]);
+  // Gliding: a short CSS transition on his position (and his balloon's) whenever he moves without being dragged, with
+  // the running frames and a little hop. It ends after GLIDE_MS.
+  const [gliding, setGliding] = useState(false);
+  const glideTimer = useRef(0);
+  const skipGlide = useRef(false);
+  const prevAt = useRef(at);
+  useLayoutEffect(() => {
+    const p = prevAt.current;
+    prevAt.current = at;
+    if (skipGlide.current) {
+      skipGlide.current = false;
+      return;
+    }
+    if (dragging || Math.hypot(at.x - p.x, at.y - p.y) < 2) return;
+    if (at.x < p.x - 2) setFacing("left");
+    else if (at.x > p.x + 2) setFacing("right");
+    setGliding(true);
+    window.clearTimeout(glideTimer.current);
+    glideTimer.current = window.setTimeout(() => setGliding(false), GLIDE_MS + 40);
+  }, [at.x, at.y, dragging]);
+  useEffect(() => () => window.clearTimeout(glideTimer.current), []);
+  useEffect(() => {
+    if (!gliding) return;
+    const t = window.setInterval(() => setRunFrame((f) => (f + 1) % SHEET.cols), RUN_FRAME_MS);
+    return () => window.clearInterval(t);
+  }, [gliding]);
   const onPointerDown = (e: ReactPointerEvent<HTMLButtonElement>) => {
     if (e.pointerType === "mouse" && e.button !== 0) return;
     e.preventDefault();
     // Capture the pointer so fast drags across the sidebar edge or map controls never drop.
     e.currentTarget.setPointerCapture(e.pointerId);
-    drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: at.x, oy: at.y, moved: false };
+    // Start from where he is on screen right now, even mid-glide, and stop the glide there.
+    const box = e.currentTarget.closest(".ranger")?.getBoundingClientRect();
+    const from = box ? { x: box.left, y: box.top } : at;
+    if (gliding) {
+      window.clearTimeout(glideTimer.current);
+      setGliding(false);
+      skipGlide.current = true;
+      if (tourPos) setTourPos(from);
+      else setPos(from);
+    }
+    drag.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, ox: from.x, oy: from.y, moved: false };
     prevX.current = e.clientX;
   };
   const onPointerMove = (e: ReactPointerEvent<HTMLButtonElement>) => {
@@ -525,6 +603,9 @@ export function Ranger({ meta, squares, deepDives, subzones, cheer, drawerOpen, 
       d.moved = true;
       setDragging(true);
       setRunning(true);
+      // Manual control wins: no more auto-gliding for the rest of this tour.
+      if (mode === "tour") manualTour.current = true;
+      setTourPos(null);
     }
     const deltaX = e.clientX - prevX.current;
     prevX.current = e.clientX;
@@ -569,7 +650,19 @@ export function Ranger({ meta, squares, deepDives, subzones, cheer, drawerOpen, 
   // Pose: running while dragged; one pose per tour step; waving with the Psst balloon or a reaction; pointing at
   // his map while telling a fact; otherwise standing.
   const tourStep = mode === "tour" && showBubble;
-  const frame: Frame = running
+  const rectKey = rect ? [rect.left, rect.top, rect.width, rect.height].map((v) => Math.round(v / 8)).join(",") : "";
+  useEffect(() => {
+    if (!tourStep) {
+      manualTour.current = false;
+      setTourPos(null);
+      return;
+    }
+    if (!rect || manualTour.current || dragging) return;
+    const spot = tourSpot(rect, mapArea(size), size);
+    setTourPos((cur) => (cur && Math.hypot(cur.x - spot.x, cur.y - spot.y) < 4 ? cur : spot));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tourStep, step, rectKey, size]);
+  const frame: Frame = running || gliding
     ? [RUN_ROW, runFrame]
     : dragging
       ? POSE.idle
@@ -581,7 +674,7 @@ export function Ranger({ meta, squares, deepDives, subzones, cheer, drawerOpen, 
             : POSE.explain
           : POSE.idle;
   // During the tour he faces the part of the page each step is about.
-  const looksAtTarget = tourStep && !running && rect;
+  const looksAtTarget = tourStep && !running && !gliding && rect;
   const flip = looksAtTarget ? rect.left + rect.width / 2 < at.x + size / 2 : facing === "left";
 
   // Speech bubble placement, measured before paint and kept up to date as the bubble grows.
@@ -596,7 +689,10 @@ export function Ranger({ meta, squares, deepDives, subzones, cheer, drawerOpen, 
       return;
     }
     const update = () => {
-      const r = m.getBoundingClientRect();
+      // His final position (the DOM rect lags behind while he glides), keeping the button's offset in its container.
+      const live = m.getBoundingClientRect();
+      const box = m.closest(".ranger")?.getBoundingClientRect();
+      const r = box ? new DOMRect(at.x + live.left - box.left, at.y + live.top - box.top, live.width, live.height) : live;
       // Sprite width inside the button (the badge centres a 34 px sprite in a 40 px box), mirrored when flipped.
       const spriteW = Math.round((SHEET.frameW * (drawerOpen ? 34 : SIZE)) / SHEET.frameH);
       const headX = r.left + r.width / 2 + (HEAD_X - 0.5) * spriteW * (flip ? -1 : 1);
@@ -618,8 +714,9 @@ export function Ranger({ meta, squares, deepDives, subzones, cheer, drawerOpen, 
           style={{ left: rect.left - 6, top: rect.top - 6, width: rect.width + 12, height: rect.height + 12 }}
         />
       )}
+      {rect && tourStep && !gliding && !dragging && <TourPointer rect={rect} at={at} size={size} />}
       <div
-        className={`ranger${drawerOpen ? " ranger-badge" : ""}${mode === "chat" && showBubble ? " ranger-chatting" : ""}${dragging ? " dragging" : ""}`}
+        className={`ranger${drawerOpen ? " ranger-badge" : ""}${mode === "chat" && showBubble ? " ranger-chatting" : ""}${dragging ? " dragging" : ""}${gliding ? " gliding" : ""}`}
         style={{ left: at.x, top: at.y, right: "auto", bottom: "auto" }}
       >
         {talking && !showBubble && (
@@ -783,6 +880,33 @@ export function Ranger({ meta, squares, deepDives, subzones, cheer, drawerOpen, 
       </div>
     </>,
     document.body,
+  );
+}
+
+/**
+ * Bouncing arrow from Ranger Ah Boy to the highlighted box: it starts just outside him on the side facing the box and
+ * points at the nearest point of the box. Hidden when he's already touching it.
+ */
+function TourPointer({ rect, at, size }: { rect: DOMRect; at: Point; size: number }) {
+  const cx = at.x + size / 2;
+  const cy = at.y + size / 2;
+  const tx = Math.min(Math.max(cx, rect.left), rect.right);
+  const ty = Math.min(Math.max(cy, rect.top), rect.bottom);
+  const dx = tx - cx;
+  const dy = ty - cy;
+  const dist = Math.hypot(dx, dy);
+  if (dist < size / 2 + 12) return null;
+  const ux = dx / dist;
+  const uy = dy / dist;
+  const reach = Math.min(size / 2 + 12, dist - 22);
+  const angle = (Math.atan2(dy, dx) * 180) / Math.PI;
+  return (
+    <div className="tour-pointer" aria-hidden="true" style={{ left: cx + ux * reach, top: cy + uy * reach, transform: `translate(-50%, -50%) rotate(${angle}deg)` }}>
+      <svg width="26" height="16" viewBox="0 0 26 16" fill="none">
+        <path d="M2 8h18M14 2l7 6-7 6" stroke="#0f172a" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M2 8h18M14 2l7 6-7 6" stroke="#e3f26a" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+      </svg>
+    </div>
   );
 }
 
