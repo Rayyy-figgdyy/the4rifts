@@ -9,6 +9,7 @@ import { StepHeading } from "./StepHeading";
 import { GreenHeatScatter, ImpactBreakdown } from "./Charts";
 import { CitizenImpact, comfortOf } from "./CitizenImpact";
 import { AiPlanModal } from "./AiPlanModal";
+import { CheckIcon, SparkleIcon } from "./icons";
 import { AIRFLOW_LABEL, breezeWith, type Airflow } from "./airflow";
 import { heatLabel, squareAtTime, timeOffset, type TimeOfDay } from "./timeOfDay";
 import { CAR_SOURCE, CO2_SOURCE, blueprint, carsText, co2PerYear, combine, optimizePlan, type Combined, type Footfall, type Optimized, type Option } from "./impact";
@@ -355,7 +356,13 @@ function ActionPlanTab({
           }
           onClick={() => simPlan.set(added ? null : [...on])}
         >
-          {added ? "✓ Added to Island Plan" : "Add to Island Plan"}
+          {added ? (
+            <>
+              <CheckIcon /> Added to Island Plan
+            </>
+          ) : (
+            "Add to Island Plan"
+          )}
         </button>
       </div>
       {modal && (
@@ -418,7 +425,7 @@ function AutoOptimize({
     <section className="details-section optimize">
       <div className="optimize-row">
         <button className="optimize-btn" onClick={run} disabled={!s.recs.length} title={s.recs.length ? undefined : "No new greenery fits in this zone"}>
-          <span aria-hidden="true">✦</span> AI Auto-Optimize
+          <SparkleIcon /> AI Auto-Optimize
         </button>
         <InfoTip label="About AI Auto-Optimize">
           Tries every combination of this zone's possible actions, scores each with our cooling model, and ticks the
