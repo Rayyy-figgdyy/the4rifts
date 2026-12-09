@@ -205,9 +205,12 @@ function RangerSprite({ frame, flip, size }: { frame: Frame; flip: boolean; size
 }
 
 interface Step {
+  title: string;
   /** CSS selector of the part of the page to highlight, if any. */
   target?: string;
   text: string;
+  /** This step is about a zone's drawer, so a zone gets opened for it. */
+  needsZone?: boolean;
 }
 
 /**
@@ -241,6 +244,8 @@ const FACTS: { text: string; source: string }[] = [
   },
 ];
 const FACT_MS = 15000;
+/** What he says while idle, rotating every FACT_MS: the tour invitation, then the six facts. */
+const IDLE_LINES: { text: string; source?: string }[] = [{ text: "Psst! Click me for a tour!" }, ...FACTS];
 
 /** One-sentence reaction to a clicked zone, from its own numbers. */
 function reactionFor(s: Square, busy: boolean): string {
@@ -270,7 +275,7 @@ interface Props {
   onSelect: (id: string) => void;
 }
 
-type Mode = "closed" | "tour" | "menu" | "tip" | "chat";
+type Mode = "closed" | "tour" | "tip" | "chat";
 
 type Message = ({ from: "user" } & Pick<Answer, "text">) | ({ from: "ranger" } & Answer);
 
@@ -299,32 +304,10 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
     logRef.current?.scrollTo({ top: logRef.current.scrollHeight });
   }, [messages, mode, drawerOpen]);
 
-  const steps: Step[] = useMemo(() => {
-    const t = meta.targets;
-    const byName = (n: string) => deepDives.find((d) => d.name.startsWith(n))?.name.split(" (")[0];
-    const examples = [byName("Tanjong Pagar"), byName("Tampines")].filter(Boolean);
-    const dives = examples.length ? examples : deepDives.slice(0, 2).map((d) => d.name.split(" (")[0]);
-    return [
-      {
-        target: '[data-tour="kpis"]',
-        text: `Hello! I'm Ranger Ah Boy, your UrbanLens guide. We split Singapore into 1 km² zones and check its ${meta.mainland.squares} mainland zones to see which neighbourhoods need more greenery (target ${t.greenery_pct_min}%) or afternoon cooling (target ${t.tmax_mean_c_max}°C).`,
-      },
-      {
-        target: '[data-tour="modes"]',
-        text: "Use Map view on the left to switch between zones needing action, green cover, afternoon heat, and tree shade.",
-      },
-      {
-        target: deepDives.length ? '[data-tour="deep-dives"]' : '[data-tour="priority"]',
-        text: `Click any square on the map${dives.length ? `—or try a quick Deep dive like ${dives.join(" or ")}—` : " "}to inspect heat, carbon, and crowd exposure.`,
-      },
-      {
-        target: ".map-wrap",
-        text: "Inside a zone, tick the greening actions to test how much we can cool the area and absorb carbon. Click me anytime for a replay!",
-      },
-    ];
-  }, [meta, deepDives]);
+
 
   // Hotspots for tips: the 40 hottest flagged mainland squares that are mostly land.
+  // (The tour opens the hottest one for its zone steps if no zone is open.)
   const hotspots = useMemo(
     () =>
       squares
@@ -333,6 +316,48 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
         .slice(0, 40),
     [squares],
   );
+
+  // The 4-step walkthrough: map legend, priority squares, a zone's Action Plan, and the AI action plan button.
+  const tourZone = selected ?? hotspots[0] ?? null;
+  const steps: Step[] = useMemo(() => {
+    const t = meta.targets;
+    return [
+      {
+        title: "Map legend",
+        target: '[data-tour="modes"]',
+        text: `Hello! I'm Ranger Ah Boy, your UrbanLens guide. We split Singapore into ${meta.mainland.squares} mainland 1 km² zones. Each is coloured by how it's doing: Healthy & cool, Needs more greenery (under ${t.greenery_pct_min}%), Too hot in afternoons (over ${t.tmax_mean_c_max}°C), or Needs urgent action.`,
+      },
+      {
+        title: "Priority squares",
+        target: '[data-tour="priority"]',
+        text: "These are the zones that need help most. Sort them by hottest, least green or most cooling from trees, and click one to zoom in.",
+      },
+      {
+        title: "Zone action plan",
+        target: ".details",
+        needsZone: true,
+        text: `${tourZone ? `I've opened ${tourZone.area} for you. ` : ""}Its Action Plan shows how hot and green the zone is. Tick street trees, trees on open ground or rooftop gardens to test how much cooler it gets.`,
+      },
+      {
+        title: "AI action plan",
+        target: ".plan-footer .blueprint-btn",
+        needsZone: true,
+        text: "Happy with your plan? Tap Create AI Action Plan for a 3-point plan for this zone. Click me anytime for another tour!",
+      },
+    ];
+  }, [meta, tourZone]);
+
+  /** Go to a tour step, opening a zone first if the step is about the zone drawer. */
+  const goToStep = (n: number) => {
+    if (steps[n]?.needsZone && !selected && tourZone) onSelect(tourZone.id);
+    setStep(n);
+  };
+  const startTour = () => {
+    setTalkHidden(false);
+    goToStep(0);
+    setMode("tour");
+  };
+  const nextStep = () => (step < steps.length - 1 ? goToStep(step + 1) : finishTour());
 
   // First visit in this browser session: start the tour.
   useEffect(() => {
@@ -358,11 +383,11 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
   const close = () => (mode === "tour" ? finishTour() : setMode("closed"));
 
   const open = mode !== "closed";
-  const showBubble = open && !drawerOpen;
+  const showBubble = open && (!drawerOpen || mode === "tour");
 
   // Talk bubble while idle: a reaction to the zone just clicked, otherwise rotating fun facts.
   const footfallOf = useMemo(() => footfallScale(squares), [squares]);
-  const [factIndex, setFactIndex] = useState(() => Math.floor(Math.random() * FACTS.length));
+  const [factIndex, setFactIndex] = useState(0);
   const [reaction, setReaction] = useState<string | null>(null);
   const [talkHidden, setTalkHidden] = useState(false);
   useEffect(() => {
@@ -375,7 +400,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
   }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const nextFact = () => {
     setReaction(null);
-    setFactIndex((i) => (i + 1) % FACTS.length);
+    setFactIndex((i) => (i + 1) % IDLE_LINES.length);
   };
 
   // Esc dismisses the bubble (the drawer has its own Esc handler; the bubble is hidden while it's open).
@@ -398,8 +423,8 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
   };
 
   const onMascot = () => {
-    if (drawerOpen) return;
-    setMode(open ? "closed" : "menu");
+    if (mode === "tour") nextStep();
+    else startTour();
   };
 
   // Position: dragged by the user (kept for the session), otherwise the bottom-right default.
@@ -493,7 +518,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
   // A new fact every FACT_MS while facts are showing (pressing Next fact restarts the wait).
   useEffect(() => {
     if (!talking || reaction) return;
-    const t = window.setTimeout(() => setFactIndex((i) => (i + 1) % FACTS.length), FACT_MS);
+    const t = window.setTimeout(() => setFactIndex((i) => (i + 1) % IDLE_LINES.length), FACT_MS);
     return () => window.clearTimeout(t);
   }, [talking, reaction, factIndex]);
 
@@ -528,8 +553,8 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
           : talking
             ? POSE.explain
             : POSE.idle;
-  // Pointing and binocular steps face the part of the page they're about (the sidebar is usually to his left).
-  const looksAtTarget = tourStep && !running && (step === 1 || step === 2) && rect;
+  // During the tour he faces the part of the page each step is about.
+  const looksAtTarget = tourStep && !running && rect;
   const flip = looksAtTarget ? rect.left + rect.width / 2 < at.x + size / 2 : facing === "left";
 
   // Portal to <body>, outside the map and the app layout, so nothing can clip him or sit above him.
@@ -562,23 +587,23 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
             <button className="ranger-x talk-x" aria-label="Hide Ranger Ah Boy's tips" onClick={() => setTalkHidden(true)}>
               ×
             </button>
-            <p title={reaction ? undefined : `Source: ${FACTS[factIndex].source}`}>{reaction ?? FACTS[factIndex].text}</p>
+            <p title={reaction || !IDLE_LINES[factIndex].source ? undefined : `Source: ${IDLE_LINES[factIndex].source}`}>
+              {reaction ?? IDLE_LINES[factIndex].text}
+            </p>
             <div className="ranger-actions">
               <button className="ranger-btn ghost" onClick={nextFact}>
                 Next fact
               </button>
-              {!drawerOpen && (
-                <button
-                  className="ranger-btn"
-                  onClick={() => {
-                    setStep(0);
-                    setMode("tour");
-                  }}
-                >
-                  Tour
-                </button>
-              )}
+              <button className="ranger-btn" onClick={startTour}>
+                Tour
+              </button>
             </div>
+            {!drawerOpen && (
+              <div className="talk-links">
+                <button onClick={openChat}>Ask me a question</button>
+                {hotspots.length > 0 && <button onClick={randomTip}>Hotspot tip</button>}
+              </div>
+            )}
           </div>
         )}
         {showBubble && (
@@ -596,7 +621,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
           >
             <PixelTail dir={({ above: "down", below: "up", right: "left", left: "right" } as const)[place?.side ?? "above"]} />
             <div className="ranger-bubble-head">
-              <span className="ranger-name">Ranger Ah Boy</span>
+              <span className="ranger-name">{mode === "tour" ? steps[step].title : "Ranger Ah Boy"}</span>
               {mode === "tour" && (
                 <span className="ranger-steps" aria-label={`Step ${step + 1} of ${steps.length}`}>
                   {steps.map((_, i) => (
@@ -619,42 +644,15 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
                 <p>{steps[step].text}</p>
                 <div className="ranger-actions">
                   <button className="ranger-skip" onClick={finishTour}>
-                    Skip
+                    Close
                   </button>
                   {step > 0 && (
-                    <button className="ranger-btn ghost" onClick={() => setStep(step - 1)}>
+                    <button className="ranger-btn ghost" onClick={() => goToStep(step - 1)}>
                       Back
                     </button>
                   )}
-                  <button
-                    className="ranger-btn"
-                    autoFocus
-                    onClick={() => (step < steps.length - 1 ? setStep(step + 1) : finishTour())}
-                  >
+                  <button className="ranger-btn" autoFocus onClick={nextStep}>
                     {step < steps.length - 1 ? "Next" : "Done"}
-                  </button>
-                </div>
-              </>
-            )}
-
-            {mode === "menu" && (
-              <>
-                <p>Need a hand? Ask me a question, replay the tour, or I'll point you to a hotspot.</p>
-                <div className="ranger-actions">
-                  <button className="ranger-btn" onClick={openChat}>
-                    Ask me
-                  </button>
-                  <button
-                    className="ranger-btn ghost"
-                    onClick={() => {
-                      setStep(0);
-                      setMode("tour");
-                    }}
-                  >
-                    Replay tour
-                  </button>
-                  <button className="ranger-btn ghost" onClick={randomTip} disabled={!hotspots.length}>
-                    Hotspot tip
                   </button>
                 </div>
               </>
@@ -758,8 +756,8 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
           onLostPointerCapture={(e) => endDrag(e, true)}
           // Pointer clicks are handled in onPointerUp; this only catches keyboard activation (Enter / Space).
           onClick={(e) => e.detail === 0 && onMascot()}
-          aria-label={drawerOpen ? "Ranger Ah Boy (close the zone details to use the guide; drag to move him)" : "Ranger Ah Boy: open the guide. Drag to move him."}
-          title={drawerOpen ? "Close the zone details to use the guide (drag to move)" : "Ranger Ah Boy (drag to move)"}
+          aria-label={mode === "tour" ? "Ranger Ah Boy: next tour step. Drag to move him." : "Ranger Ah Boy: start the tour. Drag to move him."}
+          title={mode === "tour" ? "Next step (drag to move)" : "Click for a tour (drag to move)"}
         >
           <RangerSprite frame={frame} flip={flip} size={drawerOpen ? 34 : SIZE} />
         </button>
@@ -777,15 +775,20 @@ function useTargetRect(selector?: string) {
       setRect(null);
       return;
     }
-    const el = document.querySelector(selector);
-    if (!el) {
-      setRect(null);
-      return;
-    }
-    el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    let el: Element | null = null;
     let frame = 0;
     let last = "";
+    setRect(null);
     const tick = () => {
+      if (!el) {
+        el = document.querySelector(selector);
+        if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+      }
+      if (!el || !el.isConnected) {
+        el = null;
+        frame = requestAnimationFrame(tick);
+        return;
+      }
       const r = el.getBoundingClientRect();
       const key = `${r.left},${r.top},${r.width},${r.height}`;
       if (key !== last) {

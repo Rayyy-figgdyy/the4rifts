@@ -361,7 +361,13 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 
 /* Retro pixel speech balloons: 2 px #1e293b outline with notched corners (four offset shadows), a hard
    drop shadow, and a stepped pixel tail (PixelTail) pointing at Ranger Ah Boy's mouth. */
-.ranger-bubble, .pixel-tail { position: absolute; display: block; pointer-events: none; image-rendering: pixelated; }
+.ranger-bubble {
+  border: 0; border-radius: 0; background: #ffffff; color: #1e293b;
+  box-shadow:
+    2px 0 0 0 #1e293b, -2px 0 0 0 #1e293b, 0 2px 0 0 #1e293b, 0 -2px 0 0 #1e293b,
+    4px 4px 0 0 rgba(30, 41, 59, 0.28);
+}
+.pixel-tail { position: absolute; display: block; pointer-events: none; image-rendering: pixelated; }
 .ranger-bubble .pixel-tail.down { top: 100%; left: clamp(6px, calc(var(--tail, 50%) - 7px), calc(100% - 20px)); }
 .ranger-bubble .pixel-tail.up { bottom: 100%; left: clamp(6px, calc(var(--tail, 50%) - 7px), calc(100% - 20px)); }
 .ranger-bubble .pixel-tail.left { right: 100%; top: clamp(6px, calc(var(--tail, 50%) - 7px), calc(100% - 20px)); }
@@ -469,3 +475,6 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .ranger-talk .talk-x:hover { color: #111; }
 .ranger-talk .ranger-actions { justify-content: flex-start; }
 .ranger-talk .ranger-btn { padding: 4px 10px; font-size: 11.5px; }
+.talk-links { display: flex; gap: 10px; margin-top: 6px; }
+.talk-links button { border: 0; background: none; padding: 0; color: #2f6b3a; font-size: 11px; text-decoration: underline; }
+.talk-links button:hover { color: #111; }
