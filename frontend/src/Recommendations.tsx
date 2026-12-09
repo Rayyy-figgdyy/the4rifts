@@ -24,6 +24,14 @@ const EFFORT: Record<Recommendation["option"], { tag: string; tone: "easy" | "mi
   rooftop_gardens: { tag: "High effort", tone: "hard", why: "Involves many building owners, structural load checks and waterproofing." },
 };
 
+/** "Adds +6.4% shade & greenery", "Adds +2.7% shade, +0.2% greenery" or "Adds +8.9% greenery". */
+function gainText(green: number, shade: number): string {
+  const f = (v: number) => `+${v.toFixed(1)}%`;
+  if (green > 0 && shade > 0 && Math.abs(green - shade) < 0.05) return `Adds ${f(shade)} shade & greenery`;
+  const parts = [shade > 0 && `${f(shade)} shade`, green > 0 && `${f(green)} greenery`].filter(Boolean);
+  return parts.length ? `Adds ${parts.join(", ")}` : "Cools without adding greenery";
+}
+
 interface Props {
   s: Square;
   on: Set<Option>;
@@ -31,7 +39,7 @@ interface Props {
   combined: Combined;
 }
 
-export function Recommendations({ s, on, onToggle, combined }: Props) {
+export function ActionChecklist({ s, on, onToggle }: Omit<Props, "combined">) {
   if (!s.recs.length) {
     return (
       <section className="details-section">
@@ -41,11 +49,6 @@ export function Recommendations({ s, on, onToggle, combined }: Props) {
     );
   }
   const top = s.recs[0];
-  const co2Added = co2PerYear(s, combined.canopyAdded);
-  // Green "Target met" card once the plan reaches either target.
-  const heatMet = combined.tmaxAfter <= 32;
-  const greenMet = combined.greenAfter >= 50;
-  const met = heatMet && greenMet ? "Both targets met" : heatMet ? "Target met: ≤32°C" : greenMet ? "Target met: 50% green" : "";
   return (
     <section className="details-section">
       <StepHeading
@@ -71,9 +74,7 @@ export function Recommendations({ s, on, onToggle, combined }: Props) {
                   <span className={`effort effort-${EFFORT[r.option].tone}`} title={EFFORT[r.option].why}>
                     {EFFORT[r.option].tag}
                   </span>
-                  {r.green > 0 && `+${r.green.toFixed(1)}% greenery`}
-                  {r.green > 0 && r.canopy > 0 && " · "}
-                  {r.canopy > 0 && `+${r.canopy.toFixed(1)}% tree shade`}
+                  {gainText(r.green, r.canopy)}
                 </span>
               </span>
               <span className="rec-cool">{cooling(r.air)}</span>
@@ -86,38 +87,49 @@ export function Recommendations({ s, on, onToggle, combined }: Props) {
         ))}
       </ul>
 
-      <div className={`rec-total${met ? " met" : ""}`} aria-live="polite">
-        <div className="rec-total-head">
-          Your selected plan
-          <span className="rec-total-count">
-            {on.size === 0 ? "nothing ticked" : `${on.size} of ${s.recs.length} actions`}
-          </span>
-          {met && <span className="met-badge">✓ {met}</span>}
-          {combined.approximate && (
-            <InfoTip label="About this combination">
-              The model was run for each option alone and for all together. Other combinations are scaled from those
-              runs, so they're approximate.
-            </InfoTip>
-          )}
+    </section>
+  );
+}
+
+/** "Your selected plan": live totals for the ticked actions; green with a badge once it meets a target. */
+export function PlanCard({ s, on, combined }: Omit<Props, "onToggle">) {
+  if (!s.recs.length) return null;
+  const co2Added = co2PerYear(s, combined.canopyAdded);
+  const heatMet = combined.tmaxAfter <= 32;
+  const greenMet = combined.greenAfter >= 50;
+  const met = heatMet && greenMet ? "Both targets met" : heatMet ? "Target met: ≤32°C" : greenMet ? "Target met: 50% green" : "";
+  return (
+    <div className={`rec-total${met ? " met" : ""}`} aria-live="polite">
+      <div className="rec-total-head">
+        Your selected plan
+        <span className="rec-total-count">
+          {on.size === 0 ? "nothing ticked" : `${on.size} of ${s.recs.length} actions`}
+        </span>
+        {met && <span className="met-badge">✓ {met}</span>}
+        {combined.approximate && (
+          <InfoTip label="About this combination">
+            The model was run for each option alone and for all together. Other combinations are scaled from those
+            runs, so they're approximate.
+          </InfoTip>
+        )}
+      </div>
+      <div className="rec-total-grid">
+        <div>
+          <span>Green cover</span>
+          <b className={combined.greenAfter >= 50 ? "ok" : ""}>{pct(combined.greenAfter)}</b>
+          <small>from {pct(s.green)}</small>
         </div>
-        <div className="rec-total-grid">
-          <div>
-            <span>Green cover</span>
-            <b className={combined.greenAfter >= 50 ? "ok" : ""}>{pct(combined.greenAfter)}</b>
-            <small>from {pct(s.green)}</small>
-          </div>
-          <div>
-            <span>Afternoon heat</span>
-            <b className={combined.tmaxAfter <= 32 ? "ok" : ""}>{degC(combined.tmaxAfter)}</b>
-            <small>{combined.air === 0 ? `from ${degC(s.tmax)}` : `${combined.air.toFixed(2)}°C`}</small>
-          </div>
-          <div>
-            <span>Carbon captured</span>
-            <b>+{co2Added.toFixed(0)} tonnes/yr</b>
-            <small>{co2Added > 0 ? carsText(co2Added) : "from new trees"}</small>
-          </div>
+        <div>
+          <span>Afternoon heat</span>
+          <b className={combined.tmaxAfter <= 32 ? "ok" : ""}>{degC(combined.tmaxAfter)}</b>
+          <small>{combined.air === 0 ? `from ${degC(s.tmax)}` : `${combined.air.toFixed(2)}°C`}</small>
+        </div>
+        <div>
+          <span>Carbon captured</span>
+          <b>+{co2Added.toFixed(0)} tonnes/yr</b>
+          <small>{co2Added > 0 ? carsText(co2Added) : "from new trees"}</small>
         </div>
       </div>
-    </section>
+    </div>
   );
 }
