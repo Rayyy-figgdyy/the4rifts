@@ -244,8 +244,12 @@ const FACTS: { text: string; source: string }[] = [
   },
 ];
 const FACT_MS = 15000;
-/** What he says while idle, rotating every FACT_MS: the tour invitation, then the six facts. */
-const IDLE_LINES: { text: string; source?: string }[] = [{ text: "Psst! Click me for a tour!" }, ...FACTS];
+/**
+ * What he says while idle, changing every FACT_MS: the tour invitation alternates with the six facts
+ * (Psst, fact 1, Psst, fact 2, …), so the invitation keeps coming back.
+ */
+const PSST = { text: "Psst! Click me for a tour!" };
+const IDLE_LINES: { text: string; source?: string }[] = FACTS.flatMap((f) => [PSST, f]);
 
 /** One-sentence reaction to a clicked zone, from its own numbers. */
 function reactionFor(s: Square, busy: boolean): string {
@@ -353,7 +357,6 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
     setStep(n);
   };
   const startTour = () => {
-    setTalkHidden(false);
     goToStep(0);
     setMode("tour");
   };
@@ -383,25 +386,20 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
   const close = () => (mode === "tour" ? finishTour() : setMode("closed"));
 
   const open = mode !== "closed";
-  const showBubble = open && (!drawerOpen || mode === "tour");
+  const showBubble = open;
 
   // Talk bubble while idle: a reaction to the zone just clicked, otherwise rotating fun facts.
   const footfallOf = useMemo(() => footfallScale(squares), [squares]);
   const [factIndex, setFactIndex] = useState(0);
   const [reaction, setReaction] = useState<string | null>(null);
-  const [talkHidden, setTalkHidden] = useState(false);
   useEffect(() => {
     if (!selected) {
       setReaction(null);
       return;
     }
     setReaction(reactionFor(selected, footfallOf(selected).level === "High"));
-    setTalkHidden(false);
   }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
-  const nextFact = () => {
-    setReaction(null);
-    setFactIndex((i) => (i + 1) % IDLE_LINES.length);
-  };
+
 
   // Esc dismisses the bubble (the drawer has its own Esc handler; the bubble is hidden while it's open).
   useEffect(() => {
@@ -513,7 +511,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
     }
   };
 
-  const talking = !open && !dragging && !talkHidden;
+  const talking = !open;
   const bubbleVisible = showBubble || talking;
   // A new fact every FACT_MS while facts are showing (pressing Next fact restarts the wait).
   useEffect(() => {
@@ -580,30 +578,21 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
                 ? ({ left: place.left, top: place.top, "--tail": `${place.tail}px` } as CSSProperties)
                 : { left: 0, top: 0, visibility: "hidden" }
             }
-            role="status"
+            role="button"
+            tabIndex={0}
+            aria-label={`${reaction ?? IDLE_LINES[factIndex].text} Click for the tour.`}
             aria-live={reaction ? "polite" : "off"}
+            title={reaction || !IDLE_LINES[factIndex].source ? "Click for the tour" : `Source: ${IDLE_LINES[factIndex].source}`}
+            onClick={startTour}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" || e.key === " ") {
+                e.preventDefault();
+                startTour();
+              }
+            }}
           >
             <PixelTail dir={({ above: "down", below: "up", right: "left", left: "right" } as const)[place?.side ?? "above"]} />
-            <button className="ranger-x talk-x" aria-label="Hide Ranger Ah Boy's tips" onClick={() => setTalkHidden(true)}>
-              ×
-            </button>
-            <p title={reaction || !IDLE_LINES[factIndex].source ? undefined : `Source: ${IDLE_LINES[factIndex].source}`}>
-              {reaction ?? IDLE_LINES[factIndex].text}
-            </p>
-            <div className="ranger-actions">
-              <button className="ranger-btn ghost" onClick={nextFact}>
-                Next fact
-              </button>
-              <button className="ranger-btn" onClick={startTour}>
-                Tour
-              </button>
-            </div>
-            {!drawerOpen && (
-              <div className="talk-links">
-                <button onClick={openChat}>Ask me a question</button>
-                {hotspots.length > 0 && <button onClick={randomTip}>Hotspot tip</button>}
-              </div>
-            )}
+            <p>{reaction ?? IDLE_LINES[factIndex].text}</p>
           </div>
         )}
         {showBubble && (
@@ -650,6 +639,30 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
                     <button className="ranger-btn ghost" onClick={() => goToStep(step - 1)}>
                       Back
                     </button>
+                  )}
+                  {step === steps.length - 1 && (
+                    <>
+                      <button
+                        className="ranger-btn ghost"
+                        onClick={() => {
+                          finishTour();
+                          openChat();
+                        }}
+                      >
+                        Ask me a question
+                      </button>
+                      {hotspots.length > 0 && (
+                        <button
+                          className="ranger-btn ghost"
+                          onClick={() => {
+                            finishTour();
+                            randomTip();
+                          }}
+                        >
+                          Hotspot tip
+                        </button>
+                      )}
+                    </>
                   )}
                   <button className="ranger-btn" autoFocus onClick={nextStep}>
                     {step < steps.length - 1 ? "Next" : "Done"}

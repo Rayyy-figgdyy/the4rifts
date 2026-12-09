@@ -469,12 +469,11 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .facts td { padding: 5px 0; border-bottom: 1px solid var(--border); font-weight: 600; }
 
 /* Talk balloon while idle: rotating fun facts, or a reaction to the zone just clicked. */
-.ranger-bubble.ranger-talk { width: min(260px, calc(100vw - 32px)); padding: 9px 11px 10px; }
-.ranger-talk p { margin: 0 14px 8px 0; font-size: 12.5px; line-height: 1.45; }
-.ranger-talk .talk-x { position: absolute; top: 4px; right: 6px; font-size: 16px; color: #7b8088; }
-.ranger-talk .talk-x:hover { color: #111; }
-.ranger-talk .ranger-actions { justify-content: flex-start; }
-.ranger-talk .ranger-btn { padding: 4px 10px; font-size: 11.5px; }
-.talk-links { display: flex; gap: 10px; margin-top: 6px; }
-.talk-links button { border: 0; background: none; padding: 0; color: #2f6b3a; font-size: 11px; text-decoration: underline; }
-.talk-links button:hover { color: #111; }
+/* Idle talk balloon: text only, clicking it starts the tour. Shrinks to fit "Psst!", up to 240 px for facts. */
+.ranger-bubble.ranger-talk {
+  width: max-content; max-width: min(240px, calc(100vw - 32px)); padding: 7px 10px;
+  cursor: pointer; user-select: none;
+}
+.ranger-bubble.ranger-talk:hover { background: #f7fbe0; }
+.ranger-bubble.ranger-talk:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 4px; }
+.ranger-talk p { margin: 0; font-size: 12px; font-weight: 600; line-height: 1.4; }
