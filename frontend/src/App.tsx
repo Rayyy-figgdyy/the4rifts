@@ -162,7 +162,6 @@ export function App() {
       <Sidebar
         squares={data.squares.features.map((f) => f.properties)}
         meta={data.meta}
-        deepDives={data.deepDives}
         mode={mode}
         onMode={setMode}
         showSatellite={showSatellite}

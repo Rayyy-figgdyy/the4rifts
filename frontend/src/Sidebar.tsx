@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import type { DeepDive, Meta, Mode, Square } from "./types";
+import type { Meta, Mode, Square } from "./types";
 import { SCALES, STATUS_COLOURS, STATUS_LABELS, gradientCss } from "./colours";
 
 const DOC_URL = "https://github.com/Rayyy-figgdyy/the4rifts/blob/main/docs/DEEP_DIVES.md";
@@ -11,7 +11,6 @@ import { CAR_SOURCE, CO2_SOURCE, carsText, type IslandImpact } from "./impact";
 interface Props {
   squares: Square[];
   meta: Meta;
-  deepDives: DeepDive[];
   mode: Mode;
   onMode: (m: Mode) => void;
   showSatellite: boolean;
@@ -66,7 +65,7 @@ const LIST_LENGTH = 10;
 const MIN_LAND = 0.5;
 const MAX_WATER = 50;
 
-export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite, onSatellite, selectedId, onSelect, subzones, onArea, impact, onPlanAll, onClearPlan, onViewPlan, time }: Props) {
+export function Sidebar({ squares, meta, mode, onMode, showSatellite, onSatellite, selectedId, onSelect, subzones, onArea, impact, onPlanAll, onClearPlan, onViewPlan, time }: Props) {
   const [sort, setSort] = useState<SortKey>("hottest");
   // The logo file (public/urbanlens-logo.jpg); the text title shows if it is missing.
   const [logoOk, setLogoOk] = useState(true);
@@ -128,6 +127,10 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
         <p className="muted">
           AI-driven greenery, heat and carbon intelligence for a cooler, greener Singapore.
         </p>
+        <a className="writeup-link" href={DOC_URL} target="_blank" rel="noopener">
+          Full Write-Up
+          <span className="sr-only"> (opens in a new tab)</span>
+        </a>
       </header>
 
       <section className="stats" data-tour="kpis">
@@ -202,31 +205,6 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
         <Legend mode={mode} meta={meta} time={time} />
       </section>
 
-      {deepDives.length > 0 && (
-        <section data-tour="deep-dives">
-          <h2>
-            Deep Dives{" "}
-            <a className="tiny" href={DOC_URL} target="_blank" rel="noopener">
-              Full Write-Up
-            </a>
-          </h2>
-          <ul className="deep-dives">
-            {deepDives.map((d) => (
-              <li key={d.slug} className={d.focus === selectedId ? "selected" : ""}>
-                <button
-                  onClick={() => onSelect(d.focus)}
-                  title={`${d.verdict} With all options: ${d.all_options.greenery_after_pct.toFixed(0)}%, ${degC(d.all_options.tmax_after_c)}`}
-                >
-                  <span className="name">{d.name.split(" (")[0]}</span>
-                  <span className="muted small">
-                    {d.square.greenery_pct.toFixed(0)}% · {degC(d.square.tmax_est_c)}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
 
       <section>
         <label className="toggle">
