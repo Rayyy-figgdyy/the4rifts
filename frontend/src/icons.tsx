@@ -24,3 +24,12 @@ export function SparkleIcon({ size = 13, className = "" }: IconProps) {
     </svg>
   );
 }
+
+/** Right arrow for before → after readings. */
+export function ArrowIcon({ size = 14, className = "" }: IconProps) {
+  return (
+    <svg className={`icon ${className}`} width={size} height={(size * 10) / 14} viewBox="0 0 14 10" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" focusable="false">
+      <path d="M1 5h11M8.5 1.5 12 5l-3.5 3.5" />
+    </svg>
+  );
+}
