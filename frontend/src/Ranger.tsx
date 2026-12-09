@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { DeepDive, Meta, Square } from "./types";
 import { createPortal } from "react-dom";
 import { footfallScale, optionName } from "./impact";
+import { zoneName, type Subzones } from "./format";
 import { STARTER_CHIPS, answer, type Answer } from "./qa";
 
 // Renamed with the UrbanLens rebrand, so everyone sees the new tour once.
@@ -278,6 +279,8 @@ interface Props {
   meta: Meta;
   squares: Square[];
   deepDives: DeepDive[];
+  /** Zone ID → neighbourhood name, so chat names places in words. */
+  subzones: Subzones;
   /** The square drawer is open: shrink to a small badge so nothing overlaps it. */
   drawerOpen: boolean;
   /** The zone whose drawer is open, for his reaction. */
@@ -292,7 +295,7 @@ type Mode = "closed" | "tour" | "chat";
 
 type Message = ({ from: "user" } & Pick<Answer, "text">) | ({ from: "ranger" } & Answer);
 
-export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelect, onResetView }: Props) {
+export function Ranger({ meta, squares, deepDives, subzones, drawerOpen, selected, onSelect, onResetView }: Props) {
   const [mode, setMode] = useState<Mode>("closed");
   const [step, setStep] = useState(0);
   const [messages, setMessages] = useState<Message[]>([]);
@@ -302,7 +305,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
   const ask = (question: string) => {
     const q = question.trim();
     if (!q) return;
-    setMessages((cur) => [...cur, { from: "user", text: q }, { from: "ranger", ...answer(q, { squares, meta, deepDives }) }]);
+    setMessages((cur) => [...cur, { from: "user", text: q }, { from: "ranger", ...answer(q, { squares, meta, deepDives, subzones }) }]);
     setDraft("");
   };
   const openChat = () => {
@@ -700,7 +703,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelec
                           <div className="msg-picks">
                             {m.picks.map((s) => (
                               <button key={s.id} onClick={() => onSelect(s.id)}>
-                                Show {s.area} {s.id}
+                                Show {zoneName(s, subzones)}
                               </button>
                             ))}
                           </div>
@@ -781,7 +784,10 @@ function useTargetRect(selector?: string) {
         if (el) el.scrollIntoView({ block: "nearest", behavior: "smooth" });
       }
       if (!el || !el.isConnected) {
+        // The target went away (e.g. the drawer was closed mid-tour): drop the highlight so it can't float over the map.
         el = null;
+        last = "";
+        setRect(null);
         frame = requestAnimationFrame(tick);
         return;
       }

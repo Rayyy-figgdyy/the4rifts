@@ -8,10 +8,12 @@ interface Props {
   y: number;
   /** Pixels on the right of the map covered by an open drawer; the tooltip flips to stay clear of it. */
   rightInset?: number;
+  /** The zone's neighbourhood name, shown instead of its grid code. */
+  subzone?: string;
 }
 
 /** Hover preview for one square. Positioned near the cursor, flipped near the edges. */
-export function Tooltip({ square: s, x, y, rightInset = 0 }: Props) {
+export function Tooltip({ square: s, x, y, rightInset = 0, subzone }: Props) {
   // x and y are relative to the map, which no longer starts at the window's left edge.
   const map = document.querySelector(".map-wrap");
   const width = map?.clientWidth ?? window.innerWidth;
@@ -27,7 +29,8 @@ export function Tooltip({ square: s, x, y, rightInset = 0 }: Props) {
   return (
     <div className="tooltip" style={style} role="tooltip">
       <div className="tooltip-title">
-        {s.area} <span className="muted">· {s.id}</span>
+        {s.area}
+        {subzone && subzone.toLowerCase() !== s.area.toLowerCase() && <span className="muted"> · {subzone}</span>}
       </div>
       <div className="tooltip-status" style={{ borderColor: STATUS_COLOURS[s.reason] }}>
         {statusText(s)}

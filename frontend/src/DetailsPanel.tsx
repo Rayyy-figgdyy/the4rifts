@@ -6,7 +6,7 @@ import { liveReadings, timeAgo, type LiveReadings } from "./live";
 import { ActionChecklist, PlanCard } from "./Recommendations";
 import { InfoTip } from "./InfoTip";
 import { StepHeading } from "./StepHeading";
-import { CAR_SOURCE, CO2_SOURCE, blueprint, carsText, co2PerYear, combine, type Footfall, type Option } from "./impact";
+import { CAR_SOURCE, CO2_SOURCE, blueprint, carsText, co2PerYear, combine, planSummary, type Footfall, type Option } from "./impact";
 
 interface Props {
   square: Square;
@@ -14,6 +14,14 @@ interface Props {
   meta: Meta;
   deepDive?: DeepDive;
   footfall: Footfall;
+  /** Plain-English name (town, plus neighbourhood when different), used instead of the grid code. */
+  name: string;
+  /** The zone's neighbourhood, if it differs from the town. */
+  subzone?: string;
+  /** Island plan: the actions saved for this zone (if it's in the plan) and a setter (null removes it). */
+  plan: { saved?: Option[]; set: (options: Option[] | null) => void };
+  /** Side-by-side comparison: the zone pinned earlier, and the controls. */
+  compare: { pinned: Square | null; pinnedName?: string; pin: () => void; unpin: () => void; open: () => void };
   onClose: () => void;
 }
 
@@ -25,7 +33,7 @@ type Tab = "plan" | "data";
  * holds the details: the greenery slider, live weather and the conditions table with sources.
  * The header and tab bar stay pinned at the top; the tab stays chosen while you click between zones.
  */
-export function DetailsPanel({ square: s, centre, meta, deepDive, footfall, onClose }: Props) {
+export function DetailsPanel({ square: s, centre, meta, deepDive, footfall, name, subzone, plan, compare, onClose }: Props) {
   const [tab, setTab] = useState<Tab>("plan");
   const scroller = useRef<HTMLElement>(null);
   // New zone: back to the top of the drawer.
@@ -35,19 +43,24 @@ export function DetailsPanel({ square: s, centre, meta, deepDive, footfall, onCl
   useEffect(() => {
     scroller.current?.scrollTo({ top: 0 });
   }, [s.id]);
-  // Ticked actions; all on by default, reset when another zone is opened.
-  const [on, setOn] = useState<Set<Option>>(() => new Set(s.recs.map((r) => r.option)));
+  // Ticked actions; all on by default (or as saved in the island plan), reset when another zone is opened.
+  const savedRef = useRef(plan.saved);
+  savedRef.current = plan.saved;
+  const startOn = () => new Set<Option>(savedRef.current ?? s.recs.map((r) => r.option));
+  const [on, setOn] = useState<Set<Option>>(startOn);
   useEffect(() => {
-    setOn(new Set(s.recs.map((r) => r.option)));
+    setOn(startOn());
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s]);
   const combined = useMemo(() => combine(s, on), [s, on]);
-  const toggle = (o: Option) =>
-    setOn((cur) => {
-      const next = new Set(cur);
-      if (next.has(o)) next.delete(o);
-      else next.add(o);
-      return next;
-    });
+  const toggle = (o: Option) => {
+    const next = new Set(on);
+    if (next.has(o)) next.delete(o);
+    else next.add(o);
+    setOn(next);
+    // A zone already in the island plan keeps it in step with the ticks.
+    if (plan.saved) plan.set([...next]);
+  };
 
   const tabs: { id: Tab; label: string }[] = [
     { id: "plan", label: "Action Plan" },
@@ -55,14 +68,16 @@ export function DetailsPanel({ square: s, centre, meta, deepDive, footfall, onCl
   ];
 
   return (
-    <aside className="details" aria-label={`Details for ${s.area} ${s.id}`} ref={scroller}>
+    <aside className="details" aria-label={`Details for ${name}`} ref={scroller}>
       <div className="details-top">
         <header className="details-head">
           <div>
             <h2 className="details-title">{s.area}</h2>
             <div className="muted small">
               <span className="status-dot" style={{ background: STATUS_COLOURS[s.reason] }} aria-hidden="true" />
-              {statusText(s)} · Zone {s.id}
+              {statusText(s)}
+              {subzone && subzone.toLowerCase() !== s.area.toLowerCase() && ` · ${subzone}`}
+              {tab === "data" && ` · Zone ${s.id}`}
               {s.land < 0.99 && ` · ${Math.round(s.land * 100)}% land`}
             </div>
           </div>
@@ -87,7 +102,7 @@ export function DetailsPanel({ square: s, centre, meta, deepDive, footfall, onCl
 
       {tab === "plan" ? (
         <div role="tabpanel" id="panel-plan" aria-labelledby="tab-plan">
-          <ActionPlanTab s={s} footfall={footfall} deepDive={deepDive} on={on} onToggle={toggle} combined={combined} />
+          <ActionPlanTab s={s} name={name} footfall={footfall} deepDive={deepDive} on={on} onToggle={toggle} combined={combined} plan={plan} compare={compare} />
         </div>
       ) : (
         <div role="tabpanel" id="panel-data" aria-labelledby="tab-data">
@@ -105,13 +120,19 @@ export function DetailsPanel({ square: s, centre, meta, deepDive, footfall, onCl
 
 function ActionPlanTab({
   s,
+  name,
   footfall,
   deepDive,
   on,
   onToggle,
   combined,
+  plan: islandPlan,
+  compare,
 }: {
   s: Square;
+  name: string;
+  plan: Props["plan"];
+  compare: Props["compare"];
   footfall: Footfall;
   deepDive?: DeepDive;
   on: Set<Option>;
@@ -219,8 +240,79 @@ function ActionPlanTab({
         <button className="blueprint-btn" onClick={() => (planShown ? planRef.current?.scrollIntoView({ behavior: "smooth" }) : setPlanShown(true))}>
           {planShown ? "View AI Action Plan ↑" : "Create AI Action Plan"}
         </button>
+        <div className="mini-row">
+          <CopyButton text={() => planSummary(s, name, on, combined, footfall, plan)} />
+          <button
+            className={`mini-btn${islandPlan.saved ? " active" : ""}`}
+            disabled={!s.recs.length || (!islandPlan.saved && on.size === 0)}
+            aria-pressed={Boolean(islandPlan.saved)}
+            title={
+              !s.recs.length
+                ? "No new greenery fits in this zone"
+                : islandPlan.saved
+                  ? "Remove this zone from the island plan"
+                  : on.size === 0
+                    ? "Tick at least one action first"
+                    : "Count this zone's ticked actions in the island-wide total (left panel)"
+            }
+            onClick={() => islandPlan.set(islandPlan.saved ? null : [...on])}
+          >
+            {islandPlan.saved ? "✓ In island plan" : "+ Island plan"}
+          </button>
+          {compare.pinned?.id === s.id ? (
+            <button className="mini-btn active" onClick={compare.unpin} title="Unpin this zone">
+              ✓ Pinned
+            </button>
+          ) : compare.pinned ? (
+            <button className="mini-btn" onClick={compare.open} title={`Compare with ${compare.pinnedName ?? "the pinned zone"}`}>
+              Compare ↔ {compare.pinnedName?.split(" (")[0]}
+            </button>
+          ) : (
+            <button className="mini-btn" onClick={compare.pin} title="Pin this zone, then open another zone to compare them side by side">
+              Compare
+            </button>
+          )}
+        </div>
       </div>
     </>
+  );
+}
+
+/** Copies text (built on click) to the clipboard and briefly says so. */
+function CopyButton({ text }: { text: () => string }) {
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  useEffect(() => {
+    if (state === "idle") return;
+    const t = window.setTimeout(() => setState("idle"), 2000);
+    return () => window.clearTimeout(t);
+  }, [state]);
+  const copy = async () => {
+    const value = text();
+    try {
+      await navigator.clipboard.writeText(value);
+      setState("copied");
+    } catch {
+      // Clipboard API blocked (e.g. no permission): fall back to a hidden textarea.
+      const box = document.createElement("textarea");
+      box.value = value;
+      box.style.position = "fixed";
+      box.style.opacity = "0";
+      document.body.appendChild(box);
+      box.select();
+      let ok = false;
+      try {
+        ok = document.execCommand("copy");
+      } catch {
+        ok = false;
+      }
+      box.remove();
+      setState(ok ? "copied" : "failed");
+    }
+  };
+  return (
+    <button className="mini-btn" onClick={copy} aria-live="polite" title="Copy this zone's plan as text">
+      {state === "copied" ? "✓ Copied" : state === "failed" ? "Copy failed" : "Copy summary"}
+    </button>
   );
 }
 

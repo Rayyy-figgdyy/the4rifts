@@ -4,7 +4,7 @@
  * app's data (squares.geojson, meta.json, deep_dives.json) and figures in docs/.
  */
 import type { DeepDive, Meta, Square } from "./types";
-import { degC, heatOver, pct, statusText } from "./format";
+import { degC, heatOver, pct, statusText, zoneName, type Subzones } from "./format";
 import { CO2_SOURCE, actionLabel, co2PerYear, cooling } from "./impact";
 
 export interface Answer {
@@ -19,6 +19,8 @@ export interface QaData {
   squares: Square[];
   meta: Meta;
   deepDives: DeepDive[];
+  /** Zone ID → neighbourhood name, so answers name places in words instead of grid codes. */
+  subzones?: Subzones;
 }
 
 export const STARTER_CHIPS = [
@@ -74,7 +76,7 @@ function areaStats(area: string, squares: Square[]): AreaStats {
   return { area, squares: sq, flagged: sq.filter((s) => s.flagged).length, green: avg((s) => s.green), tmax: avg((s) => s.tmax), canopy: avg((s) => s.canopy) };
 }
 
-const squareLine = (s: Square) => `${s.area} ${s.id}: ${degC(s.tmax)}, ${pct(s.green)} green`;
+const squareLine = (s: Square, names?: Subzones) => `${zoneName(s, names)}: ${degC(s.tmax)}, ${pct(s.green)} green`;
 
 type Metric = "hot" | "cool" | "green" | "leastGreen" | "canopy" | "footfall" | "cooling" | "flag";
 
@@ -103,13 +105,13 @@ const SQUARE_SORT: Record<Metric, { by: (s: Square) => number; title: (count: st
   flag: { by: (s) => -s.tmax, title: (c, n) => `${c}hottest flagged ${n}`, show: (s) => degC(s.tmax) },
 };
 
-function rankSquares(metric: Metric, n: number, squares: Square[], within?: string): Answer {
+function rankSquares(metric: Metric, n: number, squares: Square[], names: Subzones | undefined, within?: string): Answer {
   const pool = squares.filter((s) => rankable(s) && (!within || s.area === within) && (metric !== "flag" && metric !== "cooling" ? true : s.flagged));
   const { by, title, show } = SQUARE_SORT[metric];
   const top = [...pool].sort((a, b) => by(a) - by(b)).slice(0, n);
   if (!top.length) return { text: within ? `I couldn't find mainland squares in ${within} to rank.` : "I couldn't find squares to rank." };
   const where = within ? ` in ${within}` : "";
-  const lines = top.map((s, i) => `${i + 1}. ${s.area} ${s.id}: ${show(s)}`).join("\n");
+  const lines = top.map((s, i) => `${i + 1}. ${zoneName(s, names)}: ${show(s)}`).join("\n");
   const note = metric === "cooling" ? "\nCooling: how much cooler the afternoons would get if the zone reached 50% greenery with trees." : "";
   const count = top.length === 1 ? "" : `${top.length} `;
   return { text: `The ${title(count, top.length === 1 ? "square" : "squares")}${where}:\n${lines}${note}`, picks: top.slice(0, 5) };
@@ -136,13 +138,13 @@ function rankAreas(metric: Metric, n: number, squares: Square[]): Answer {
   };
 }
 
-function aboutSquare(s: Square, meta: Meta): Answer {
+function aboutSquare(s: Square, meta: Meta, names?: Subzones): Answer {
 
   const top = s.recs[0];
   const t = meta.targets;
   return {
     text:
-      `${s.area} ${s.id}: ${statusText(s).toLowerCase()}. ${pct(s.green)} greenery (goal ${t.greenery_pct_min}%), afternoon heat ${degC(s.tmax)}${heatOver(s) ? `, ${heatOver(s)}` : ` (goal ${t.tmax_mean_c_max}°C or cooler)`}, tree shade ${pct(s.canopy)}. ` +
+      `${zoneName(s, names)}: ${statusText(s).toLowerCase()}. ${pct(s.green)} greenery (goal ${t.greenery_pct_min}%), afternoon heat ${degC(s.tmax)}${heatOver(s) ? `, ${heatOver(s)}` : ` (goal ${t.tmax_mean_c_max}°C or cooler)`}, tree shade ${pct(s.canopy)}. ` +
       `Its trees capture about ${co2PerYear(s, s.canopy).toFixed(0)} tonnes of carbon a year.` +
       (top && s.flagged ? ` Best fix: ${actionLabel(s, top.option).toLowerCase()} (${cooling(top.air)}).` : ""),
     picks: [s],
@@ -159,16 +161,16 @@ function aboutArea(a: AreaStats, metric: Metric | null, q: string, data: QaData)
 function aboutAreaInner(a: AreaStats, metric: Metric | null, q: string, data: QaData): Answer {
   const n = a.squares.length;
   if (metric && metric !== "flag" && (has(q, "hottest", "coolest", "greenest", "busiest", "least", "most", "top", "which", "where", "best", "worst") || /\bsquares?\b/.test(q))) {
-    return rankSquares(metric, howMany(q, 3), data.squares, a.area);
+    return rankSquares(metric, howMany(q, 3), data.squares, data.subzones, a.area);
   }
   const hottest = [...a.squares].sort((x, y) => y.tmax - x.tmax)[0];
   const flaggedText = a.flagged === n && n > 1 ? `all ${n} are flagged` : a.flagged === 0 ? "none is flagged" : `${a.flagged} ${a.flagged === 1 ? "is" : "are"} flagged`;
   const line = `${a.area} has ${n} square${n === 1 ? "" : "s"} (by main planning area); ${flaggedText}.`;
   if (metric === "green" || metric === "leastGreen") return { text: `${a.area} averages ${pct(a.green)} greenery and ${pct(a.canopy)} tree shade across its zones (goal: 50% greenery). ${line}`, picks: [...a.squares].sort((x, y) => x.green - y.green).slice(0, 2), chips: [`Least green squares in ${a.area}`] };
   if (metric === "canopy") return { text: `${a.area} averages ${pct(a.canopy)} tree shade and ${pct(a.green)} greenery. ${line}`, picks: [...a.squares].sort((x, y) => x.canopy - y.canopy).slice(0, 2) };
-  if (metric === "hot" || metric === "cool") return { text: `${a.area}'s zones average ${degC(a.tmax)} afternoon heat; the hottest is ${squareLine(hottest)}. ${line}`, picks: [hottest], chips: [`Hottest squares in ${a.area}`] };
+  if (metric === "hot" || metric === "cool") return { text: `${a.area}'s zones average ${degC(a.tmax)} afternoon heat; the hottest is ${squareLine(hottest, data.subzones)}. ${line}`, picks: [hottest], chips: [`Hottest squares in ${a.area}`] };
   return {
-    text: `${line} Averages: ${pct(a.green)} greenery, ${pct(a.canopy)} tree shade, ${degC(a.tmax)} afternoon heat. Hottest: ${squareLine(hottest)}.`,
+    text: `${line} Averages: ${pct(a.green)} greenery, ${pct(a.canopy)} tree shade, ${degC(a.tmax)} afternoon heat. Hottest: ${squareLine(hottest, data.subzones)}.`,
     picks: [hottest],
     chips: [`Hottest squares in ${a.area}`, `How green is ${a.area}?`],
   };
@@ -193,7 +195,7 @@ const TOPICS: Topic[] = [
   {
     match: (q) => (has(q, "temperature", "temp", "hot", "heat", "daily high") && has(q, "how", "estimated", "estimate", "measured", "calculated", "accurate", "where")) || has(q, "landsat", "nea"),
     answer: () => ({
-      text: "The daily high is an estimate, not a measurement. It starts from NEA stations' 2023 mean daily maximum, spread across the island, then adds a local adjustment from Landsat surface temperature: 0.35°C of air per 1°C of surface, calibrated on a One-North study, capped at ±3°C.",
+      text: "The daily high is an estimate, not a measurement. It starts from NEA stations' 2023 mean daily maximum, spread across the island, then adds a local adjustment from satellite surface temperature: 0.35°C of air per 1°C of surface, calibrated on a One-North study, capped at ±3°C.",
       chips: ["How accurate is the cooling model?"],
     }),
   },
@@ -233,7 +235,7 @@ const TOPICS: Topic[] = [
   },
   {
     match: (q) => has(q, "live", "right now", "now", "today", "wbgt"),
-    answer: () => ({ text: "Open any zone: the top of its panel shows live air temperature, feels-like heat stress (NEA's WBGT reading) and humidity from the nearest NEA station. Flags use the long-term baseline, not live readings." }),
+    answer: () => ({ text: "Open any zone and its Zone Data & Simulator tab shows live air temperature, feels-like heat (NEA's heat stress reading) and humidity from the nearest NEA station. Flags use the long-term baseline, not live readings." }),
   },
   {
     match: (q) => has(q, "blueprint"),
@@ -256,7 +258,7 @@ const TOPICS: Topic[] = [
 ];
 
 const HELP: Answer = {
-  text: "I answer from this map's data. Try asking about a town (\"How green is Bedok?\"), a ranking (\"Top 5 hottest squares\"), a square ID like E29-N30, or how something works (\"What does flagged mean?\").",
+  text: "I answer from this map's data. Try asking about a town (\"How green is Bedok?\"), a ranking (\"Top 5 hottest squares\"), or how something works (\"What does flagged mean?\").",
   chips: STARTER_CHIPS,
 };
 
@@ -270,7 +272,7 @@ export function answer(question: string, data: QaData): Answer {
   const id = question.match(/\bE(\d{1,2})\s*-?\s*N(\d{1,2})\b/i);
   if (id) {
     const s = squares.find((x) => x.id === `E${Number(id[1])}-N${Number(id[2])}`);
-    return s ? aboutSquare(s, meta) : { text: `There's no square E${id[1]}-N${id[2]} on the map; IDs run like E29-N30.` };
+    return s ? aboutSquare(s, meta, data.subzones) : { text: "I couldn't find that square. Try a town name instead, like Bedok or Tampines." };
   }
 
   // 2. A deep dive by name (some, like Tanjong Pagar, aren't planning areas).
@@ -308,7 +310,7 @@ export function answer(question: string, data: QaData): Answer {
   if (metric) {
     const areaLevel = has(q, "area", "areas", "town", "towns", "neighbourhood", "neighbourhoods", "neighborhood", "estate", "estates", "district", "districts");
     if (has(q, "how many", "count", "number of") && metric === "flag") return TOPICS[0].answer(data);
-    return areaLevel ? rankAreas(metric, howMany(q, 5), squares) : rankSquares(metric, howMany(q, 5), squares);
+    return areaLevel ? rankAreas(metric, howMany(q, 5), squares) : rankSquares(metric, howMany(q, 5), squares, data.subzones);
   }
 
   // 6. Island-wide numbers.

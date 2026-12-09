@@ -178,7 +178,7 @@ function fitPadding(m: maplibregl.Map) {
  * and when zoomed in panning stops at the same frame. (MapLibre's maxBounds is a hard stop; it has no
  * viscosity setting.) The frame is wider than ISLAND because the sidebar covers the left of the map and
  * the screen's shape differs from the island's; a frame exactly the island's size would force MapLibre to
- * zoom in and hide Tuas under the sidebar. Everything in the frame outside Singapore is masked sea.
+ * zoom in and hide Tuas under the sidebar. Outside Singapore the frame shows the muted neighbouring land and sea.
  * `refit` jumps to the whole-island view (on load and from the reset button).
  */
 function lockToSingapore(m: maplibregl.Map, refit: boolean) {
@@ -367,20 +367,25 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, resetV
   // Highlight and fly to the selected square.
   useEffect(() => {
     const m = map.current;
-    if (!m?.getLayer("squares-selected")) return;
-    m.setFilter("squares-selected", ["==", ["get", "id"], selectedId ?? ""]);
-    if (!selectedId) return;
-    const f = squares.features.find((x) => x.properties.id === selectedId);
-    if (!f) return;
-    const ring = f.geometry.coordinates[0];
-    const lons = ring.map((p) => p[0]);
-    const lats = ring.map((p) => p[1]);
-    // Keep the square clear of the sidebar and the drawer; fall back to plain padding on narrow screens.
-    const pad = insets(m, true);
-    const room = m.getContainer().clientWidth - pad.left - pad.right;
-    m.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], {
-      padding: room > 240 ? { ...pad, top: 120, bottom: 120 } : 40, maxZoom: 14.5, duration: 800,
-    });
+    if (!m) return;
+    const apply = () => {
+      m.setFilter("squares-selected", ["==", ["get", "id"], selectedId ?? ""]);
+      if (!selectedId) return;
+      const f = squares.features.find((x) => x.properties.id === selectedId);
+      if (!f) return;
+      const ring = f.geometry.coordinates[0];
+      const lons = ring.map((p) => p[0]);
+      const lats = ring.map((p) => p[1]);
+      // Keep the square clear of the sidebar and the drawer; fall back to plain padding on narrow screens.
+      const pad = insets(m, true);
+      const room = m.getContainer().clientWidth - pad.left - pad.right;
+      m.fitBounds([[Math.min(...lons), Math.min(...lats)], [Math.max(...lons), Math.max(...lats)]], {
+        padding: room > 240 ? { ...pad, top: 120, bottom: 120 } : 40, maxZoom: 14.5, duration: 800,
+      });
+    };
+    // A zone chosen before the map's layers exist (e.g. by the tour right after load) is applied once they do.
+    if (m.getLayer("squares-selected")) apply();
+    else m.once("load", apply);
   }, [selectedId, squares]);
 
   // Keep the GeoJSON source in sync if the data object changes.

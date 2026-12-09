@@ -5,6 +5,7 @@ import { SCALES, STATUS_COLOURS, STATUS_LABELS, gradientCss } from "./colours";
 const DOC_URL = "https://github.com/Rayyy-figgdyy/the4rifts/blob/main/docs/DEEP_DIVES.md";
 import { degC, pct } from "./format";
 import { InfoTip } from "./InfoTip";
+import { CAR_SOURCE, CO2_SOURCE, carsText, cooling, type IslandImpact } from "./impact";
 
 interface Props {
   squares: Square[];
@@ -20,6 +21,11 @@ interface Props {
   subzones: Record<string, string>;
   /** The area filter changed: the map frames that area (or the whole island). */
   onArea: (area: AreaFilter) => void;
+  /** Totals for the island plan (zones added with "+ Island plan"). */
+  impact: IslandImpact;
+  /** Add all of these zones, with every recommended action, to the island plan. */
+  onPlanAll: (ids: string[]) => void;
+  onClearPlan: () => void;
 }
 
 /** Priority squares filter: the whole island, one URA region, or one town (planning area). */
@@ -52,7 +58,7 @@ const LIST_LENGTH = 10;
 const MIN_LAND = 0.5;
 const MAX_WATER = 50;
 
-export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite, onSatellite, selectedId, onSelect, subzones, onArea }: Props) {
+export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite, onSatellite, selectedId, onSelect, subzones, onArea, impact, onPlanAll, onClearPlan }: Props) {
   const [sort, setSort] = useState<SortKey>("hottest");
   const [area, setArea] = useState<AreaFilter>({ kind: "all" });
   const eligible = useMemo(
@@ -117,6 +123,50 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
         </div>
       </section>
 
+      <section className="island-plan" data-tour="island-plan">
+        <h2>
+          Island plan
+          <InfoTip label="About the island plan">
+            Adds up the zones you choose with "+ Island plan" in a zone's Action Plan. Carbon is summed across zones;
+            cooling is averaged over their land, since temperatures can't be added. Estimates from our cooling model.{" "}
+            {CO2_SOURCE} {CAR_SOURCE}
+          </InfoTip>
+        </h2>
+        {impact.zones === 0 ? (
+          <p className="muted small">Open a zone and tap "+ Island plan" to see the combined effect, or try everything at once.</p>
+        ) : (
+          <>
+            <div className="plan-stats" aria-live="polite">
+              <div>
+                <b>{impact.zones}</b>
+                <span>zones planned</span>
+              </div>
+              <div>
+                <b>{impact.carbonT.toFixed(0)} t</b>
+                <span>CO₂ captured a year</span>
+              </div>
+              <div>
+                <b>{impact.reachTargets}</b>
+                <span>reach both goals</span>
+              </div>
+            </div>
+            <p className="muted small">
+              {carsText(impact.carbonT)}. Afternoons about {cooling(impact.avgCoolingC)} cooler on average across the {impact.landKm2.toFixed(0)} km² planned.
+            </p>
+          </>
+        )}
+        <div className="plan-actions">
+          <button className="mini-btn" disabled={eligible.length === 0} onClick={() => onPlanAll(eligible.map((s) => s.id))}>
+            Plan all {eligible.length} flagged zones
+          </button>
+          {impact.zones > 0 && (
+            <button className="mini-btn" onClick={onClearPlan}>
+              Clear
+            </button>
+          )}
+        </div>
+      </section>
+
       <section data-tour="modes">
         <h2>Map view</h2>
         <div className="segmented" role="radiogroup">
@@ -160,7 +210,7 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
           <input type="checkbox" checked={showSatellite} onChange={(e) => onSatellite(e.target.checked)} />
           <span>Show satellite photo</span>
           <InfoTip label="About the satellite photo">
-            Cloud-free Sentinel-2 image, {meta.satellite.period} (newest scene {meta.satellite.latest_scene}). For
+            Cloud-free satellite image, {meta.satellite.period} (newest scene {meta.satellite.latest_scene}). For
             viewing only; flags come from the combined satellite data.
           </InfoTip>
         </label>
@@ -170,8 +220,8 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
         <h2 className="priority-head">
           Priority squares
           <InfoTip>
-            All Singapore: the most urgent zone in each town. A region or town: its own most urgent zones, named by URA
-            subzone. Flagged mainland zones that are mostly land; offshore islands are flagged but not listed.
+            All Singapore: the most urgent zone in each town. A region or town: its own most urgent zones, named by
+            neighbourhood. Flagged mainland zones that are mostly land; offshore islands are flagged but not listed.
             {sort === "most_cooling" && " Cooling: estimated change in daily high if the square reached 50% greenery with trees."}
           </InfoTip>
           <select
@@ -207,7 +257,7 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
         <ol className="priority">
           {priority.map((s, i) => (
             <li key={s.id} className={s.id === selectedId ? "selected" : ""}>
-              <button onClick={() => onSelect(s.id)} title={`Zone ${s.id}`}>
+              <button onClick={() => onSelect(s.id)}>
                 <span className="dot" style={{ background: STATUS_COLOURS[s.reason] }} />
                 <span className="name">
                   {labels[i]}
