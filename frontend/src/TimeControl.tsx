@@ -1,7 +1,4 @@
-import { PEAK_HOUR, hourLabel, hourNote, hourShort, type TimeOfDay } from "./timeOfDay";
-
-/** Quick-jump ticks under the slider. */
-const TICKS = [8, PEAK_HOUR, 20];
+import { hourLabel, hourNote, type TimeOfDay } from "./timeOfDay";
 
 interface Props {
   /** The hour shown: the current Singapore hour in Live mode, otherwise the hour picked. */
@@ -15,11 +12,10 @@ interface Props {
 }
 
 /**
- * Top of the map: a Live button, an hourly slider (12 AM to 11 PM) with quick-jump ticks at 8 AM, 2 PM and 8 PM, and,
- * while a custom hour is picked, a badge that returns to Live when clicked. A one-line status pill sits underneath.
+ * Top of the map, one slim row: a Live button (left), an hourly slider from 12 AM to 11 PM (centre) and the time badge
+ * (right), which returns to Live when clicked while a custom hour is picked. A one-line status pill sits underneath.
  */
 export function TimeControl({ hour, live, onHour, onLive }: Props) {
-  const pct = (h: number) => `${(h / 23) * 100}%`;
   return (
     <div className="time-wrap">
       <div className="sim-pill time-control" role="group" aria-label="Time of day for map and drawer temperatures">
@@ -38,19 +34,15 @@ export function TimeControl({ hour, live, onHour, onLive }: Props) {
             aria-label="Hour of the day"
             aria-valuetext={hourLabel(hour)}
           />
-          <div className="hour-ticks">
-            {TICKS.map((h) => (
-              <button key={h} style={{ left: pct(h) }} className={!live && hour === h ? "on" : ""} onClick={() => onHour(h)} aria-label={`Show ${hourLabel(h)}`}>
-                {hourShort(h)}
-              </button>
-            ))}
-          </div>
         </div>
         {live ? (
           <span className="hour-badge live">{hourLabel(hour)}</span>
         ) : (
           <button className="hour-badge" onClick={onLive} title="Clear and go back to Live" aria-label={`${hourLabel(hour)} selected. Clear and go back to Live`}>
-            {hourLabel(hour)} <span aria-hidden="true">×</span>
+            <span>{hourLabel(hour)}</span>
+            <span className="hour-badge-x" aria-hidden="true">
+              ×
+            </span>
           </button>
         )}
       </div>
