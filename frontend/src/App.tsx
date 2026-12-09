@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { FeatureCollection, Polygon } from "geojson";
 import type { DeepDive, Meta, Mode, Square } from "./types";
 import { MapView } from "./MapView";
@@ -8,6 +8,7 @@ import { DetailsPanel } from "./DetailsPanel";
 import { combine, footfallScale, islandImpact, type IslandPlan, type Option } from "./impact";
 import { tidyName, zoneName } from "./format";
 import { MapLegend } from "./MapLegend";
+import { IslandPlanModal } from "./IslandPlanModal";
 import { SimBar } from "./SimBar";
 import { TimeControl } from "./TimeControl";
 import { airflowByZone } from "./airflow";
@@ -50,6 +51,14 @@ export function App() {
   // Before / After: whether the map shows the simulated plan or the real data.
   const [showAfter, setShowAfter] = useState(true);
   const [islandPlan, setIslandPlan] = useState<IslandPlan>({});
+  // Island Plan Summary modal, and the short toast shown after Confirm & Apply Plan.
+  const [planOpen, setPlanOpen] = useState(false);
+  const [toast, setToast] = useState<{ text: string; token: number } | null>(null);
+  useEffect(() => {
+    if (!toast) return;
+    const t = window.setTimeout(() => setToast(null), 7000);
+    return () => window.clearTimeout(t);
+  }, [toast]);
   // Bumped when ticked actions make a zone Shaded & Comfortable, so Ranger Ah Boy can cheer.
   const [cheer, setCheer] = useState<{ token: number } | null>(null);
   const [hover, setHover] = useState<{ square: Square; x: number; y: number } | null>(null);
@@ -120,7 +129,8 @@ export function App() {
     const h = heatAt?.[s.id];
     return h ? { ...s, tmax: h.t, temp_gap: Math.max(0, h.t - 32), reason: h.reason as Square["reason"] } : s;
   };
-  const nameOf = (s: Square) => zoneName(s, data?.subzones);
+  const closePlan = useCallback(() => setPlanOpen(false), []);
+  const nameOf = useCallback((s: Square) => zoneName(s, data?.subzones), [data]);
 
   /** Frame a region or town (its mainland zones' bounding box), or go back to the whole island. */
   const focusArea = (area: AreaFilter) => {
@@ -164,6 +174,7 @@ export function App() {
         impact={impact}
         onPlanAll={planAll}
         onClearPlan={() => setIslandPlan({})}
+        onViewPlan={() => setPlanOpen(true)}
         time={time}
       />
       <main className="map-wrap">
@@ -221,12 +232,47 @@ export function App() {
               time={time}
               airflow={airflowOf.get(selected.square.id)}
               plan={{ saved: islandPlan[selected.square.id], set: (o) => setZonePlan(selected.square.id, o) }}
+              onPlanConfirmed={() =>
+                setToast((t) => ({ text: `${nameOf(selected.square)} added to your Island Plan`, token: (t?.token ?? 0) + 1 }))
+              }
               onCheer={() => setCheer((c) => ({ token: (c?.token ?? 0) + 1 }))}
               onClose={() => setSelectedId(null)}
             />
           </ErrorBoundary>
         )}
+        {toast && (
+          <div className="plan-toast" role="status" key={toast.token}>
+            <span>{toast.text}</span>
+            <button
+              className="toast-link"
+              onClick={() => {
+                setToast(null);
+                setPlanOpen(true);
+              }}
+            >
+              View Island Plan
+            </button>
+            <button className="toast-x" onClick={() => setToast(null)} aria-label="Dismiss">
+              ×
+            </button>
+          </div>
+        )}
       </main>
+      {planOpen && (
+        <ErrorBoundary name="the Island Plan Summary" fallback={() => null}>
+          <IslandPlanModal
+            squares={squareList}
+            plan={islandPlan}
+            nameOf={nameOf}
+            onClose={closePlan}
+            onRemove={(id) => setZonePlan(id, null)}
+            onLocate={(id) => {
+              setPlanOpen(false);
+              setSelectedId(id);
+            }}
+          />
+        </ErrorBoundary>
+      )}
       <ErrorBoundary name="Ranger Ah Boy" fallback={() => null}>
         <Ranger
           meta={data.meta}
