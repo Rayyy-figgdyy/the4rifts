@@ -96,6 +96,7 @@ export function App() {
         squares={squareList}
         deepDives={data.deepDives}
         drawerOpen={Boolean(selected)}
+        selected={selected?.square ?? null}
         onSelect={setSelectedId}
       />
     </div>

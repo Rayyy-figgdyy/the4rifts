@@ -361,37 +361,12 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 
 /* Retro pixel speech balloons: 2 px #1e293b outline with notched corners (four offset shadows), a hard
    drop shadow, and a stepped pixel tail (PixelTail) pointing at Ranger Ah Boy's mouth. */
-.ranger-bubble, .ranger-psst {
-  border: 0; border-radius: 0; background: #ffffff; color: #1e293b;
-  box-shadow:
-    2px 0 0 0 #1e293b, -2px 0 0 0 #1e293b, 0 2px 0 0 #1e293b, 0 -2px 0 0 #1e293b,
-    4px 4px 0 0 rgba(30, 41, 59, 0.28);
-}
-.pixel-tail { position: absolute; display: block; pointer-events: none; image-rendering: pixelated; }
+.ranger-bubble, .pixel-tail { position: absolute; display: block; pointer-events: none; image-rendering: pixelated; }
 .ranger-bubble .pixel-tail.down { top: 100%; left: clamp(6px, calc(var(--tail, 50%) - 7px), calc(100% - 20px)); }
 .ranger-bubble .pixel-tail.up { bottom: 100%; left: clamp(6px, calc(var(--tail, 50%) - 7px), calc(100% - 20px)); }
 .ranger-bubble .pixel-tail.left { right: 100%; top: clamp(6px, calc(var(--tail, 50%) - 7px), calc(100% - 20px)); }
 .ranger-bubble .pixel-tail.right { left: 100%; top: clamp(6px, calc(var(--tail, 50%) - 7px), calc(100% - 20px)); }
 
-/* Idle "Psst!" balloon beside his head; clicking it starts the walkthrough. */
-.ranger-psst {
-  position: absolute; z-index: 1; white-space: nowrap; cursor: pointer;
-  padding: 5px 9px; font-size: 11.5px; font-weight: 700; line-height: 1.2;
-}
-.ranger-psst:hover { background: #f7fbe0; }
-.ranger-psst:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 4px; }
-/* Above-left of his head, tail down from its bottom-right corner towards his face. */
-.ranger-psst.v-above.h-left { right: calc(100% - 22px); bottom: calc(100% - 10px); }
-.ranger-psst.v-above.h-left .pixel-tail { top: 100%; right: 6px; }
-/* Above-right near the sidebar, tail from its bottom-left corner. */
-.ranger-psst.v-above.h-right { left: calc(100% - 22px); bottom: calc(100% - 10px); }
-.ranger-psst.v-above.h-right .pixel-tail { top: 100%; left: 6px; }
-/* Near the top: beside him at mouth level, tail pointing at his mouth. */
-.ranger-psst.v-side { top: 18px; }
-.ranger-psst.v-side.h-left { right: calc(100% + 8px); }
-.ranger-psst.v-side.h-left .pixel-tail { left: 100%; top: 6px; }
-.ranger-psst.v-side.h-right { left: calc(100% + 8px); }
-.ranger-psst.v-side.h-right .pixel-tail { right: 100%; top: 6px; }
 
 
 /* Ranger Ah Boy sprite sheet (cartoon art, so smooth scaling). The outer span floats gently while he
@@ -486,3 +461,11 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .facts { width: 100%; border-collapse: collapse; font-size: 13px; }
 .facts th { text-align: left; font-weight: 500; color: #7b8088; padding: 5px 8px 5px 0; vertical-align: top; width: 38%; }
 .facts td { padding: 5px 0; border-bottom: 1px solid var(--border); font-weight: 600; }
+
+/* Talk balloon while idle: rotating fun facts, or a reaction to the zone just clicked. */
+.ranger-bubble.ranger-talk { width: min(260px, calc(100vw - 32px)); padding: 9px 11px 10px; }
+.ranger-talk p { margin: 0 14px 8px 0; font-size: 12.5px; line-height: 1.45; }
+.ranger-talk .talk-x { position: absolute; top: 4px; right: 6px; font-size: 16px; color: #7b8088; }
+.ranger-talk .talk-x:hover { color: #111; }
+.ranger-talk .ranger-actions { justify-content: flex-start; }
+.ranger-talk .ranger-btn { padding: 4px 10px; font-size: 11.5px; }

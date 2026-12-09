@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import type { DeepDive, Meta, Square } from "./types";
 import { createPortal } from "react-dom";
 import { degC, pct } from "./format";
-import { actionLabel, cooling } from "./impact";
+import { actionLabel, cooling, footfallScale, optionName } from "./impact";
 import { STARTER_CHIPS, answer, type Answer } from "./qa";
 
 // Renamed with the UrbanLens rebrand, so everyone sees the new tour once.
@@ -172,6 +172,8 @@ const POSE = {
   idle: [0, 1],
   /** Waving with a thumbs-up (Row 5, Col 8): shown with the "Psst!" balloon. */
   wave: [4, 7],
+  /** Pointing at a map (Row 5, Col 2): shown while telling a fun fact. */
+  explain: [4, 1],
 } as const satisfies Record<string, Frame>;
 /** Running cycle: Row 3, all 8 columns. */
 const RUN_ROW = 2;
@@ -208,12 +210,63 @@ interface Step {
   text: string;
 }
 
+/**
+ * Singapore eco fun facts shown while he's idle, one every FACT_MS. Each has its source, per the team rule
+ * that every number shown keeps a record of where it came from.
+ */
+const FACTS: { text: string; source: string }[] = [
+  {
+    text: "Did you know? Singapore is warming roughly twice as fast as the global average—making every new street tree count!",
+    source: "Meteorological Service Singapore: +0.25°C per decade (1948–2025) vs +0.12°C per decade globally (1951–2012).",
+  },
+  {
+    text: "Fun fact: A mature rain tree's crown can spread 20–30 m wide, shading 300–700 m² of pavement and cooling the air beneath it by 2°C to 4°C.",
+    source: "NParks Heritage Trees (Samanea saman crown 20–30 m across); Irawan et al. 2020, IOP Conf. Ser. 528 (3.8°C cooler air under S. saman).",
+  },
+  {
+    text: "Did you know? Under the Singapore Green Plan 2030, Singapore is planting 1 million more trees across the island.",
+    source: "NParks OneMillionTrees movement, part of the Singapore Green Plan 2030.",
+  },
+  {
+    text: "Fun fact: Dark asphalt roads can hit 50–60°C under the afternoon sun—far hotter than shaded grass right next to them!",
+    source: "Study on heat-mitigating pavement coatings in Singapore (asphalt up to 60°C), Global Cool Cities Alliance.",
+  },
+  {
+    text: "Did you know? Green roofs don't just cool buildings—a Singapore test bed found they keep the roof surface about 7°C cooler than a bare roof in the daytime.",
+    source: "Green roof test bed for stormwater management and heat island reduction in Singapore (average 7.3°C, 10 am–4 pm).",
+  },
+  {
+    text: "Fun fact: One mature urban tree absorbs roughly 20–25 kg of CO₂ a year—meaning a neighbourhood grove of 200 trees offsets a car's annual emissions!",
+    source: "European Environment Agency (~22 kg CO₂ per mature tree per year); US EPA (4.6 t CO₂ per typical car per year).",
+  },
+];
+const FACT_MS = 15000;
+
+/** One-sentence reaction to a clicked zone, from its own numbers. */
+function reactionFor(s: Square, busy: boolean): string {
+  const streetTrees = s.recs.some((r) => r.option === "street_trees");
+  const tryAction = streetTrees ? "Street trees" : s.recs[0] ? optionName(s.recs[0].option) : null;
+  if (s.flagged && busy)
+    return "Busy commuter hub! Thousands walk through here daily—adding shade near bus stops and MRT exits gives the biggest comfort boost!";
+  if (s.reason === "greenery and temperature")
+    return `Hot spot alert! Concrete and wide roads trap heat here—${tryAction ? `try ticking ${tryAction} in the Action Plan to see how fast it cools!` : "there's little room left to plant, so every tree here counts!"}`;
+  if (s.reason === "temperature")
+    return "Leafy already, but afternoons still run hot here—more tree shade over roads and pavements would help most!";
+  if (s.reason === "greenery")
+    return "Good news: temperatures are manageable here, but adding more street trees and rooftop gardens will boost carbon capture!";
+  return s.canopy >= 25
+    ? "Shiok! Dense tree canopy here acts like a natural air-conditioner, keeping afternoon heat in the healthy zone."
+    : "Shiok! Plenty of greenery here keeps afternoon heat in the healthy zone.";
+}
+
 interface Props {
   meta: Meta;
   squares: Square[];
   deepDives: DeepDive[];
   /** The square drawer is open: shrink to a small badge so nothing overlaps it. */
   drawerOpen: boolean;
+  /** The zone whose drawer is open, for his reaction. */
+  selected: Square | null;
   onSelect: (id: string) => void;
 }
 
@@ -221,7 +274,7 @@ type Mode = "closed" | "tour" | "menu" | "tip" | "chat";
 
 type Message = ({ from: "user" } & Pick<Answer, "text">) | ({ from: "ranger" } & Answer);
 
-export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props) {
+export function Ranger({ meta, squares, deepDives, drawerOpen, selected, onSelect }: Props) {
   const [mode, setMode] = useState<Mode>("closed");
   const [step, setStep] = useState(0);
   const [tip, setTip] = useState<Square | null>(null);
@@ -307,6 +360,24 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
   const open = mode !== "closed";
   const showBubble = open && !drawerOpen;
 
+  // Talk bubble while idle: a reaction to the zone just clicked, otherwise rotating fun facts.
+  const footfallOf = useMemo(() => footfallScale(squares), [squares]);
+  const [factIndex, setFactIndex] = useState(() => Math.floor(Math.random() * FACTS.length));
+  const [reaction, setReaction] = useState<string | null>(null);
+  const [talkHidden, setTalkHidden] = useState(false);
+  useEffect(() => {
+    if (!selected) {
+      setReaction(null);
+      return;
+    }
+    setReaction(reactionFor(selected, footfallOf(selected).level === "High"));
+    setTalkHidden(false);
+  }, [selected?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  const nextFact = () => {
+    setReaction(null);
+    setFactIndex((i) => (i + 1) % FACTS.length);
+  };
+
   // Esc dismisses the bubble (the drawer has its own Esc handler; the bubble is hidden while it's open).
   useEffect(() => {
     if (!showBubble) return;
@@ -349,9 +420,6 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
     if (!sameArea(a, area)) setArea(a);
   });
   const at = clampTo(pos ?? defaultPosition(area, size), area);
-  // Idle balloon: above-left of his head; above-right near the sidebar; beside his mouth near the top.
-  const psstSide: "left" | "right" = at.x - area.minX < 190 ? "right" : "left";
-  const psstLevel: "above" | "side" = at.y - area.minY < 34 ? "side" : "above";
 
   // Pointer dragging (mouse, trackpad, touch). Under DRAG_THRESHOLD px of movement it's a click.
   const drag = useRef<{ id: number; sx: number; sy: number; ox: number; oy: number; moved: boolean } | null>(null);
@@ -420,6 +488,15 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
     }
   };
 
+  const talking = !open && !dragging && !talkHidden;
+  const bubbleVisible = showBubble || talking;
+  // A new fact every FACT_MS while facts are showing (pressing Next fact restarts the wait).
+  useEffect(() => {
+    if (!talking || reaction) return;
+    const t = window.setTimeout(() => setFactIndex((i) => (i + 1) % FACTS.length), FACT_MS);
+    return () => window.clearTimeout(t);
+  }, [talking, reaction, factIndex]);
+
   // Speech bubble placement, measured before paint and kept up to date as the bubble grows.
   const mascotRef = useRef<HTMLButtonElement>(null);
   const bubbleRef = useRef<HTMLDivElement>(null);
@@ -427,7 +504,7 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
   useLayoutEffect(() => {
     const b = bubbleRef.current;
     const m = mascotRef.current;
-    if (!showBubble || !b || !m) {
+    if (!bubbleVisible || !b || !m) {
       setPlace(null);
       return;
     }
@@ -436,19 +513,21 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
     const ro = new ResizeObserver(update);
     ro.observe(b);
     return () => ro.disconnect();
-  }, [showBubble, at.x, at.y, mode, step, area, size]);
+  }, [bubbleVisible, showBubble, at.x, at.y, mode, step, area, size, reaction, factIndex]);
 
-  // Pose: running while dragged; one pose per tour step; waving with the "Psst!" balloon; otherwise standing.
+  // Pose: running while dragged; one pose per tour step; a reaction or a fact while talking; otherwise standing.
   const tourStep = mode === "tour" && showBubble;
   const frame: Frame = running
     ? [RUN_ROW, runFrame]
-    : drawerOpen || dragging
+    : dragging
       ? POSE.idle
       : tourStep
         ? TOUR_POSES[Math.min(step, TOUR_POSES.length - 1)]
-        : !open
+        : talking && reaction
           ? POSE.wave
-          : POSE.idle;
+          : talking
+            ? POSE.explain
+            : POSE.idle;
   // Pointing and binocular steps face the part of the page they're about (the sidebar is usually to his left).
   const looksAtTarget = tourStep && !running && (step === 1 || step === 2) && rect;
   const flip = looksAtTarget ? rect.left + rect.width / 2 < at.x + size / 2 : facing === "left";
@@ -464,9 +543,44 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
         />
       )}
       <div
-        className={`ranger${!open && !drawerOpen ? " psst" : ""}${drawerOpen ? " ranger-badge" : ""}${mode === "chat" && showBubble ? " ranger-chatting" : ""}${dragging ? " dragging" : ""}`}
+        className={`ranger${drawerOpen ? " ranger-badge" : ""}${mode === "chat" && showBubble ? " ranger-chatting" : ""}${dragging ? " dragging" : ""}`}
         style={{ left: at.x, top: at.y, right: "auto", bottom: "auto" }}
       >
+        {talking && !showBubble && (
+          <div
+            ref={bubbleRef}
+            className={`ranger-bubble ranger-talk side-${place?.side ?? "above"}`}
+            style={
+              place
+                ? ({ left: place.left, top: place.top, "--tail": `${place.tail}px` } as CSSProperties)
+                : { left: 0, top: 0, visibility: "hidden" }
+            }
+            role="status"
+            aria-live={reaction ? "polite" : "off"}
+          >
+            <PixelTail dir={({ above: "down", below: "up", right: "left", left: "right" } as const)[place?.side ?? "above"]} />
+            <button className="ranger-x talk-x" aria-label="Hide Ranger Ah Boy's tips" onClick={() => setTalkHidden(true)}>
+              ×
+            </button>
+            <p title={reaction ? undefined : `Source: ${FACTS[factIndex].source}`}>{reaction ?? FACTS[factIndex].text}</p>
+            <div className="ranger-actions">
+              <button className="ranger-btn ghost" onClick={nextFact}>
+                Next fact
+              </button>
+              {!drawerOpen && (
+                <button
+                  className="ranger-btn"
+                  onClick={() => {
+                    setStep(0);
+                    setMode("tour");
+                  }}
+                >
+                  Tour
+                </button>
+              )}
+            </div>
+          </div>
+        )}
         {showBubble && (
           <div
             ref={bubbleRef}
@@ -634,19 +748,6 @@ export function Ranger({ meta, squares, deepDives, drawerOpen, onSelect }: Props
           </div>
         )}
 
-        {!open && !drawerOpen && (
-          <button
-            className={`ranger-psst h-${psstSide} v-${psstLevel}`}
-            // Starts the walkthrough; clicking him opens his menu (Ask me, Replay tour, Hotspot tip).
-            onClick={() => {
-              setStep(0);
-              setMode("tour");
-            }}
-          >
-            Psst! Click me for a tour!
-            <PixelTail dir={psstLevel === "side" ? (psstSide === "left" ? "right" : "left") : "down"} />
-          </button>
-        )}
         <button
           ref={mascotRef}
           className="ranger-mascot"
