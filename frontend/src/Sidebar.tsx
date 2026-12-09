@@ -142,7 +142,7 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
       <section className="island-plan" data-tour="island-plan">
         <h2>
           Your Simulated Impact
-          <InfoTip label="About your simulated impact">
+          <InfoTip label="About Your Simulated Impact">
             Totals for every zone you've edited by ticking actions or using AI Auto-Optimize. Zones "now healthy" meet both
             goals and turn green on the map. Commuters are weekday bus and MRT taps (LTA) in those zones, a stand-in for
             people on foot. Estimates come from our cooling model. {CO2_SOURCE} {CAR_SOURCE}

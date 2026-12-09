@@ -118,6 +118,7 @@ a { color: #111; }
   font-size: 30px; line-height: 1.05; margin: 0; text-transform: none; letter-spacing: -0.01em; color: inherit;
 }
 .close {
+  display: inline-grid; place-items: center;
   width: 30px; height: 30px; flex-shrink: 0; border: 1px solid var(--border); border-radius: 6px;
   background: #fff; font-size: 20px; line-height: 1; color: #111; padding: 0;
 }
@@ -270,7 +271,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #475569; }
 .ranger-steps i { width: 7px; height: 7px; background: #e4e4e0; border: 1px solid #111; }
 .ranger-steps i.on { background: #2f6b3a; }
 .ranger-steps b { margin-left: 4px; font-size: 11px; font-variant-numeric: tabular-nums; }
-.ranger-x { border: 0; background: none; font-size: 18px; line-height: 1; padding: 0 2px; color: #111; }
+.ranger-x { display: inline-grid; place-items: center; width: 24px; height: 24px; border: 0; background: none; font-size: 18px; line-height: 1; padding: 0; color: #111; }
 .ranger-actions { display: flex; align-items: center; justify-content: flex-end; gap: 6px; }
 .ranger-btn {
   border: 2px solid #111; background: #111; color: #fff; border-radius: 2px;
@@ -402,7 +403,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #475569; }
 .level-moderate { color: #c77c0e; }
 .level-none { color: #475569; }
 .effort {
-  display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 999px;
+  display: inline-flex; align-items: center; margin-right: 6px; padding: 0 6px; border-radius: 999px;
   font-size: 10px; font-weight: 700; line-height: 16px; vertical-align: 1px;
 }
 .effort-easy { background: #dcfce7; color: #166534; }
@@ -415,7 +416,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #475569; }
 .rec-total.met .rec-total-count { color: #dcfce7; }
 .rec-total.met .ok { color: #ffffff; }
 .met-badge {
-  margin-left: auto; padding: 1px 8px; border-radius: 999px; background: #ffffff; color: #15803d;
+  display: inline-flex; align-items: center; gap: 4px; margin-left: auto; padding: 2px 8px; line-height: 1.3; border-radius: 999px; background: #ffffff; color: #15803d;
   font-size: 11px; font-weight: 800; white-space: nowrap;
 }
 .blueprint-step { margin-top: 10px; }
@@ -604,31 +605,29 @@ h2 a { margin-left: auto; font-weight: 400; color: #475569; }
 .sim-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; }
 .time-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 100%; }
 /* Live + hourly slider (top centre of the map) */
-.time-control { display: inline-flex; align-items: center; gap: 10px; padding: 4px 10px 4px 4px; max-width: 100%; }
+.time-control {
+  display: flex; align-items: center; gap: 12px; padding: 6px 8px 6px 6px; border-radius: 999px; max-width: 100%;
+}
 .live-btn {
-  display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; padding: 6px 12px;
-  background: none; color: #475569; font-size: 12px; font-weight: 700; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 6px; flex-shrink: 0; white-space: nowrap;
+  border: 0; border-radius: 999px; padding: 5px 12px; background: none; color: #475569; font-size: 12px; font-weight: 700; line-height: 1.2;
 }
 .live-btn.active { background: #111; color: #fff; }
 .live-btn:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 1px; }
-.live-dot-sm { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; }
+.live-dot-sm { width: 7px; height: 7px; border-radius: 50%; background: #94a3b8; flex: none; }
 .live-btn.active .live-dot-sm { background: #ef4444; animation: pulse 1.6s infinite; }
-.hour-slider { position: relative; flex: 0 1 170px; min-width: 110px; padding-bottom: 14px; }
-.hour-slider input { display: block; width: 100%; margin: 4px 0 0; accent-color: #111; }
-.hour-ticks { position: absolute; left: 8px; right: 8px; bottom: 0; height: 14px; }
-.hour-ticks button {
-  position: absolute; transform: translateX(-50%); border: 0; background: none; padding: 0 2px;
-  font-size: 10px; font-weight: 600; color: #475569; white-space: nowrap; line-height: 14px;
-}
-.hour-ticks button:hover, .hour-ticks button.on { color: #111; text-decoration: underline; }
-.hour-ticks button:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 1px; }
+.hour-slider { flex: 1 1 auto; min-width: 150px; display: flex; align-items: center; }
+.hour-slider input { display: block; width: 100%; margin: 0; accent-color: #111; }
 .hour-badge {
-  border: 1px solid #111; border-radius: 999px; padding: 3px 9px; background: #111; color: #fff;
-  font-size: 12px; font-weight: 700; white-space: nowrap; min-width: 74px; text-align: center;
+  display: inline-flex; align-items: center; gap: 8px; flex-shrink: 0; white-space: nowrap;
+  border: 1px solid #111; border-radius: 999px; padding: 4px 12px; background: #111; color: #fff;
+  font-size: 12px; font-weight: 700; line-height: 1.2;
 }
+.hour-badge-x { font-size: 14px; line-height: 1; opacity: 0.85; }
 .hour-badge.live { background: #fff; color: #111; border-color: #cbd5e1; }
 button.hour-badge:hover { background: #374151; }
 button.hour-badge:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 1px; }
+@media (max-width: 1023px) { .hour-slider { min-width: 100px; } }
 /* Status pill: bounded (28rem, like max-w-md) and wrapping, so it never runs off the screen. */
 .time-caption {
   pointer-events: auto; margin: 0; max-width: min(28rem, 100%); padding: 3px 12px; text-align: center;
@@ -694,7 +693,7 @@ button.hour-badge:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 1p
 .shade-bar { display: flex; height: 8px; border-radius: 4px; background: #f1f1ec; overflow: hidden; margin-bottom: 3px; }
 .shade-now { background: #74c476; }
 .shade-added { background: #2f6b3a; }
-.comfort-badge { border-radius: 999px; padding: 3px 10px; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
+.comfort-badge { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 3px 10px; line-height: 1.3; font-size: 11.5px; font-weight: 700; white-space: nowrap; }
 .comfort-high { background: #fdecea; color: #b91c1c; }
 .comfort-moderate { background: #fff4e0; color: #b45309; }
 .comfort-comfortable { background: #e8f3ea; color: #1b5e2a; }
@@ -715,3 +714,12 @@ h2, .details-section h3, .step-h, .optimize-title, .compare-head h2 {
 .sidebar > header .muted { color: #475569; }
 .stats > div:first-child .muted { color: #cbd5e1; }
 .hour-badge, .time-caption, .sim-summary, .legend-status, .map-legend { font-variant-numeric: tabular-nums; }
+
+/* Buttons that hold an icon and a label: one centred row with an even gap. */
+.optimize-btn, .island-btn, .mini-btn, .blueprint-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; line-height: 1.2; }
+.island-btn, .blueprint-btn { width: 100%; }
+.optimize-row .infotip { flex: none; }
+.rec-total-head { gap: 6px; flex-wrap: wrap; }
+.rec-total-count { font-variant-numeric: tabular-nums; }
+.details-head { align-items: flex-start; }
+.details-head .close { margin-top: 2px; }
