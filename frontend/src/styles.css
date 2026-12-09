@@ -258,7 +258,6 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
   filter: drop-shadow(0 2px 0 rgba(17, 17, 17, 0.25));
 }
 .ranger-mascot:focus-visible { outline: 3px solid #111; outline-offset: 2px; }
-.ranger-sprite { image-rendering: pixelated; display: block; }
 
 /* Badge while the square drawer is open: small, in the gap right of the drawer. */
 .ranger.ranger-badge { right: 10px; }
@@ -303,20 +302,8 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 }
 
 /* Idle bob and blink; waving while speaking. Steps keep the motion pixel-like. */
-.ranger-mascot .ranger-sprite { animation: ranger-bob 1.6s infinite steps(1, end); }
-.ranger-badge .ranger-sprite { animation: none; }
-.ranger-lids { opacity: 0; animation: ranger-blink 4.2s infinite steps(1, end); }
-.ranger-frame-wave { opacity: 0; }
-.speaking .ranger-frame-wave { animation: ranger-wave 1s infinite steps(1, end); }
-.speaking .ranger-frame-idle { animation: ranger-wave-idle 1s infinite steps(1, end); }
-@keyframes ranger-bob { 0% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
-@keyframes ranger-blink { 0% { opacity: 0; } 93% { opacity: 1; } 97% { opacity: 0; } }
-@keyframes ranger-wave { 0% { opacity: 0; } 50% { opacity: 1; } }
-@keyframes ranger-wave-idle { 0% { opacity: 1; } 50% { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) {
-  .ranger-mascot .ranger-sprite, .ranger-lids, .speaking .ranger-frame-wave, .speaking .ranger-frame-idle { animation: none; }
-  .speaking .ranger-frame-wave { opacity: 1; }
-  .speaking .ranger-frame-idle { opacity: 0; }
+  .ranger-figure { animation: none; }
   .tour-ring { transition: none; }
 }
 @media (max-width: 760px) {
@@ -379,7 +366,6 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
   cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
 }
 .ranger.dragging .ranger-mascot { cursor: grabbing; }
-.ranger.dragging .ranger-sprite { animation: none; }
 .ranger-badge .ranger-mascot { cursor: grab; }
 .ranger.ranger-badge.dragging .ranger-mascot { cursor: grabbing; }
 .ranger-bubble {
@@ -421,16 +407,16 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .ranger-psst.v-side.h-right { left: calc(100% + 8px); }
 .ranger-psst.v-side.h-right .pixel-tail { right: 100%; top: 6px; }
 
-/* Talking mouth: 2 frames (closed smile / open) while a balloon is open or he's hovered, and short
-   "Psst!" bursts while the idle balloon shows. */
-.ranger-mouth { opacity: 0; }
-.ranger-sprite.speaking .ranger-mouth, .ranger-mascot:hover .ranger-mouth { animation: ranger-talk 0.32s infinite steps(1, end); }
-.ranger.psst .ranger-mouth { animation: ranger-psst-talk 5s infinite steps(1, end); }
-.ranger.psst .ranger-mascot:hover .ranger-mouth { animation: ranger-talk 0.32s infinite steps(1, end); }
-@keyframes ranger-talk { 0% { opacity: 1; } 50% { opacity: 0; } }
-@keyframes ranger-psst-talk {
-  0% { opacity: 1; } 4% { opacity: 0; } 8% { opacity: 1; } 12% { opacity: 0; } 16% { opacity: 1; } 20% { opacity: 0; }
+
+/* Ranger Ah Boy sprite sheet (cartoon art, so smooth scaling). The outer span floats gently while he
+   stands; the inner span shows one frame and mirrors with scaleX(-1) to face left. Balloons never flip. */
+.ranger-figure {
+  display: block; position: relative;
+  animation: ranger-float 2.6s ease-in-out infinite;
+  filter: drop-shadow(0 2px 1px rgba(30, 41, 59, 0.25));
 }
-@media (prefers-reduced-motion: reduce) {
-  .ranger-mouth, .ranger.psst .ranger-mouth, .ranger-sprite.speaking .ranger-mouth { animation: none; }
-}
+.ranger-sheet { display: block; background-repeat: no-repeat; image-rendering: auto; transform: scaleX(1); }
+.ranger-sheet.flip { transform: scaleX(-1); }
+.ranger.dragging .ranger-figure, .ranger-badge .ranger-figure { animation: none; }
+.ranger-mascot { filter: none; }
+@keyframes ranger-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
