@@ -252,7 +252,6 @@ export function ImpactBreakdown({ s, on, combined }: BreakdownProps) {
           </li>
         ))}
       </ul>
-      <p className="muted small chart-caption">Each colour is an action you ticked: how much cooler it makes this zone and how much CO₂ its new trees capture a year.</p>
     </section>
   );
 }

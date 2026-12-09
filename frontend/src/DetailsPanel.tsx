@@ -169,8 +169,8 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
           <ImpactBreakdown s={view} on={on} combined={combined} />
           <GreenHeatScatter squares={squares} s={view} combined={combined} time={time} />
           <Live centre={centre} />
-          <Conditions s={view} meta={meta} airflow={airflow} heatLabel={heatLabel(time)} />
-          <Methodology meta={meta} />
+          <Conditions s={view} airflow={airflow} />
+          <SourcesAccordion s={view} meta={meta} airflow={airflow} heatName={heatLabel(time)} />
         </div>
       )}
     </aside>
@@ -597,6 +597,15 @@ function Live({ centre }: { centre: [number, number] }) {
   );
 }
 
+/** Station names in short street form: "Old Choa Chu Kang Road" → "Old Choa Chu Kang Rd". */
+function shortStation(name: string): string {
+  return name
+    .replace(/\bRoad\b/g, "Rd")
+    .replace(/\bAvenue\b/g, "Ave")
+    .replace(/\bStreet\b/g, "St")
+    .replace(/\bDrive\b/g, "Dr");
+}
+
 function LiveTile({
   label,
   value,
@@ -616,8 +625,8 @@ function LiveTile({
         {sub && <span className="muted tiny"> {sub}</span>}
       </div>
       {reading && (
-        <div className="muted tiny">
-          {reading.stationName}, {reading.distanceKm.toFixed(1)} km · {timeAgo(reading.timestamp)}
+        <div className="muted tiny one-line" title={`${reading.stationName}, ${reading.distanceKm.toFixed(1)} km away · updated ${timeAgo(reading.timestamp)}`}>
+          {shortStation(reading.stationName)} · {reading.distanceKm.toFixed(1)} km
         </div>
       )}
     </div>
@@ -632,67 +641,65 @@ function congestion(s: Square): string {
   return `${level} · ${Math.round(share * 100)}% of main roads slow`;
 }
 
-function Conditions({ s, meta, airflow, heatLabel: heatName }: { s: Square; meta: Meta; airflow?: Airflow; heatLabel: string }) {
-  const d = meta.data_dates;
-  const rows: [string, string, string][] = [
-    ...(airflow
-      ? ([
-          [
-            "Feels Like",
-            `${degC(s.tmax)} (Feels like ${degC(s.tmax + airflow.bonus)} · ${AIRFLOW_LABEL[airflow.level]})`,
-            `${heatName} with the breeze. ${airflow.why}. Estimate from geography and building cover, not a wind measurement.`,
-          ],
-        ] as [string, string, string][])
-      : []),
-    ["Tree shade", pct(s.canopy), meta.sources.tree_canopy],
-    ["Water", pct(s.water), "Satellite land cover; counts against green cover"],
-    ["Building cover", `${pct(s.buildings)} of the land`, "Overture Maps building footprints"],
-    [
-      "Building height",
-      s.building_height == null ? "No buildings" : `${s.building_height.toFixed(0)} m on average, ${s.building_max_height?.toFixed(0)} m tallest`,
-      s.height_measured == null ? "Overture Maps + HDB" : `Overture Maps + HDB; ${Math.round(s.height_measured * 100)}% measured, the rest assumed 10 m`,
-    ],
-    ["Roads", `${(s.road_expressway + s.road_major).toFixed(1)} km main, ${s.road_minor.toFixed(1)} km minor`, "Overture Maps"],
-    ["Road congestion", congestion(s), `LTA traffic speed bands, snapshot ${d.traffic_snapshot.slice(0, 16)}`],
-    ["Busiest hour", `~${Math.round(s.foot_peak).toLocaleString("en-SG")} commuters`, `LTA bus and MRT taps, weekday average, ${d.passenger_month}`],
+function Conditions({ s, airflow }: { s: Square; airflow?: Airflow }) {
+  const rows: [string, string][] = [
+    ...(airflow ? ([["Feels Like", `${degC(s.tmax + airflow.bonus)} · ${AIRFLOW_LABEL[airflow.level]}`]] as [string, string][]) : []),
+    ["Tree shade", pct(s.canopy)],
+    ["Water", pct(s.water)],
+    ["Building cover", pct(s.buildings)],
+    ["Building height", s.building_height == null ? "No buildings" : `${s.building_height.toFixed(0)} m avg · ${s.building_max_height?.toFixed(0)} m max`],
+    ["Roads", `${(s.road_expressway + s.road_major).toFixed(1)} km main · ${s.road_minor.toFixed(1)} km minor`],
+    ["Road congestion", congestion(s)],
+    ["Busiest hour", `~${Math.round(s.foot_peak).toLocaleString("en-SG")} commuters`],
   ];
   return (
     <section className="details-section">
       <h3>Conditions</h3>
-      <table className="facts">
+      <table className="facts facts-clean">
         <tbody>
-          {rows.map(([k, v, src]) => (
+          {rows.map(([k, v]) => (
             <tr key={k}>
               <th>{k}</th>
-              <td>
-                {v}
-                <div className="muted tiny">{src}</div>
-              </td>
+              <td>{v}</td>
             </tr>
           ))}
         </tbody>
       </table>
-      <p className="muted tiny sources-note">
-        Coastline: URA Master Plan 2019. Carbon: Nowak et al. 2013; car comparison: US EPA. Live weather: NEA via
-        data.gov.sg.
-      </p>
     </section>
   );
 }
 
-/** How the three headline measures are made (moved here from the bottom of the left sidebar). */
-function Methodology({ meta }: { meta: Meta }) {
+/**
+ * Data Sources & Methodology: every citation and "how it's made" note, collapsed by default at the bottom of the tab so
+ * the numbers above stay clean. Native <details>, so it opens with a click, Enter or Space.
+ */
+function SourcesAccordion({ s, meta, airflow, heatName }: { s: Square; meta: Meta; airflow?: Airflow; heatName: string }) {
+  const d = meta.data_dates;
+  const notes: [string, string][] = [
+    ["Green cover", `${meta.sources.greenery}.`],
+    ["Afternoon heat", `${meta.sources.temperature}; an estimate, not a measurement. Other hours of the day are rule-based estimates from it.`],
+    ["Tree shade", `${meta.sources.tree_canopy}.`],
+    ...(airflow ? ([["Feels Like", `${heatName} with the breeze (${degC(s.tmax)} air). ${airflow.why}. Estimate from geography and building cover, not a wind measurement.`]] as [string, string][]) : []),
+    ["Water", "Satellite land cover; counts against green cover."],
+    ["Buildings", s.height_measured == null ? "Overture Maps building footprints and HDB heights." : `Overture Maps building footprints and HDB heights; ${Math.round(s.height_measured * 100)}% of heights measured, the rest assumed 10 m.`],
+    ["Roads", "Overture Maps road network."],
+    ["Road congestion", `LTA DataMall traffic speed bands, snapshot ${d.traffic_snapshot.slice(0, 16)}; share of main roads under 30 km/h.`],
+    ["Commuters", `LTA DataMall bus and MRT taps, weekday average, ${d.passenger_month}.`],
+    ["Live weather", "NEA real-time readings via data.gov.sg (nearest station)."],
+    ["Carbon", `${CO2_SOURCE} ${CAR_SOURCE}`],
+    ["Coastline", "URA Master Plan 2019 Region Boundary (No Sea), Singapore Open Data Licence."],
+  ];
   return (
-    <section className="details-section">
-      <h3>How These Numbers Are Made</h3>
+    <details className="sources-accordion">
+      <summary>Data Sources &amp; Methodology</summary>
       <dl className="method-list">
-        <dt>Green cover</dt>
-        <dd>{meta.sources.greenery}.</dd>
-        <dt>Afternoon heat</dt>
-        <dd>{meta.sources.temperature}; an estimate, not a measurement.</dd>
-        <dt>Tree shade</dt>
-        <dd>{meta.sources.tree_canopy}.</dd>
+        {notes.map(([k, v]) => (
+          <div key={k} className="method-item">
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </div>
+        ))}
       </dl>
-    </section>
+    </details>
   );
 }
