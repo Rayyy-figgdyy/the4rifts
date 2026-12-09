@@ -1,10 +1,10 @@
 import { useEffect, useRef } from "react";
-import maplibregl, { type GeoJSONSource, type MapLayerMouseEvent } from "maplibre-gl";
+import maplibregl, { type ExpressionSpecification, type GeoJSONSource, type MapLayerMouseEvent } from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { FeatureCollection, MultiPolygon, Polygon } from "geojson";
+import type { FeatureCollection, Point, Polygon } from "geojson";
 import type { Meta, Mode, Square } from "./types";
 import { simFillColour } from "./colours";
-import { clipSquares, clippedPhoto, type Land } from "./clip";
+import { clippedPhoto, type Land } from "./clip";
 
 interface Props {
   squares: FeatureCollection<Polygon, Square>;
@@ -83,8 +83,6 @@ interface FocusOptions {
   satellite: Meta["satellite"];
   /** Whether the satellite photo should be visible when its layer is added. */
   satelliteVisible: () => boolean;
-  /** Receives the squares cut to the coastline, so later updates keep using them. */
-  onClipped: (clipped: FeatureCollection<Polygon | MultiPolygon, Square>) => void;
 }
 
 /** The unclipped photo, used only if the coastline can't be loaded. */
@@ -95,7 +93,7 @@ function addPlainPhoto(m: maplibregl.Map, o: FocusOptions) {
 }
 
 function addPhotoLayer(m: maplibregl.Map, o: FocusOptions) {
-  const before = m.getLayer("sg-coast") ? "sg-coast" : m.getLayer("squares-fill") ? "squares-fill" : undefined;
+  const before = m.getLayer("sg-coast") ? "sg-coast" : m.getLayer("dots") ? "dots" : undefined;
   m.addLayer(
     {
       id: "satellite",
@@ -136,7 +134,7 @@ async function focusOnSingapore(m: maplibregl.Map, o: FocusOptions) {
       paint: { "line-color": COAST, "line-width": 1.5 },
       layout: { "line-join": "round" },
     },
-    m.getLayer("squares-fill") ? "squares-fill" : undefined,
+    m.getLayer("dots") ? "dots" : undefined,
   );
   for (const id of PLACE_LABELS) {
     if (!m.getLayer(id)) continue;
@@ -144,10 +142,6 @@ async function focusOnSingapore(m: maplibregl.Map, o: FocusOptions) {
     const within = ["within", land];
     m.setFilter(id, (current ? ["all", current, within] : within) as never);
   }
-  // Grid squares cut to the coastline.
-  const clipped = clipSquares(o.squares, land);
-  o.onClipped(clipped);
-  (m.getSource("squares") as GeoJSONSource | undefined)?.setData(clipped as never);
   // Satellite photo cut to the coastline (transparent outside it), as a canvas source.
   try {
     const canvas = await clippedPhoto(o.satellite.url, o.satellite.coordinates, land);
@@ -238,6 +232,33 @@ class ResetControl {
 
 const NO_IDS: string[] = [];
 
+/** Dot fill opacity on the plain basemap (0.75 over the satellite photo). */
+const DOT_OPACITY = 0.92;
+
+/**
+ * Dot radius in pixels: about 0.42 km at every zoom (doubles per zoom level), so neighbouring dots keep a small gap.
+ * Zones that are partly sea get smaller dots (by the square root of their land share, at least 55%). Hovered dots grow
+ * by 12%. `scale` enlarges the selection rings slightly.
+ */
+function dotRadius(scale: number): ExpressionSpecification {
+  const size = ["*", scale, ["max", 0.55, ["sqrt", ["to-number", ["get", "land"], 1]]], ["case", ["boolean", ["feature-state", "hover"], false], 1.12, 1]];
+  return ["interpolate", ["exponential", 2], ["zoom"], 8, ["*", 1.4, size], 16, ["*", 358.4, size]] as unknown as ExpressionSpecification;
+}
+
+/** One point per zone, at the centre of its square, carrying all the zone's properties. */
+function dotsOf(squares: FeatureCollection<Polygon, Square>): FeatureCollection<Point, Square> {
+  return {
+    type: "FeatureCollection",
+    features: squares.features.map((f) => {
+      const ring = f.geometry.coordinates[0];
+      const xs = ring.map((p) => p[0]);
+      const ys = ring.map((p) => p[1]);
+      const centre: [number, number] = [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+      return { type: "Feature", properties: f.properties, geometry: { type: "Point", coordinates: centre } };
+    }),
+  };
+}
+
 export function MapView({ squares, meta, mode, showSatellite, selectedId, resetViewToken = 0, focus = null, healthyIds = NO_IDS, heatAt = null, onHover, onSelect }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
@@ -246,7 +267,6 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, resetV
   callbacks.current = { onHover, onSelect };
   const satelliteOn = useRef(showSatellite);
   satelliteOn.current = showSatellite;
-  const clippedSquares = useRef<FeatureCollection<Polygon | MultiPolygon, Square> | null>(null);
 
   // Create the map once.
   useEffect(() => {
@@ -271,66 +291,49 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, resetV
       tuneBasemap(m);
       // Our layers go under the basemap's labels, so town names stay readable on top of the squares.
       const beforeLabels = m.getStyle().layers.find((l) => l.type === "symbol")?.id;
-      m.addSource("squares", { type: "geojson", data: squares, promoteId: "id" });
+      // One dot per 1 km² zone, at the square's centre, so the muted basemap shows between them. The source keeps the
+      // name "squares" and the zone ID, so hover, time-of-day and simulation states work as before.
+      m.addSource("squares", { type: "geojson", data: dotsOf(squares) as never, promoteId: "id" });
       m.addLayer({
-        id: "squares-fill",
-        type: "fill",
+        id: "dots",
+        type: "circle",
         source: "squares",
         paint: {
-          "fill-color": simFillColour(mode),
-          "fill-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 0.85, 0.62],
+          "circle-color": simFillColour(mode),
+          "circle-radius": dotRadius(1),
+          "circle-opacity": DOT_OPACITY,
+          "circle-stroke-color": "rgba(255, 255, 255, 0.7)",
+          "circle-stroke-width": ["case", ["boolean", ["feature-state", "hover"], false], 1.5, 0],
+          "circle-color-transition": { duration: 300 },
         },
       }, beforeLabels);
+      // Selected dot: a 4 px white ring under a 2.5 px deep charcoal ring, which leaves a 1.5 px white halo outside it.
       m.addLayer({
-        id: "squares-line",
-        type: "line",
-        source: "squares",
-        // One solid, subtle border for every square, mainland and offshore. The source holds the squares cut to
-        // the coastline (focusOnSingapore), so the lines follow the land like the fill.
-        paint: { "line-color": "rgba(255, 255, 255, 0.55)", "line-width": 1 },
-      }, beforeLabels);
-      // Hovered square: a light, thin outline, so the selected square (below) always stands out more.
-      m.addLayer({
-        id: "squares-hover",
-        type: "line",
-        source: "squares",
-        paint: {
-          "line-color": "rgba(15, 23, 42, 0.45)",
-          "line-width": 1.5,
-          "line-opacity": ["case", ["boolean", ["feature-state", "hover"], false], 1, 0],
-        },
-      }, beforeLabels);
-      // Selected square: a 3 px deep charcoal border over a 5 px white line, which leaves a 1 px white halo on each
-      // side, so it reads clearly on green, orange, red and pale tiles alike.
-      m.addLayer({
-        id: "squares-selected-halo",
-        type: "line",
+        id: "dots-selected-halo",
+        type: "circle",
         source: "squares",
         filter: ["==", ["get", "id"], ""],
-        paint: { "line-color": "#ffffff", "line-width": 5, "line-opacity": 0.95 },
-        layout: { "line-join": "round" },
+        paint: { "circle-radius": dotRadius(1.08), "circle-opacity": 0, "circle-stroke-color": "#ffffff", "circle-stroke-width": 4 },
       }, beforeLabels);
       m.addLayer({
-        id: "squares-selected",
-        type: "line",
+        id: "dots-selected",
+        type: "circle",
         source: "squares",
         filter: ["==", ["get", "id"], ""],
-        paint: { "line-color": "#0f172a", "line-width": 3 },
-        layout: { "line-join": "round" },
+        paint: { "circle-radius": dotRadius(1.08), "circle-opacity": 0, "circle-stroke-color": "#0f172a", "circle-stroke-width": 2.5 },
       }, beforeLabels);
 
       const focus: FocusOptions = {
         squares,
         satellite: meta.satellite,
         satelliteVisible: () => satelliteOn.current,
-        onClipped: (c) => (clippedSquares.current = c),
       };
       focusOnSingapore(m, focus).catch((err) => {
         console.warn("Singapore outline not loaded; showing full squares and the unclipped photo.", err);
         addPlainPhoto(m, focus);
       });
 
-      m.on("mousemove", "squares-fill", (e: MapLayerMouseEvent) => {
+      m.on("mousemove", "dots", (e: MapLayerMouseEvent) => {
         const f = e.features?.[0];
         if (!f) return;
         const id = f.properties.id as string;
@@ -348,11 +351,11 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, resetV
         m.getCanvas().style.cursor = "";
         callbacks.current.onHover(null, 0, 0);
       };
-      m.on("mouseleave", "squares-fill", clearHover);
+      m.on("mouseleave", "dots", clearHover);
       // The drawer, sidebar and map controls sit over the map; leaving the canvas for any of them hides the tooltip.
       m.getCanvas().addEventListener("mouseleave", clearHover);
       m.on("movestart", clearHover);
-      m.on("click", "squares-fill", (e: MapLayerMouseEvent) => {
+      m.on("click", "dots", (e: MapLayerMouseEvent) => {
         const id = e.features?.[0]?.properties.id as string | undefined;
         callbacks.current.onSelect(id ?? null);
       });
@@ -421,7 +424,7 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, resetV
   // Update colours when the mode changes.
   useEffect(() => {
     const m = map.current;
-    if (m?.getLayer("squares-fill")) m.setPaintProperty("squares-fill", "fill-color", simFillColour(mode));
+    if (m?.getLayer("dots")) m.setPaintProperty("dots", "circle-color", simFillColour(mode));
   }, [mode]);
 
   // Satellite photo on/off; squares get more transparent over the photo.
@@ -431,11 +434,9 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, resetV
     // The photo layer is added once it's been cut to the coastline; it reads satelliteOn then.
     const apply = () => {
       if (m.getLayer("satellite")) m.setLayoutProperty("satellite", "visibility", showSatellite ? "visible" : "none");
-      m.setPaintProperty("squares-fill", "fill-opacity", [
-        "case", ["boolean", ["feature-state", "hover"], false], showSatellite ? 0.6 : 0.85, showSatellite ? 0.32 : 0.62,
-      ]);
+      m.setPaintProperty("dots", "circle-opacity", showSatellite ? 0.75 : DOT_OPACITY);
     };
-    if (m.getLayer("squares-fill")) apply();
+    if (m.getLayer("dots")) apply();
     else m.once("load", apply);
   }, [showSatellite]);
 
@@ -445,8 +446,8 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, resetV
     if (!m) return;
     const apply = () => {
       const only = ["==", ["get", "id"], selectedId ?? ""] as maplibregl.FilterSpecification;
-      m.setFilter("squares-selected", only);
-      m.setFilter("squares-selected-halo", only);
+      m.setFilter("dots-selected", only);
+      m.setFilter("dots-selected-halo", only);
       if (!selectedId) return;
       const f = squares.features.find((x) => x.properties.id === selectedId);
       if (!f) return;
@@ -461,13 +462,13 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, resetV
       });
     };
     // A zone chosen before the map's layers exist (e.g. by the tour right after load) is applied once they do.
-    if (m.getLayer("squares-selected")) apply();
+    if (m.getLayer("dots-selected")) apply();
     else m.once("load", apply);
   }, [selectedId, squares]);
 
   // Keep the GeoJSON source in sync if the data object changes.
   useEffect(() => {
-    (map.current?.getSource("squares") as GeoJSONSource | undefined)?.setData((clippedSquares.current ?? squares) as never);
+    (map.current?.getSource("squares") as GeoJSONSource | undefined)?.setData(dotsOf(squares) as never);
   }, [squares]);
 
   return <div ref={container} className="map" />;
