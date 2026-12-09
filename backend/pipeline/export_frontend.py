@@ -194,7 +194,7 @@ def main() -> None:
         "satellite": {"period": SATELLITE_PERIOD, "latest_scene": SATELLITE_LATEST, **satellite_image()},
         "sources": {
             "greenery": "Sentinel-2 NDVI ≥ 0.3, cloud-free composite 2024–25",
-            "tree_canopy": "Phase 4 model trained on Meta/WRI 1 m canopy map",
+            "tree_canopy": "Share of the zone's land under tree tops, estimated by our AI model from satellite images; it learned from a detailed 1 m tree map made by Meta and the World Resources Institute",
             "temperature": "Estimated mean daily maximum (NEA stations 2023 + Landsat surface temperature 2024–25)",
         },
     }
