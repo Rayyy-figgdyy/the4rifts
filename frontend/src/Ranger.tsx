@@ -66,8 +66,11 @@ function clampTo(p: Point, a: Area): Point {
   return { x: Math.min(a.maxX, Math.max(a.minX, p.x)), y: Math.min(a.maxY, Math.max(a.minY, p.y)) };
 }
 
-/** How long he glides to each tour step, ms (the CSS transition in styles.css matches). */
-const GLIDE_MS = 400;
+/**
+ * How long a glide takes: 0.9 ms per pixel from where he is on screen to where he's going, between 0.5 s (short hops)
+ * and 1.2 s (runs across the screen), so long runs stay easy to follow. The CSS transition reads it as --glide-ms.
+ */
+const glideDuration = (distance: number) => Math.round(Math.min(1200, Math.max(500, distance * 0.9)));
 
 /**
  * Where he lands for a tour step: beside the highlighted box (right of it, left of it, below, above, in that order),
@@ -550,8 +553,18 @@ export function Ranger({ meta, squares, deepDives, subzones, cheer, drawerOpen, 
     }, RUN_FRAME_MS);
     return () => window.clearInterval(t);
   }, [dragging]);
-  // Gliding: a short CSS transition on his position (and his balloon's) whenever he moves without being dragged, with
-  // the running frames and a little hop. It ends after GLIDE_MS.
+  // Gliding: a GPU transform transition on his position (and his balloon's) whenever he moves without being dragged,
+  // with the running frames and a hop. Its length scales with the distance from where he is on screen right now, so a
+  // redirect mid-run (Next pressed while he's running) continues smoothly from his current spot.
+  const moverRef = useRef<HTMLDivElement>(null);
+  const glideMs = useRef(500);
+  const lastTarget = useRef(at);
+  if (Math.hypot(at.x - lastTarget.current.x, at.y - lastTarget.current.y) >= 2) {
+    const live = moverRef.current?.getBoundingClientRect();
+    const from = live && live.width > 0 ? { x: live.left, y: live.top } : lastTarget.current;
+    glideMs.current = glideDuration(Math.hypot(at.x - from.x, at.y - from.y));
+    lastTarget.current = at;
+  }
   const [gliding, setGliding] = useState(false);
   const glideTimer = useRef(0);
   const skipGlide = useRef(false);
@@ -568,7 +581,7 @@ export function Ranger({ meta, squares, deepDives, subzones, cheer, drawerOpen, 
     else if (at.x > p.x + 2) setFacing("right");
     setGliding(true);
     window.clearTimeout(glideTimer.current);
-    glideTimer.current = window.setTimeout(() => setGliding(false), GLIDE_MS + 40);
+    glideTimer.current = window.setTimeout(() => setGliding(false), glideMs.current + 40);
   }, [at.x, at.y, dragging]);
   useEffect(() => () => window.clearTimeout(glideTimer.current), []);
   useEffect(() => {
@@ -582,7 +595,7 @@ export function Ranger({ meta, squares, deepDives, subzones, cheer, drawerOpen, 
     // Capture the pointer so fast drags across the sidebar edge or map controls never drop.
     e.currentTarget.setPointerCapture(e.pointerId);
     // Start from where he is on screen right now, even mid-glide, and stop the glide there.
-    const box = e.currentTarget.closest(".ranger")?.getBoundingClientRect();
+    const box = e.currentTarget.closest(".ranger-mover")?.getBoundingClientRect();
     const from = box ? { x: box.left, y: box.top } : at;
     if (gliding) {
       window.clearTimeout(glideTimer.current);
@@ -692,7 +705,7 @@ export function Ranger({ meta, squares, deepDives, subzones, cheer, drawerOpen, 
     const update = () => {
       // His final position (the DOM rect lags behind while he glides), keeping the button's offset in its container.
       const live = m.getBoundingClientRect();
-      const box = m.closest(".ranger")?.getBoundingClientRect();
+      const box = m.closest(".ranger-mover")?.getBoundingClientRect();
       const r = box ? new DOMRect(at.x + live.left - box.left, at.y + live.top - box.top, live.width, live.height) : live;
       // Sprite width inside the button (the badge centres a 34 px sprite in a 40 px box), mirrored when flipped.
       const spriteW = Math.round((SHEET.frameW * (drawerOpen ? 34 : SIZE)) / SHEET.frameH);
@@ -718,7 +731,9 @@ export function Ranger({ meta, squares, deepDives, subzones, cheer, drawerOpen, 
       {rect && tourStep && !gliding && !dragging && <TourPointer rect={rect} at={at} size={size} />}
       <div
         className={`ranger${drawerOpen ? " ranger-badge" : ""}${mode === "chat" && showBubble ? " ranger-chatting" : ""}${dragging ? " dragging" : ""}${gliding ? " gliding" : ""}`}
-        style={{ left: at.x, top: at.y, right: "auto", bottom: "auto" }}
+        // The container stays at the page origin (no transform), so his balloons can keep their own fixed positions;
+        // only the inner mover below is translated.
+        style={{ left: 0, top: 0, right: "auto", bottom: "auto", ["--glide-ms" as string]: `${glideMs.current}ms` } as CSSProperties}
       >
         {talking && !showBubble && (
           <div
@@ -863,6 +878,7 @@ export function Ranger({ meta, squares, deepDives, subzones, cheer, drawerOpen, 
           </div>
         )}
 
+        <div className="ranger-mover" ref={moverRef} style={{ transform: `translate3d(${at.x}px, ${at.y}px, 0)` }}>
         <button
           ref={mascotRef}
           className="ranger-mascot"
@@ -878,6 +894,7 @@ export function Ranger({ meta, squares, deepDives, subzones, cheer, drawerOpen, 
         >
           <RangerSprite frame={frame} flip={flip} size={drawerOpen ? 34 : SIZE} />
         </button>
+        </div>
       </div>
     </>,
     document.body,
