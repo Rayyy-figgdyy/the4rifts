@@ -140,8 +140,8 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
         <h2>
           Your Simulated Impact
           <InfoTip label="About your simulated impact">
-            Totals for every zone you've edited by ticking actions or using AI Auto-Optimize. Zones that now meet both
-            goals turn green on the map. Commuters are weekday bus and MRT taps (LTA) in those zones, a stand-in for
+            Totals for every zone you've edited by ticking actions or using AI Auto-Optimize. Zones "now healthy" meet both
+            goals and turn green on the map. Commuters are weekday bus and MRT taps (LTA) in those zones, a stand-in for
             people on foot. Estimates come from our cooling model. {CO2_SOURCE} {CAR_SOURCE}
           </InfoTip>
           {impact.zones > 0 && (
@@ -157,7 +157,7 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
             <div className="plan-stats" aria-live="polite">
               <div>
                 <b>{impact.zones}</b>
-                <span>zones cooled</span>
+                <span>zones improved</span>
               </div>
               <div>
                 <b>{impact.carbonT.toFixed(0)} t</b>
@@ -169,7 +169,7 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
               </div>
             </div>
             <p className="muted small">
-              {impact.reachTargets} now meet both goals (green on the map). {carsText(impact.carbonT)}.
+              {impact.reachTargets} now healthy (green on the map). {carsText(impact.carbonT)}.
             </p>
           </>
         )}
