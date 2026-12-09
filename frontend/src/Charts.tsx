@@ -3,6 +3,7 @@ import type { Square } from "./types";
 import { CO2_SOURCE, co2PerYear, cooling, optionName, type Combined, type Option } from "./impact";
 import { InfoTip } from "./InfoTip";
 import { degC } from "./format";
+import { HEAT_LABEL, timeOffset, type TimeOfDay } from "./timeOfDay";
 
 /* Both charts are plain SVG / CSS, so they add no dependency and scale with the drawer's width. */
 
@@ -27,21 +28,27 @@ interface ScatterProps {
   s: Square;
   /** The open zone with its ticked actions; the green dot appears when they change it. */
   combined: Combined;
+  /** Time of day: every dot moves with it, like the open zone. */
+  time: TimeOfDay;
 }
 
 /**
  * Every mainland zone as a muted dot (green cover across, afternoon heat up), dashed lines at the two goals, the open
  * zone in red, and, when ticked actions change it, a green dot it moves to. The bottom-right corner meets both goals.
  */
-export function GreenHeatScatter({ squares, s, combined }: ScatterProps) {
+export function GreenHeatScatter({ squares, s, combined, time }: ScatterProps) {
   const arrowId = `arrow-${useId().replace(/[^a-zA-Z0-9]/g, "")}`;
-  const mainland = useMemo(() => squares.filter((q) => !q.offshore), [squares]);
+  // Each mainland zone with its estimated heat at the chosen time (the 2 PM peak is the data's own value).
+  const mainland = useMemo(
+    () => squares.filter((q) => !q.offshore).map((q) => ({ id: q.id, green: q.green, t: q.tmax + timeOffset(q.green, time, false) })),
+    [squares, time],
+  );
   const [lo, hi] = useMemo(() => {
     let min = Infinity;
     let max = -Infinity;
     for (const q of mainland) {
-      min = Math.min(min, q.tmax);
-      max = Math.max(max, q.tmax);
+      min = Math.min(min, q.t);
+      max = Math.max(max, q.t);
     }
     if (!Number.isFinite(min)) return [HEAT_GOAL - 3, HEAT_GOAL + 3];
     return [Math.floor(Math.min(min, HEAT_GOAL) - 0.2), Math.ceil(Math.max(max, HEAT_GOAL) + 0.2)];
@@ -52,7 +59,7 @@ export function GreenHeatScatter({ squares, s, combined }: ScatterProps) {
   const y = (t: number) => M.t + (1 - (clamp(t, lo, hi) - lo) / (hi - lo)) * (H - M.t - M.b);
 
   const dots = useMemo(
-    () => mainland.map((q) => <circle key={q.id} cx={x(q.green)} cy={y(q.tmax)} r={1.7} />),
+    () => mainland.map((q) => <circle key={q.id} cx={x(q.green)} cy={y(q.t)} r={1.7} />),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [mainland, lo, hi],
   );
@@ -77,8 +84,8 @@ export function GreenHeatScatter({ squares, s, combined }: ScatterProps) {
       <h3>
         Greenery vs. Heat
         <InfoTip label="About this chart">
-          Green cover is the share of land that is green in satellite images; afternoon heat is our estimate of the
-          average daily high. Mainland zones only; offshore islands are left out. Dashed lines mark the 50% green and 32°C
+          Green cover is the share of land that is green in satellite images; heat is our estimate of the
+          daily high at the time set on the map (2 PM peak by default). Mainland zones only; offshore islands are left out. Dashed lines mark the 50% green and 32°C
           goals.
         </InfoTip>
       </h3>
@@ -86,7 +93,7 @@ export function GreenHeatScatter({ squares, s, combined }: ScatterProps) {
         className="scatter"
         viewBox={`0 0 ${W} ${H}`}
         role="img"
-        aria-label={`Scatter plot of green cover against afternoon heat for every mainland zone. This zone: ${s.green.toFixed(0)}% green, ${degC(s.tmax)}.${moved ? ` With your actions: ${combined.greenAfter.toFixed(0)}% green, ${degC(combined.tmaxAfter)}.` : ""}`}
+        aria-label={`Scatter plot of green cover against heat for every mainland zone. This zone: ${s.green.toFixed(0)}% green, ${degC(s.tmax)}.${moved ? ` With your actions: ${combined.greenAfter.toFixed(0)}% green, ${degC(combined.tmaxAfter)}.` : ""}`}
       >
         <defs>
           <marker id={arrowId} viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -115,7 +122,7 @@ export function GreenHeatScatter({ squares, s, combined }: ScatterProps) {
           Green cover
         </text>
         <text transform={`translate(10 ${(M.t + y(lo)) / 2}) rotate(-90)`} textAnchor="middle" className="scatter-label">
-          Afternoon heat
+          {HEAT_LABEL[time]}
         </text>
         {/* Goals */}
         <line x1={x(GREEN_GOAL)} y1={M.t} x2={x(GREEN_GOAL)} y2={y(lo)} className="scatter-goal" />

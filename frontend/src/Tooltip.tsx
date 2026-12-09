@@ -10,10 +10,12 @@ interface Props {
   rightInset?: number;
   /** The zone's neighbourhood name, shown instead of its grid code. */
   subzone?: string;
+  /** What the heat reading is called at the chosen time of day. */
+  heatLabel?: string;
 }
 
 /** Hover preview for one square. Positioned near the cursor, flipped near the edges. */
-export function Tooltip({ square: s, x, y, rightInset = 0, subzone }: Props) {
+export function Tooltip({ square: s, x, y, rightInset = 0, subzone, heatLabel = "Afternoon heat" }: Props) {
   // x and y are relative to the map, which no longer starts at the window's left edge.
   const map = document.querySelector(".map-wrap");
   const width = map?.clientWidth ?? window.innerWidth;
@@ -45,7 +47,7 @@ export function Tooltip({ square: s, x, y, rightInset = 0, subzone }: Props) {
             </td>
           </tr>
           <tr>
-            <th>Afternoon heat</th>
+            <th>{heatLabel}</th>
             <td>
               {degC(s.tmax)}
               {heatOver(s) && <div className="muted">{heatOver(s)}</div>}

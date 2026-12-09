@@ -4,6 +4,7 @@ import { SCALES, STATUS_COLOURS, STATUS_LABELS, gradientCss } from "./colours";
 
 const DOC_URL = "https://github.com/Rayyy-figgdyy/the4rifts/blob/main/docs/DEEP_DIVES.md";
 import { commuters, degC, pct } from "./format";
+import { HEAT_LABEL, type TimeOfDay } from "./timeOfDay";
 import { InfoTip } from "./InfoTip";
 import { CAR_SOURCE, CO2_SOURCE, carsText, type IslandImpact } from "./impact";
 
@@ -27,6 +28,8 @@ interface Props {
   onPlanAll: (ids: string[]) => void;
   /** Clear all simulated actions (map colours and totals go back to the real data). */
   onClearPlan: () => void;
+  /** Time of day shown on the map; the lists and totals here always use the 2 PM peak. */
+  time: TimeOfDay;
 }
 
 /** Priority squares filter: the whole island, one URA region, or one town (planning area). */
@@ -61,7 +64,7 @@ const LIST_LENGTH = 10;
 const MIN_LAND = 0.5;
 const MAX_WATER = 50;
 
-export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite, onSatellite, selectedId, onSelect, subzones, onArea, impact, onPlanAll, onClearPlan }: Props) {
+export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite, onSatellite, selectedId, onSelect, subzones, onArea, impact, onPlanAll, onClearPlan, time }: Props) {
   const [sort, setSort] = useState<SortKey>("hottest");
   // The logo file (public/urbanlens-logo.jpg); the text title shows if it is missing.
   const [logoOk, setLogoOk] = useState(true);
@@ -189,7 +192,7 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
             </button>
           ))}
         </div>
-        <Legend mode={mode} meta={meta} />
+        <Legend mode={mode} meta={meta} time={time} />
       </section>
 
       {deepDives.length > 0 && (
@@ -291,7 +294,7 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
   );
 }
 
-function Legend({ mode, meta }: { mode: Mode; meta: Meta }) {
+function Legend({ mode, meta, time }: { mode: Mode; meta: Meta; time: TimeOfDay }) {
   if (mode === "status") {
     const m = meta.mainland;
     const counts: Record<string, number> = {
@@ -317,7 +320,7 @@ function Legend({ mode, meta }: { mode: Mode; meta: Meta }) {
   const max = scale.stops[scale.stops.length - 1][0];
   return (
     <div className="legend-scale">
-      <div className="small">{scale.title}</div>
+      <div className="small">{mode === "temperature" ? scale.title.replace("Afternoon heat", HEAT_LABEL[time]) : scale.title}</div>
       <div className="bar" style={{ background: gradientCss(scale.stops) }}>
         {scale.target !== undefined && <span className="target" style={{ left: `${((scale.target - min) / (max - min)) * 100}%` }} />}
       </div>

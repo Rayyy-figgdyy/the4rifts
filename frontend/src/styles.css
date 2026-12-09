@@ -584,11 +584,23 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .map-legend-bar { display: inline-block; width: 90px; height: 8px; border-radius: 3px; border: 1px solid var(--border); }
 
 /* Before / After toggle and live simulated impact, top of the map */
-.sim-bar {
+/* Top-centre stack (time-of-day pill, then Before / After and impact pills): clear of the left panel, the zone drawer
+   and the map controls. Ranger Ah Boy stays below it (see mapArea in Ranger.tsx). */
+.map-top {
   position: absolute; z-index: 5; top: 12px; left: 364px; right: 56px;
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; pointer-events: none;
 }
-.sim-bar.with-drawer { right: 468px; }
+.map-top.with-drawer { right: 468px; }
+.sim-bar { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 8px; }
+.time-wrap { display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 100%; }
+.time-toggle { display: inline-flex; padding: 3px; gap: 2px; }
+.time-toggle button { border: 0; background: none; border-radius: 999px; padding: 5px 12px; font-size: 12px; font-weight: 700; color: #7b8088; white-space: nowrap; }
+.time-toggle button.active { background: #111; color: #fff; }
+.time-toggle button:focus-visible { outline: 2px solid #2f6b3a; outline-offset: 1px; }
+.time-caption {
+  pointer-events: auto; margin: 0; max-width: 100%; text-align: center; font-size: 11.5px; line-height: 1.35; color: #374151;
+  background: rgba(255, 255, 255, 0.92); border-radius: 12px; padding: 3px 12px; box-shadow: 0 1px 6px rgba(20, 30, 50, 0.14);
+}
 .sim-pill {
   pointer-events: auto; background: rgba(255, 255, 255, 0.95); border-radius: 999px; padding: 6px 12px;
   box-shadow: 0 2px 10px rgba(20, 30, 50, 0.18); font-size: 12px;
@@ -603,7 +615,7 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 /* Phones: the sidebar sits below the map, so the pills start at the map's left edge. */
 @media (max-width: 760px) {
   .map-legend { left: 12px; max-width: calc(100% - 24px - 50px); bottom: 28px; }
-  .sim-bar { left: 12px; }
+  .map-top { left: 12px; }
 }
 
 /* Narrow laptops and split screens (761-1023 px): the zone drawer is an overlay panel. While it's open the left panel
@@ -611,9 +623,9 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 @media (min-width: 761px) and (max-width: 1023px) {
   .details { width: min(400px, calc(100vw - 72px)); box-shadow: 0 8px 28px rgba(20, 30, 50, 0.32); }
   .app.drawer-open .sidebar { display: none; }
-  .app.drawer-open .map-legend, .app.drawer-open .sim-bar { left: 12px; }
+  .app.drawer-open .map-legend, .app.drawer-open .map-top { left: 12px; }
   .app.drawer-open .map-legend { max-width: calc(100% - 12px - min(400px, calc(100vw - 72px)) - 56px - 24px); }
-  .sim-bar.with-drawer { right: calc(min(400px, calc(100vw - 72px)) + 68px); }
+  .map-top.with-drawer { right: calc(min(400px, calc(100vw - 72px)) + 68px); }
 }
 
 /* Zone Data & Simulator charts */

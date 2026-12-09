@@ -43,13 +43,16 @@ function mapArea(size: number): Area {
   const drawer = document.querySelector(".details")?.getBoundingClientRect();
   let left = map ? Math.max(0, map.left) : 0;
   let right = map ? Math.min(vw, map.right) : vw;
-  const top = map ? Math.max(0, map.top) : 0;
+  let top = map ? Math.max(0, map.top) : 0;
   const bottom = map ? Math.min(vh, map.bottom) : vh;
   // The sidebar floats over the left of the map on desktop.
   if (sidebar && sidebar.width > 0 && sidebar.top < bottom && sidebar.bottom > top && sidebar.left < (left + right) / 2) {
     left = Math.max(left, sidebar.right);
   }
   if (drawer && drawer.width > 0) right = Math.min(right, drawer.left);
+  // The time-of-day pill and the Before / After pills sit across the top of the map: stay below them.
+  const bar = document.querySelector(".map-top")?.getBoundingClientRect();
+  if (bar && bar.height > 0 && bar.right > left && bar.left < right) top = Math.max(top, bar.bottom + 8);
   const a = { minX: left + PAD, maxX: right - size - PAD, minY: top + PAD, maxY: bottom - size - PAD_BOTTOM };
   if (a.maxX < a.minX || a.maxY < a.minY) {
     return { minX: MARGIN, maxX: Math.max(MARGIN, vw - MARGIN - size), minY: MARGIN, maxY: Math.max(MARGIN, vh - MARGIN - size) };

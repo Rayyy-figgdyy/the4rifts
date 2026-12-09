@@ -5,15 +5,13 @@ interface Props {
   /** true: the map shows the simulated plan ("After"); false: the real data ("Before"). */
   after: boolean;
   onAfter: (after: boolean) => void;
-  /** The zone drawer is open, so the bar stays clear of it. */
-  drawerOpen: boolean;
 }
 
-/** Top of the map: Before / After toggle and the live total, shown while at least one zone has actions ticked. */
-export function SimBar({ impact, after, onAfter, drawerOpen }: Props) {
+/** Below the time pill: Before / After toggle and the live total, shown while at least one zone has actions ticked. */
+export function SimBar({ impact, after, onAfter }: Props) {
   if (impact.zones === 0) return null;
   return (
-    <div className={`sim-bar${drawerOpen ? " with-drawer" : ""}`}>
+    <div className="sim-bar">
       <div className="sim-pill sim-toggle" role="group" aria-label="Map view: before or after the simulated actions">
         <button className={after ? "" : "active"} aria-pressed={!after} onClick={() => onAfter(false)}>
           Before

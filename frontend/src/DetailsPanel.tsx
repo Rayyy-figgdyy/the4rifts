@@ -8,6 +8,7 @@ import { InfoTip } from "./InfoTip";
 import { StepHeading } from "./StepHeading";
 import { GreenHeatScatter, ImpactBreakdown } from "./Charts";
 import { CitizenImpact, comfortOf } from "./CitizenImpact";
+import { HEAT_LABEL, squareAtTime, timeOffset, type TimeOfDay } from "./timeOfDay";
 import { CAR_SOURCE, CO2_SOURCE, blueprint, carsText, co2PerYear, combine, optimizePlan, type Footfall, type Option } from "./impact";
 
 interface Props {
@@ -24,6 +25,8 @@ interface Props {
   subzone?: string;
   /** Simulation: the actions recorded for this zone once the user edits them (undefined until then), and a setter (null removes it). */
   plan: { saved?: Option[]; set: (options: Option[] | null) => void };
+  /** Time of day for the temperatures shown (the data's own values are the 2 PM peak). */
+  time: TimeOfDay;
   /** The ticked actions just made the zone Shaded & Comfortable (from High Heat Exposure or Moderate Warmth). */
   onCheer: () => void;
   onClose: () => void;
@@ -37,7 +40,7 @@ type Tab = "plan" | "data";
  * holds the details: the greenery slider, live weather and the conditions table with sources.
  * The header and tab bar stay pinned at the top; the tab stays chosen while you click between zones.
  */
-export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footfall, name, subzone, plan, onCheer, onClose }: Props) {
+export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footfall, name, subzone, plan, time, onCheer, onClose }: Props) {
   const [tab, setTab] = useState<Tab>("plan");
   const scroller = useRef<HTMLElement>(null);
   // New zone: back to the top of the drawer.
@@ -56,7 +59,13 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
     setOn(startOn());
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s]);
-  const combined = useMemo(() => combine(s, on), [s, on]);
+  // The zone as it looks at the chosen time. At the 2 PM peak this is the zone itself, so nothing changes.
+  const view = useMemo(() => squareAtTime(s, time), [s, time]);
+  const combinedBase = useMemo(() => combine(view, on), [view, on]);
+  // With actions ticked the zone counts as planned, so at night it cools the faster Island Plan way (see timeOfDay.ts).
+  const shiftNow = view.tmax - s.tmax;
+  const shiftAfter = on.size > 0 ? timeOffset(combinedBase.greenAfter, time, true) : shiftNow;
+  const combined = useMemo(() => ({ ...combinedBase, tmaxAfter: combinedBase.tmaxAfter + (shiftAfter - shiftNow) }), [combinedBase, shiftAfter, shiftNow]);
   const toggle = (o: Option) => {
     quiet.current = false;
     const next = new Set(on);
@@ -77,6 +86,10 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
   const comfort = comfortOf(combined.tmaxAfter);
   const prevComfort = useRef(comfort);
   const quiet = useRef(false);
+  // Changing the time of day can flip the comfort status too, but only the user's own ticks get a cheer.
+  useEffect(() => {
+    quiet.current = true;
+  }, [time]);
   useEffect(() => {
     if (prevComfort.current !== "comfortable" && comfort === "comfortable" && !quiet.current) onCheer();
     prevComfort.current = comfort;
@@ -105,8 +118,8 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
           <div>
             <h2 className="details-title">{s.area}</h2>
             <div className="muted small">
-              <span className="status-dot" style={{ background: STATUS_COLOURS[s.reason] }} aria-hidden="true" />
-              {statusText(s)}
+              <span className="status-dot" style={{ background: STATUS_COLOURS[view.reason] }} aria-hidden="true" />
+              {statusText(view)}
               {subzone && subzone.toLowerCase() !== s.area.toLowerCase() && ` · ${subzone}`}
               {tab === "data" && ` · Zone ${s.id}`}
               {s.land < 0.99 && ` · ${Math.round(s.land * 100)}% land`}
@@ -133,13 +146,13 @@ export function DetailsPanel({ square: s, squares, centre, meta, deepDive, footf
 
       {tab === "plan" ? (
         <div role="tabpanel" id="panel-plan" aria-labelledby="tab-plan">
-          <ActionPlanTab s={s} footfall={footfall} deepDive={deepDive} on={on} onToggle={toggle} onApply={apply} combined={combined} plan={plan} />
+          <ActionPlanTab s={view} time={time} footfall={footfall} deepDive={deepDive} on={on} onToggle={toggle} onApply={apply} combined={combined} plan={plan} />
         </div>
       ) : (
         <div role="tabpanel" id="panel-data" aria-labelledby="tab-data">
-          <Simulation s={s} meta={meta} />
-          <ImpactBreakdown s={s} on={on} combined={combined} />
-          <GreenHeatScatter squares={squares} s={s} combined={combined} />
+          <Simulation s={view} meta={meta} heatLabel={HEAT_LABEL[time]} />
+          <ImpactBreakdown s={view} on={on} combined={combined} />
+          <GreenHeatScatter squares={squares} s={view} combined={combined} time={time} />
           <Live centre={centre} />
           <Conditions s={s} meta={meta} />
           <Methodology meta={meta} />
@@ -160,8 +173,10 @@ function ActionPlanTab({
   onApply,
   combined,
   plan: simPlan,
+  time,
 }: {
   s: Square;
+  time: TimeOfDay;
   plan: Props["plan"];
   footfall: Footfall;
   deepDive?: DeepDive;
@@ -209,7 +224,7 @@ function ActionPlanTab({
           tip={s.water >= 10 ? `Water covers ${pct(s.water)} of this zone, which lowers green cover.` : undefined}
         />
         <Progress
-          label="Afternoon heat"
+          label={HEAT_LABEL[time]}
           value={degC(s.tmax)}
           detail={`Target: ≤32°C · ${heatOver(s)?.replace(" than our 32°C healthy goal", " than healthy goal") ?? "Cool enough"}`}
           ok={s.tmax <= 32}
@@ -252,7 +267,7 @@ function ActionPlanTab({
 
       <ActionChecklist s={s} on={on} onToggle={onToggle} />
 
-      <CitizenImpact s={s} combined={combined} />
+      <CitizenImpact s={s} combined={combined} time={time} />
 
       {planShown && (
         <section className="details-section" ref={planRef}>
@@ -272,7 +287,7 @@ function ActionPlanTab({
 
       {/* Pinned to the bottom of the drawer, so the plan total and the button are always in view. */}
       <div className="plan-footer">
-        <PlanCard s={s} on={on} combined={combined} />
+        <PlanCard s={s} on={on} combined={combined} heatLabel={HEAT_LABEL[time]} />
         <button className="blueprint-btn" onClick={() => (planShown ? planRef.current?.scrollIntoView({ behavior: "smooth" }) : setPlanShown(true))}>
           {planShown ? "View AI Action Plan ↑" : "Create AI Action Plan"}
         </button>
@@ -349,7 +364,7 @@ function Progress({ label, value, detail, ok, fill, mark, tip }: { label: string
 
 /* ---------------------------------------------------------------- Tab 2: Zone Data & Simulator */
 
-function Simulation({ s, meta }: { s: Square; meta: Meta }) {
+function Simulation({ s, meta, heatLabel }: { s: Square; meta: Meta; heatLabel: string }) {
   const steps = meta.simulation.steps;
   const maxStep = steps.filter((x) => x <= Math.max(s.sim_room, 0)).length - 1;
   const defaultStep = Math.max(0, Math.min(maxStep, steps.findIndex((x) => x >= s.green_gap)));
@@ -393,7 +408,7 @@ function Simulation({ s, meta }: { s: Square; meta: Meta }) {
           <tr>
             <th>Planted as</th>
             <th>Cooler by</th>
-            <th>Afternoon heat</th>
+            <th>{heatLabel}</th>
           </tr>
         </thead>
         <tbody>

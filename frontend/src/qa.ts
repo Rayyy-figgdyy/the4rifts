@@ -200,6 +200,12 @@ const TOPICS: Topic[] = [
     }),
   },
   {
+    match: (q) => has(q, "morning", "night", "evening", "overnight", "time of day", "8 am", "8 pm", "2 pm", "heat retention", "retain"),
+    answer: () => ({
+      text: "The time pill at the top of the map switches between Morning 8 AM, Peak 2 PM and Night 8 PM. Peak 2 PM is our data. Morning is about 2.5 to 3.5°C cooler everywhere. At night, dense low-green zones hold heat (only 1 to 1.5°C cooler) while green zones and zones in your Island Plan drop 3 to 4°C. Morning and night are rule-based estimates, not measurements.",
+    }),
+  },
+  {
     match: (q) => has(q, "accurate", "accuracy", "error", "reliable", "model", "ai", "machine learning", "lightgbm"),
     answer: () => ({
       text: "The cooling model (LightGBM) predicts each square's surface temperature with a mean error of 0.98°C (R² 0.86) when tested on 4 × 4 km blocks it never saw. The tree canopy model explains 69% of the variation per 10 m pixel (R² 0.69).",
