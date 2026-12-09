@@ -60,6 +60,8 @@ const MAX_WATER = 50;
 
 export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite, onSatellite, selectedId, onSelect, subzones, onArea, impact, onPlanAll, onClearPlan }: Props) {
   const [sort, setSort] = useState<SortKey>("hottest");
+  // The logo file (public/urbanlens-logo.png); the text title shows if it is missing.
+  const [logoOk, setLogoOk] = useState(true);
   const [area, setArea] = useState<AreaFilter>({ kind: "all" });
   const eligible = useMemo(
     () => squares.filter((s) => s.flagged && !s.offshore && s.land >= MIN_LAND && s.water < MAX_WATER),
@@ -106,7 +108,15 @@ export function Sidebar({ squares, meta, deepDives, mode, onMode, showSatellite,
   return (
     <aside className="sidebar">
       <header>
-        <h1>UrbanLens</h1>
+        {logoOk ? (
+          <h1 className="brand">
+            <span className="brand-crop">
+              <img src="urbanlens-logo.png" alt="UrbanLens" onError={() => setLogoOk(false)} />
+            </span>
+          </h1>
+        ) : (
+          <h1>UrbanLens</h1>
+        )}
         <p className="muted">
           AI-driven greenery, heat, and carbon intelligence for a cooler, greener Singapore.
         </p>
