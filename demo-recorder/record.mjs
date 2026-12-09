@@ -65,7 +65,7 @@ try {
     }, [tag, text]);
   const moveTo = (x, y, steps = 18) => p.mouse.move(x, y, { steps });
   const centre = async (loc) => { const b = await loc.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
-  const go = async (loc, pause = 220) => { await loc.scrollIntoViewIfNeeded().catch(() => {}); const c = await centre(loc); await moveTo(c.x, c.y); await W(pause); await p.mouse.click(c.x, c.y); };
+  const go = async (loc, pause = 220) => { await loc.scrollIntoViewIfNeeded({ timeout: 1500 }).catch(() => {}); const c = await centre(loc); await moveTo(c.x, c.y); await W(pause); await p.mouse.click(c.x, c.y); };
   const drawerScroll = (sel) => p.evaluate((s) => { const d = document.querySelector(".details"); const el = document.querySelector(s); if (d && el) d.scrollTo({ top: el.offsetTop - 170, behavior: "smooth" }); }, sel);
   const sideScroll = (sel) => p.evaluate((s) => { const d = document.querySelector(".sidebar"); const el = s ? document.querySelector(s) : null; if (d) d.scrollTo({ top: el ? el.offsetTop - 120 : 0, behavior: "smooth" }); }, sel);
   const slideTo = async (h) => {
@@ -148,8 +148,8 @@ try {
     await cap("WHY IT'S WORTH USING", "See heat at any hour · Ranger Ah Boy guides first-time users");
     await slideTo(20); await W(2200);
     await slideTo(14); await W(400);
-    await go(p.locator(".details .close")); await W(500);
-    await go(p.locator(".ranger-mascot")); await W(2400);
+    await go(p.locator("button.reset-view")); await W(1400); // whole island again, zone cleared
+    await go(p.locator(".ranger-mascot"), 120); await W(2400);
     await go(p.locator(".ranger-actions .ranger-btn:not(.ghost)")); await W(2400);
     await go(p.locator(".ranger-x").first()); await W(300);
   });
