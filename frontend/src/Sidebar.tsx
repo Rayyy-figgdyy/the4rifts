@@ -154,7 +154,7 @@ export function Sidebar({ squares, meta, mode, onMode, showSatellite, onSatellit
           )}
         </h2>
         {impact.zones === 0 ? (
-          <p className="muted small">Tick actions in a zone, or use AI Auto-Optimize, and the totals appear here.</p>
+          <p className="muted small">Select a hotspot or run AI Auto-Optimize to simulate island-wide cooling.</p>
         ) : (
           <>
             <div className="plan-stats" aria-live="polite">

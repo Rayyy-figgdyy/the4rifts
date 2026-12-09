@@ -143,27 +143,33 @@ export function IslandPlanModal({ squares, plan, nameOf, onLocate, onRemove, onC
           </p>
         ) : (
           <>
-            <div className="ip-metrics">
+            <div className="ip-metrics" style={{ gridTemplateColumns: `repeat(${1 + Number(totals.cool >= 0.005) + Number(totals.greenHa >= 0.5) + Number(totals.carbonT >= 0.5)}, minmax(0, 1fr))` }}>
               <div className="ip-metric">
                 <span>Zones Planned</span>
                 <b>{rows.length}</b>
                 <small>1 km² zones</small>
               </div>
+              {totals.cool >= 0.005 && (
               <div className="ip-metric">
                 <span>Avg. Cooling Impact</span>
                 <b>{cooling(totals.cool)}</b>
                 <small>afternoon heat, per zone</small>
               </div>
+              )}
+              {totals.greenHa >= 0.5 && (
               <div className="ip-metric">
                 <span>Total Greenery Added</span>
-                <b>{totals.greenHa < 1 ? "<1 ha" : `${Math.round(totals.greenHa).toLocaleString("en-SG")} hectares`}</b>
+                <b>{totals.greenHa < 1 ? "Under 1 hectare" : `${Math.round(totals.greenHa).toLocaleString("en-SG")} hectares`}</b>
                 <small>~{fields.toLocaleString("en-SG")} football field{fields === 1 ? "" : "s"}</small>
               </div>
+              )}
+              {totals.carbonT >= 0.5 && (
               <div className="ip-metric">
                 <span>Yearly Carbon Captured</span>
                 <b>{totals.carbonT.toFixed(0)} t CO₂</b>
                 <small>{carsText(totals.carbonT).replace("Like taking ", "")}</small>
               </div>
+              )}
             </div>
 
             <ul className="ip-rows">

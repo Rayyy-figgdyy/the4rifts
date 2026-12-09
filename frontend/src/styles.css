@@ -1041,3 +1041,9 @@ h2, .details-section h3, .step-h, .ai-modal-section h3, .details-title, .ai-moda
 /* With the zone drawer open the row is narrower: drop the "Simulated Impact:" label (it stays in the hover text). */
 .map-top.with-drawer .sim-label { display: none; }
 .map-top { gap: 6px; }
+
+/* One-line status in place of empty action blocks (zones where no action fits). */
+.status-line {
+  margin: 12px 0 0; padding: 10px 14px; border-radius: 16px; font-size: 13px; font-weight: 600; color: var(--ink);
+  background: var(--glass-inner); border: 1px solid var(--glass-inner-border);
+}

@@ -319,9 +319,17 @@ function ActionPlanTab({
         </div>
       </section>
 
-      <AutoOptimize s={s} footfall={footfall} on={on} onApply={onApply} project={project} />
-
-      <ActionChecklist s={s} on={on} onToggle={onToggle} />
+      {s.recs.length > 0 ? (
+        <>
+          <AutoOptimize s={s} footfall={footfall} on={on} onApply={onApply} project={project} />
+          <ActionChecklist s={s} on={on} onToggle={onToggle} />
+        </>
+      ) : (
+        // No action fits this zone: one status line instead of empty blocks.
+        <p className="status-line">
+          {s.flagged ? "No room for new trees or rooftop gardens here; green walls are the remaining option." : "Already meets green & heat targets."}
+        </p>
+      )}
 
       <CitizenImpact s={s} combined={combined} time={time} airflow={airflow} on={on} />
 
@@ -347,29 +355,31 @@ function ActionPlanTab({
         <button className="blueprint-btn" onClick={() => setModalOpen(true)} aria-haspopup="dialog">
           {planShown ? "View AI Action Plan" : "Create AI Action Plan"}
         </button>
-        <button
-          className={`island-btn${added ? " active" : ""}`}
-          disabled={!s.recs.length || (!added && on.size === 0)}
-          aria-pressed={added}
-          title={
-            !s.recs.length
-              ? "No new greenery fits in this zone"
-              : added
-                ? "Remove from Island Plan"
-                : on.size === 0
-                  ? "Tick at least one action first"
-                  : "Add to Island Plan: counts this zone's ticked actions in Your Simulated Impact"
-          }
-          onClick={() => simPlan.set(added ? null : [...on])}
-        >
-          {added ? (
-            <>
-              <CheckIcon /> Added to Island Plan
-            </>
-          ) : (
-            "Add to Island Plan"
-          )}
-        </button>
+        {s.recs.length > 0 && (
+          <button
+            className={`island-btn${added ? " active" : ""}`}
+            disabled={!s.recs.length || (!added && on.size === 0)}
+            aria-pressed={added}
+            title={
+              !s.recs.length
+                ? "No new greenery fits in this zone"
+                : added
+                  ? "Remove from Island Plan"
+                  : on.size === 0
+                    ? "Tick at least one action first"
+                    : "Add to Island Plan: counts this zone's ticked actions in Your Simulated Impact"
+            }
+            onClick={() => simPlan.set(added ? null : [...on])}
+          >
+            {added ? (
+              <>
+                <CheckIcon /> Added to Island Plan
+              </>
+            ) : (
+              "Add to Island Plan"
+            )}
+          </button>
+        )}
       </div>
       {modal && (
         <AiPlanModal
@@ -504,14 +514,8 @@ function Simulation({ s, meta, heatLabel }: { s: Square; meta: Meta; heatLabel: 
       </InfoTip>
     </h3>
   );
-  if (maxStep < 1) {
-    return (
-      <section className="details-section">
-        {heading}
-        <p className="muted small">No room left for new greenery here: the zone is already green or mostly water.</p>
-      </section>
-    );
-  }
+  // No room for more greenery: the table would be all zeros, so the section is left out.
+  if (maxStep < 1) return null;
   const add = steps[i];
   const trees = s.sim_trees[i];
   const other = s.sim_other[i];
@@ -568,6 +572,20 @@ function Live({ centre }: { centre: [number, number] }) {
     };
   }, [centre]);
 
+  const tiles = data
+    ? [
+        data.temperature && { label: "Air temperature", value: `${data.temperature.value.toFixed(1)}°C`, reading: data.temperature },
+        data.humidity && { label: "Humidity", value: `${Math.round(data.humidity.value)}%`, reading: data.humidity },
+        data.heatStress && {
+          label: "Heat stress (NEA)",
+          value: data.heatStress.level || `${data.heatStress.value.toFixed(1)}°C`,
+          sub: data.heatStress.level ? `${data.heatStress.value.toFixed(1)}°C` : undefined,
+          reading: data.heatStress,
+        },
+      ].filter((x): x is { label: string; value: string; sub?: string; reading: { stationName: string; distanceKm: number; timestamp: string } } => Boolean(x))
+    : [];
+  // NEA unreachable, or no reading near this zone: leave the section out rather than show an empty block.
+  if (failed || (data && tiles.length === 0)) return null;
   return (
     <section className="details-section">
       <h3>
@@ -578,22 +596,13 @@ function Live({ centre }: { centre: [number, number] }) {
           not these readings.
         </InfoTip>
       </h3>
-      {failed && <p className="muted small">Couldn't reach NEA's live weather. Try again later.</p>}
-      {!data && !failed && <p className="muted small">Loading live weather…</p>}
+      {!data && <p className="muted small">Loading live weather…</p>}
       {data && (
-        <>
-          <div className="live-grid">
-            <LiveTile label="Air temperature" value={data.temperature && `${data.temperature.value.toFixed(1)}°C`} reading={data.temperature} />
-            <LiveTile label="Humidity" value={data.humidity && `${Math.round(data.humidity.value)}%`} reading={data.humidity} />
-            <LiveTile
-              label="Heat stress (NEA)"
-              value={data.heatStress && (data.heatStress.level || `${data.heatStress.value.toFixed(1)}°C`)}
-              sub={data.heatStress?.level ? `${data.heatStress.value.toFixed(1)}°C` : undefined}
-              reading={data.heatStress}
-            />
-          </div>
-          {data.errors.length > 0 && <p className="muted small">Some readings unavailable.</p>}
-        </>
+        <div className="live-grid" style={{ gridTemplateColumns: `repeat(${tiles.length}, 1fr)` }}>
+          {tiles.map((t) => (
+            <LiveTile key={t.label} label={t.label} value={t.value} sub={t.sub} reading={t.reading} />
+          ))}
+        </div>
       )}
     </section>
   );
@@ -644,15 +653,18 @@ function congestion(s: Square): string {
 }
 
 function Conditions({ s, airflow }: { s: Square; airflow?: Airflow }) {
+  // Rows with nothing to say (no water, no buildings, no roads, no monitored main road, no commuters) are left out.
+  const mainKm = s.road_expressway + s.road_major;
+  const row = (show: boolean, k: string, v: string): [string, string][] => (show ? [[k, v]] : []);
   const rows: [string, string][] = [
-    ...(airflow ? ([["Feels Like", `${degC(s.tmax + airflow.bonus)} · ${AIRFLOW_LABEL[airflow.level]}`]] as [string, string][]) : []),
+    ...row(Boolean(airflow), "Feels Like", airflow ? `${degC(s.tmax + airflow.bonus)} · ${AIRFLOW_LABEL[airflow.level]}` : ""),
     ["Tree shade", pct(s.canopy)],
-    ["Water", pct(s.water)],
-    ["Building cover", pct(s.buildings)],
-    ["Building height", s.building_height == null ? "No buildings" : `${s.building_height.toFixed(0)} m avg · ${s.building_max_height?.toFixed(0)} m max`],
-    ["Roads", `${(s.road_expressway + s.road_major).toFixed(1)} km main · ${s.road_minor.toFixed(1)} km minor`],
-    ["Road congestion", congestion(s)],
-    ["Busiest hour", `~${Math.round(s.foot_peak).toLocaleString("en-SG")} commuters`],
+    ...row(s.water >= 0.05, "Water", pct(s.water)),
+    ...row(s.buildings >= 0.05, "Building cover", pct(s.buildings)),
+    ...row(s.building_height != null, "Building height", `${s.building_height?.toFixed(0)} m avg · ${s.building_max_height?.toFixed(0)} m max`),
+    ...row(mainKm + s.road_minor >= 0.05, "Roads", mainKm >= 0.05 ? `${mainKm.toFixed(1)} km main · ${s.road_minor.toFixed(1)} km minor` : `${s.road_minor.toFixed(1)} km minor`),
+    ...row(s.speed_band != null && s.congested != null, "Road congestion", congestion(s)),
+    ...row(Math.round(s.foot_peak) >= 1, "Busiest hour", `~${Math.round(s.foot_peak).toLocaleString("en-SG")} commuters`),
   ];
   return (
     <section className="details-section">

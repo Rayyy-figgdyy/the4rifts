@@ -67,10 +67,11 @@ function clampTo(p: Point, a: Area): Point {
 }
 
 /**
- * How long a glide takes: 0.9 ms per pixel from where he is on screen to where he's going, between 0.5 s (short hops)
- * and 1.2 s (runs across the screen), so long runs stay easy to follow. The CSS transition reads it as --glide-ms.
+ * How long a glide takes: 2.2 ms per pixel from where he is on screen to where he's going, between 0.5 s (short hops)
+ * and 1.2 s (runs across the screen), so long runs stay easy to follow. (At 0.9 ms/px every tour run on a laptop
+ * screen came out at the 0.5 s minimum.) The CSS transition reads it as --glide-ms.
  */
-const glideDuration = (distance: number) => Math.round(Math.min(1200, Math.max(500, distance * 0.9)));
+const glideDuration = (distance: number) => Math.round(Math.min(1200, Math.max(500, distance * 2.2)));
 
 /**
  * Where he lands for a tour step: beside the highlighted box (right of it, left of it, below, above, in that order),

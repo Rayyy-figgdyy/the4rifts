@@ -269,7 +269,8 @@ export function optimizePlan(s: Square, footfall: Footfall, evaluate: (options: 
     const summary = `Nothing needed here: this zone already has ${s.green.toFixed(0)}% green cover and ${degC(s.tmax)} heat. The best move is protecting its ${s.canopy.toFixed(0)}% tree shade.`;
     return { options: [], meetsBoth: true, reasons: [], summary, text: summary };
   }
-  const all = s.recs.map((r) => r.option);
+  // Only actions with a measurable effect on this zone (cooling, green cover or tree shade).
+  const all = s.recs.filter((r) => Math.abs(r.air) >= 0.005 || r.green >= 0.05 || r.canopy >= 0.05).map((r) => r.option);
   if (all.length === 0) {
     const summary = "No new greenery fits in this zone, so there is nothing to optimise. Roofs and walls may still allow small gains.";
     return { options: [], meetsBoth: false, reasons: [], summary, text: summary };
