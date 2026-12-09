@@ -136,7 +136,7 @@ function placeBubble(m: DOMRect, bw: number, bh: number, area: Area, size: numbe
 }
 
 /**
- * Stepped speech tail (2 px pixels, frosted white to match the glass balloon), 14 × 8 px pointing down. Its top row
+ * Stepped pixel speech tail (2 px pixels, #1e293b outline, white fill), 14 × 8 px pointing down. Its top row
  * is white with outline ends, so it covers the balloon's border where they join and the two read as one shape.
  */
 const TAIL_DOWN = ["KWWWWWK", ".KWWWK.", "..KWK..", "...K..."];
@@ -162,7 +162,7 @@ export function PixelTail({ dir, className = "" }: { dir: TailDir; className?: s
     >
       {rows.flatMap((row, y) =>
         row.split("").map((ch, x) =>
-          ch === "." ? null : <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={ch === "K" ? "rgba(255, 255, 255, 0.65)" : "rgba(255, 255, 255, 0.8)"} />,
+          ch === "." ? null : <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={ch === "K" ? "#1e293b" : "#ffffff"} />,
         ),
       )}
     </svg>
