@@ -12,6 +12,8 @@ interface Props {
   mode: Mode;
   showSatellite: boolean;
   selectedId: string | null;
+  /** Bumped to fly back to the whole-island view (e.g. when the tour finishes). */
+  resetViewToken?: number;
   onHover: (square: Square | null, x: number, y: number) => void;
   onSelect: (id: string | null) => void;
 }
@@ -220,7 +222,7 @@ class ResetControl {
   }
 }
 
-export function MapView({ squares, meta, mode, showSatellite, selectedId, onHover, onSelect }: Props) {
+export function MapView({ squares, meta, mode, showSatellite, selectedId, resetViewToken = 0, onHover, onSelect }: Props) {
   const container = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const hovered = useRef<string | null>(null);
@@ -320,6 +322,13 @@ export function MapView({ squares, meta, mode, showSatellite, selectedId, onHove
     return () => m.remove();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Back to the whole-island view, smoothly, when asked (the same fit as the reset button).
+  useEffect(() => {
+    const m = map.current;
+    if (!resetViewToken || !m) return;
+    fitIsland(m, 900);
+  }, [resetViewToken]);
 
   // Update colours when the mode changes.
   useEffect(() => {
