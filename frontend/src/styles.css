@@ -506,3 +506,4 @@ h2 a { margin-left: auto; font-weight: 400; color: #7b8088; }
 .ranger-bubble.ranger-talk:focus-visible { outline: none; box-shadow:
     2px 0 0 0 #1e293b, -2px 0 0 0 #1e293b, 0 2px 0 0 #1e293b, 0 -2px 0 0 #1e293b, 4px 4px 0 0 #2f6b3a; }
 .ranger-bubble-head .ranger-x { flex: none; }
+.ranger-bubble .fact-source { margin: -4px 0 10px; font-size: 10.5px; color: #7b8088; line-height: 1.35; }
