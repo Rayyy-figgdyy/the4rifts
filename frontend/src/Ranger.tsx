@@ -75,7 +75,8 @@ const GLIDE_MS = 400;
  * once clamped; ties go to the earlier side.
  */
 function tourSpot(r: DOMRect, a: Area, size: number): Point {
-  const gap = 16;
+  // Room between him and the box for the pointer arrow.
+  const gap = 44;
   const cx = r.left + r.width / 2 - size / 2;
   const cy = r.top + r.height / 2 - size / 2;
   const ring = { left: r.left - 10, top: r.top - 10, right: r.right + 10, bottom: r.bottom + 10 };

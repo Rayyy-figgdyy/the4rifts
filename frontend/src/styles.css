@@ -1019,3 +1019,18 @@ h2, .details-section h3, .step-h, .ai-modal-section h3, .details-title, .ai-moda
   .ranger:not(.dragging), .ranger.gliding .ranger-bubble { transition: none; }
   .ranger.gliding .ranger-figure, .tour-pointer svg, .tour-ring { animation: none; }
 }
+
+/* Top stack, second row: Before / After and the impact totals in one compact pill. */
+.sim-combo {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 3px 14px 3px 3px; border-radius: 999px;
+  font-size: 12px; font-variant-numeric: tabular-nums;
+}
+.sim-combo .sim-toggle { display: inline-flex; gap: 2px; padding: 0; background: none; border: 0; box-shadow: none; flex: none; }
+.sim-combo .sim-toggle button { padding: 4px 11px; }
+.sim-summary-text { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--ink); }
+.sim-summary-text.dim { opacity: 0.65; }
+.sim-summary-text b { font-weight: 700; }
+.sim-sep { color: #94a3b8; }
+/* With the zone drawer open the row is narrower: drop the "Simulated Impact:" label (it stays in the hover text). */
+.map-top.with-drawer .sim-label { display: none; }
+.map-top { gap: 6px; }

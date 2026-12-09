@@ -47,7 +47,7 @@ export function TimeControl({ hour, live, onHour, onLive }: Props) {
         )}
       </div>
       <p className="time-caption" aria-live="polite" title="Hourly heat is a rule-based estimate from each zone's 2 PM peak, not a measurement.">
-        {live ? "Live" : "Showing"} {hourLabel(hour)} · {hourNote(hour)}
+        {hourNote(hour)}
       </p>
     </div>
   );
