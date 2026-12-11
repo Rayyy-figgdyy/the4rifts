@@ -1,0 +1,97 @@
+<!doctype html>
+<html><head><meta charset="utf-8" />
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,100..900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1920px; height: 1080px; background: #fff; font-family: Inter, sans-serif; color: #111; position: relative; }
+  h1 { position: absolute; left: 70px; top: 40px; margin: 0; font: 900 56px/1 Archivo, sans-serif; font-stretch: 80%; }
+  .sub { position: absolute; left: 72px; top: 106px; font-size: 22px; color: #5b6470; }
+  .col { position: absolute; top: 160px; }
+  .head { font: 700 17px Inter; letter-spacing: .12em; text-transform: uppercase; color: #2f8f1f; margin-bottom: 12px; }
+  .box { background: #f6f8f5; border: 1.5px solid #dfe5dc; border-radius: 12px; padding: 11px 14px; margin-bottom: 10px; font-size: 16px; line-height: 1.3; }
+  .box b { display: block; font-size: 18px; margin-bottom: 2px; }
+  .box .t { color: #5b6470; font-size: 14px; }
+  .dark { background: #111; border-color: #111; color: #fff; } .dark .t { color: #cfd5db; }
+  .ai { background: #e9f5e4; border-color: #2f8f1f; }
+  .live { background: #fff4f2; border-color: #e3655a; }
+  .tag { display: inline-block; font: 700 12px Inter; padding: 2px 7px; border-radius: 6px; background: #2f8f1f; color: #fff; margin-left: 6px; vertical-align: 2px; }
+  .tag.r { background: #c0281e; }
+  svg { position: absolute; inset: 0; pointer-events: none; }
+  .legend { position: absolute; left: 72px; bottom: 34px; display: flex; gap: 30px; font-size: 17px; color: #444; align-items: center; }
+  .sw { display: inline-block; width: 18px; height: 18px; border-radius: 4px; vertical-align: -3px; margin-right: 8px; border: 1.5px solid; }
+</style></head>
+<body>
+<h1>UrbanLens · data flow and architecture</h1>
+<div class="sub">From open data to a static web app. Batch pipeline runs offline in Python; the browser adds live NEA readings.</div>
+
+<!-- 1 · Sources -->
+<div class="col" style="left:70px;width:330px">
+  <div class="head">1 · Data sources</div>
+  <div class="box"><b>Sentinel-2 imagery</b><span class="t">54 + 30 cloud-filtered scenes, 10 m · Element 84 Earth Search</span></div>
+  <div class="box"><b>Landsat 8/9</b><span class="t">Surface temperature, 31 scenes 2024–25 · Planetary Computer</span></div>
+  <div class="box"><b>ESA WorldCover · Meta/WRI 1 m canopy</b><span class="t">Land cover; training labels for the canopy model</span></div>
+  <div class="box"><b>NEA weather (data.gov.sg)</b><span class="t">2023 air temperature, 2024 humidity, by station</span></div>
+  <div class="box"><b>LTA DataMall</b><span class="t">Bus / MRT passenger volumes, traffic speed bands (API key)</span></div>
+  <div class="box"><b>URA · HDB · Overture Maps</b><span class="t">Planning areas, block heights, buildings, roads, addresses</span></div>
+  <div class="box live" style="margin-top:22px"><b>NEA real-time API <span class="tag r">LIVE</span></b><span class="t">data.gov.sg, public, no key</span></div>
+</div>
+
+<!-- 2 · Pipeline -->
+<div class="col" style="left:500px;width:330px">
+  <div class="head">2 · Batch pipeline (Python)</div>
+  <div class="box"><b>build_grid</b><span class="t">933 squares of 1 km² in SVY21, tagged with planning areas</span></div>
+  <div class="box"><b>build_features</b><span class="t">Attach every source to each square: NDVI, land cover, surface and air temperature, buildings, roads, LTA</span></div>
+  <div class="box"><b>baseline</b><span class="t">Greenery %, water %, flags against 50%+ green and 32°C or lower</span></div>
+  <div class="box" style="background:#fff;border-style:dashed"><b>Tools</b><span class="t">GeoPandas · Rasterio · DuckDB · NumPy · in strips to fit 3 GB memory</span></div>
+</div>
+
+<!-- 3 · AI -->
+<div class="col" style="left:930px;width:330px">
+  <div class="head">3 · AI models</div>
+  <div class="box ai"><b>Tree canopy model <span class="tag">AI 1</span></b><span class="t">LightGBM per 10 m pixel, trained on 1 m canopy labels · R² 0.69</span></div>
+  <div class="box ai"><b>Cooling model <span class="tag">AI 2</span></b><span class="t">Monotone LightGBM: features to surface temp · 0.98°C error, R² 0.86. Gives per-zone air temperature and what-if cooling</span></div>
+  <div class="box ai"><b>Recommender <span class="tag">AI 3</span></b><span class="t">Fits street trees, open-ground trees, rooftop gardens; ranks by model 2</span></div>
+  <div class="box"><b>deep_dives</b><span class="t">City Hall, Tanjong Pagar, Jurong West, Tampines</span></div>
+</div>
+
+<!-- 4 · Outputs and hosting -->
+<div class="col" style="left:1360px;width:250px">
+  <div class="head">4 · Export &amp; hosting</div>
+  <div class="box"><b>export_frontend</b><span class="t">squares.geojson, meta.json, deep_dives.json, satellite photo</span></div>
+  <div class="box"><b>GitHub repo</b><span class="t">Code + data files committed</span></div>
+  <div class="box dark"><b>GitHub Actions</b><span class="t">On merge to main: npm build, then deploy</span></div>
+  <div class="box dark"><b>GitHub Pages</b><span class="t">Static site, no server</span></div>
+</div>
+
+<!-- 5 · Browser -->
+<div class="col" style="left:1680px;width:200px">
+  <div class="head">5 · Browser</div>
+  <div class="box"><b>React + MapLibre app</b><span class="t">Map, flags, drawer, simulator, Island Plan, Ranger Ah Boy</span></div>
+  <div class="box"><b>Rule-based in browser</b><span class="t">Time-of-day heat, airflow, Auto-Optimize, Q&amp;A</span></div>
+  <div class="box live"><b>Live NEA <span class="tag r">LIVE</span></b><span class="t">Temp, humidity, WBGT fetched on open, 5-min cache</span></div>
+  <div class="box"><b>Basemap tiles</b><span class="t">OpenFreeMap</span></div>
+</div>
+
+<svg width="1920" height="1080" viewBox="0 0 1920 1080">
+  <defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#8a929b"/></marker>
+        <marker id="r" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#e3655a"/></marker></defs>
+  <g stroke="#8a929b" stroke-width="3" fill="none" marker-end="url(#a)">
+    <path d="M405 470 L492 470"/>
+    <path d="M835 400 L922 400"/>
+    <path d="M1265 400 L1352 400"/>
+    <path d="M1615 400 L1672 400"/>
+  </g>
+  <g stroke="#e3655a" stroke-width="3" fill="none" stroke-dasharray="8 6" marker-end="url(#r)">
+    <path d="M402 870 C 900 960, 1500 900, 1672 540"/>
+  </g>
+  <text x="760" y="955" font-family="Inter" font-size="18" fill="#c0281e">Live readings go straight from NEA to the browser: no backend</text>
+</svg>
+
+<div class="legend">
+  <span><span class="sw" style="background:#f6f8f5;border-color:#dfe5dc"></span>Data / processing step</span>
+  <span><span class="sw" style="background:#e9f5e4;border-color:#2f8f1f"></span>AI model</span>
+  <span><span class="sw" style="background:#111;border-color:#111"></span>Hosting / deploy</span>
+  <span><span class="sw" style="background:#fff4f2;border-color:#e3655a"></span>Live data</span>
+  <span style="color:#6b7280">Batch data is a snapshot; it updates when the pipeline is rerun and merged.</span>
+</div>
+</body></html>
